@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import '../theme/app_theme.dart';
+import '../widgets/page_body.dart';
 
 import '../data/repositories/settings_repository.dart';
 
@@ -58,85 +60,87 @@ class _AiSettingsScreenState extends State<AiSettingsScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFF2F5F7),
+      backgroundColor: AppTheme.surface,
       appBar: AppBar(title: const Text('Réglages IA')),
-      body: _loading
-          ? const Center(child: CircularProgressIndicator())
-          : ListView(
-              padding: const EdgeInsets.all(16),
-              children: [
-                Text(
-                  'Configure une API compatible OpenAI (chat/completions). '
-                  'La clé est stockée sur l\'appareil ; ne la partage pas.',
-                  style: TextStyle(fontSize: 13, color: Colors.grey.shade700),
-                ),
-                const SizedBox(height: 16),
-                TextField(
-                  controller: _baseUrl,
-                  decoration: const InputDecoration(
-                      labelText: 'URL de base',
-                      hintText: 'https://api.openai.com/v1',
-                      border: OutlineInputBorder()),
-                ),
-                const SizedBox(height: 14),
-                TextField(
-                  controller: _apiKey,
-                  obscureText: _obscure,
-                  decoration: InputDecoration(
-                    labelText: 'Clé d\'API',
-                    border: const OutlineInputBorder(),
-                    suffixIcon: IconButton(
-                      icon: Icon(
-                          _obscure ? Icons.visibility : Icons.visibility_off),
-                      onPressed: () => setState(() => _obscure = !_obscure),
+      body: PageBody.narrow(
+          child: _loading
+              ? const Center(child: CircularProgressIndicator())
+              : ListView(
+                  padding: const EdgeInsets.all(16),
+                  children: [
+                    Text(
+                      'Configure une API compatible OpenAI (chat/completions). '
+                      'La clé est stockée sur l\'appareil ; ne la partage pas.',
+                      style: TextStyle(fontSize: 13, color: AppTheme.muted),
                     ),
-                  ),
-                ),
-                const SizedBox(height: 14),
-                TextField(
-                  controller: _model,
-                  decoration: const InputDecoration(
-                      labelText: 'Modèle',
-                      hintText: 'gpt-4o-mini',
-                      border: OutlineInputBorder()),
-                ),
-                const SizedBox(height: 12),
-                Text('Modèles courants (touche pour remplir) :',
-                    style: TextStyle(fontSize: 12, color: Colors.grey.shade700)),
-                const SizedBox(height: 6),
-                const Text('Local (Ollama)',
-                    style: TextStyle(
-                        fontSize: 12, fontWeight: FontWeight.w700)),
-                Wrap(
-                  spacing: 8,
-                  children: const [
-                    'qwen2.5:7b',
-                    'qwen2.5:3b',
-                    'llama3.1:8b',
-                    'llama3.2:3b',
-                    'gemma2:9b',
-                    'mistral:7b',
-                  ].map(_chipWidget).toList(),
-                ),
-                const SizedBox(height: 6),
-                const Text('Cloud (clé requise)',
-                    style: TextStyle(
-                        fontSize: 12, fontWeight: FontWeight.w700)),
-                Wrap(
-                  spacing: 8,
-                  children: const [
-                    'gpt-4o-mini',
-                    'gpt-4o',
-                  ].map(_chipWidget).toList(),
-                ),
-                const SizedBox(height: 20),
-                FilledButton.icon(
-                  icon: const Icon(Icons.save_outlined),
-                  label: const Text('Enregistrer'),
-                  onPressed: _save,
-                ),
-              ],
-            ),
+                    const SizedBox(height: 16),
+                    TextField(
+                      controller: _baseUrl,
+                      decoration: const InputDecoration(
+                          labelText: 'URL de base',
+                          hintText: 'https://api.openai.com/v1',
+                          border: OutlineInputBorder()),
+                    ),
+                    const SizedBox(height: 14),
+                    TextField(
+                      controller: _apiKey,
+                      obscureText: _obscure,
+                      decoration: InputDecoration(
+                        labelText: 'Clé d\'API',
+                        border: const OutlineInputBorder(),
+                        suffixIcon: IconButton(
+                          icon: Icon(_obscure
+                              ? Icons.visibility
+                              : Icons.visibility_off),
+                          onPressed: () => setState(() => _obscure = !_obscure),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 14),
+                    TextField(
+                      controller: _model,
+                      decoration: const InputDecoration(
+                          labelText: 'Modèle',
+                          hintText: 'gpt-4o-mini',
+                          border: OutlineInputBorder()),
+                    ),
+                    const SizedBox(height: 12),
+                    Text('Modèles courants (touche pour remplir) :',
+                        style: TextStyle(fontSize: 12, color: AppTheme.muted)),
+                    const SizedBox(height: 6),
+                    const Text('Local (Ollama)',
+                        style: TextStyle(
+                            fontSize: 12, fontWeight: FontWeight.w700)),
+                    Wrap(
+                      spacing: 8,
+                      children: const [
+                        'qwen2.5:7b',
+                        'qwen2.5:3b',
+                        'llama3.1:8b',
+                        'llama3.2:3b',
+                        'gemma2:9b',
+                        'mistral:7b',
+                      ].map(_chipWidget).toList(),
+                    ),
+                    const SizedBox(height: 6),
+                    const Text('Cloud (clé requise)',
+                        style: TextStyle(
+                            fontSize: 12, fontWeight: FontWeight.w700)),
+                    Wrap(
+                      spacing: 8,
+                      children: const [
+                        'gpt-4o-mini',
+                        'gpt-4o',
+                      ].map(_chipWidget).toList(),
+                    ),
+                    const SizedBox(height: 20),
+                    FilledButton.icon(
+                      icon: const Icon(Icons.save_outlined),
+                      label: const Text('Enregistrer'),
+                      onPressed: _save,
+                    ),
+                  ],
+                )),
     );
   }
 }

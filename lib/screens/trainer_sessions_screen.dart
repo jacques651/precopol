@@ -8,6 +8,7 @@ import '../models/enums.dart';
 import '../models/formation.dart';
 import '../state/app_state.dart';
 import '../theme/app_theme.dart';
+import '../widgets/page_body.dart';
 
 /// Pilotage métier des sessions par un formateur ou un administrateur.
 class TrainerSessionsScreen extends StatefulWidget {
@@ -192,8 +193,7 @@ class _TrainerSessionsScreenState extends State<TrainerSessionsScreen> {
                               }
                               await _review(session);
                             },
-                            icon:
-                                const Icon(Icons.close, color: AppTheme.danger),
+                            icon: Icon(Icons.close, color: AppTheme.danger),
                           ),
                           IconButton(
                             tooltip: 'Valider',
@@ -206,8 +206,7 @@ class _TrainerSessionsScreenState extends State<TrainerSessionsScreen> {
                               }
                               await _review(session);
                             },
-                            icon: const Icon(Icons.check,
-                                color: AppTheme.success),
+                            icon: Icon(Icons.check, color: AppTheme.success),
                           ),
                         ])
                       : null,
@@ -237,29 +236,30 @@ class _TrainerSessionsScreenState extends State<TrainerSessionsScreen> {
         icon: const Icon(Icons.add),
         label: const Text('Nouvelle session'),
       ),
-      body: _loading
-          ? const Center(child: CircularProgressIndicator())
-          : ListView(
-              padding: const EdgeInsets.fromLTRB(16, 16, 16, 96),
-              children: [
-                const Text('Piloter les sessions',
-                    style: TextStyle(
-                        fontSize: 22,
-                        fontWeight: FontWeight.w800,
-                        color: AppTheme.navy)),
-                const SizedBox(height: 6),
-                const Text(
-                    'Créez, ouvrez et clôturez les sessions. Les demandes sont validées une par une.'),
-                const SizedBox(height: 18),
-                if (_sessions.isEmpty)
-                  const Card(
-                      child: Padding(
-                          padding: EdgeInsets.all(18),
-                          child: Text(
-                              'Aucune session. Créez un brouillon puis ouvrez les inscriptions.'))),
-                for (final session in _sessions) _card(session),
-              ],
-            ),
+      body: PageBody(
+          child: _loading
+              ? const Center(child: CircularProgressIndicator())
+              : ListView(
+                  padding: const EdgeInsets.fromLTRB(16, 16, 16, 96),
+                  children: [
+                    Text('Piloter les sessions',
+                        style: TextStyle(
+                            fontSize: 22,
+                            fontWeight: FontWeight.w800,
+                            color: AppTheme.primary)),
+                    const SizedBox(height: 6),
+                    const Text(
+                        'Créez, ouvrez et clôturez les sessions. Les demandes sont validées une par une.'),
+                    const SizedBox(height: 18),
+                    if (_sessions.isEmpty)
+                      const Card(
+                          child: Padding(
+                              padding: EdgeInsets.all(18),
+                              child: Text(
+                                  'Aucune session. Créez un brouillon puis ouvrez les inscriptions.'))),
+                    for (final session in _sessions) _card(session),
+                  ],
+                )),
     );
   }
 

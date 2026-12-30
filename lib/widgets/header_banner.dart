@@ -2,97 +2,61 @@ import 'package:flutter/material.dart';
 
 import '../theme/app_theme.dart';
 
-/// Carte d'en-tête PRECO-PN.
+/// Bannière de page. Elle garde les mêmes couleurs en clair et en sombre.
 class HeaderBanner extends StatelessWidget {
-  final String title;
-  final String tagline;
-  final String subtitle;
-
   const HeaderBanner({
     super.key,
+    this.icon,
     required this.title,
     required this.tagline,
-    required this.subtitle,
+    this.trailing,
   });
 
+  /// Sans icône, la bannière affiche le logo.
+  final IconData? icon;
+  final String title;
+  final String tagline;
+  final Widget? trailing;
+
   @override
-  Widget build(BuildContext context) {
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(18),
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(26),
-        gradient: const LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: <Color>[
-            AppTheme.navy,
-            AppTheme.sky,
-          ],
+  Widget build(BuildContext context) => Container(
+        width: double.infinity,
+        padding: const EdgeInsets.all(18),
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(18),
+          gradient: const LinearGradient(colors: AppTheme.heroGradient),
         ),
-        boxShadow: <BoxShadow>[
-          BoxShadow(
-            color: AppTheme.navy.withValues(alpha: 0.16),
-            blurRadius: 24,
-            offset: const Offset(0, 14),
-          ),
-        ],
-      ),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: <Widget>[
-          Container(
-            padding: const EdgeInsets.all(8),
-            decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(18),
-              border: Border.all(
-                color: AppTheme.gold.withValues(alpha: 0.35),
+        child: Row(
+          children: [
+            if (icon == null)
+              ClipRRect(
+                borderRadius: BorderRadius.circular(12),
+                child: Image.asset('assets/images/preco_pn_logo.jpeg',
+                    height: 48, width: 48, fit: BoxFit.cover),
+              )
+            else
+              Icon(icon, size: 34, color: AppTheme.frameIcon),
+            const SizedBox(width: 14),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(title,
+                      style: const TextStyle(
+                          color: AppTheme.onFill,
+                          fontSize: 20,
+                          fontWeight: FontWeight.w800)),
+                  const SizedBox(height: 4),
+                  Text(tagline,
+                      style: const TextStyle(
+                          color: AppTheme.frameAccent,
+                          fontSize: 13,
+                          fontWeight: FontWeight.w600)),
+                ],
               ),
             ),
-            child: Image.asset(
-              'assets/images/preco_pn_logo.jpeg',
-              height: 54,
-              width: 54,
-              fit: BoxFit.cover,
-            ),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: <Widget>[
-                Text(
-                  title,
-                  style: const TextStyle(
-                    color: Colors.white,
-                    fontSize: 20,
-                    fontWeight: FontWeight.w800,
-                  ),
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  tagline,
-                  style: const TextStyle(
-                    color: AppTheme.gold,
-                    fontSize: 13,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-                const SizedBox(height: 6),
-                Text(
-                  subtitle,
-                  style: TextStyle(
-                    color: Colors.white.withValues(alpha: 0.84),
-                    fontSize: 12.5,
-                    height: 1.35,
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
+            if (trailing != null) trailing!,
+          ],
+        ),
+      );
 }

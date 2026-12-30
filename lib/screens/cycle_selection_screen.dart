@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import '../models/enums.dart';
 import '../state/app_state.dart';
 import '../theme/app_theme.dart';
+import '../widgets/page_body.dart';
 
 /// Module 1 — sélection exclusive du profil au premier démarrage.
 class CycleSelectionScreen extends StatelessWidget {
@@ -12,8 +13,9 @@ class CycleSelectionScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFF2F5F7),
-      body: SafeArea(
+      backgroundColor: AppTheme.surface,
+      body: PageBody.narrow(
+          child: SafeArea(
         child: Padding(
           padding: const EdgeInsets.all(24),
           child: Column(
@@ -26,11 +28,11 @@ class CycleSelectionScreen extends StatelessWidget {
                 margin: const EdgeInsets.symmetric(horizontal: 48),
                 padding: const EdgeInsets.all(10),
                 decoration: BoxDecoration(
-                  color: Colors.white,
+                  color: AppTheme.card,
                   shape: BoxShape.circle,
                   boxShadow: [
                     BoxShadow(
-                      color: AppTheme.navy.withValues(alpha: 0.12),
+                      color: AppTheme.shadow,
                       blurRadius: 20,
                       offset: const Offset(0, 8),
                     ),
@@ -43,13 +45,13 @@ class CycleSelectionScreen extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: 16),
-              const Text(
+              Text(
                 'PRECO-PN',
                 textAlign: TextAlign.center,
                 style: TextStyle(
                   fontSize: 28,
                   fontWeight: FontWeight.w800,
-                  color: AppTheme.navy,
+                  color: AppTheme.primary,
                   letterSpacing: 0.2,
                 ),
               ),
@@ -60,7 +62,7 @@ class CycleSelectionScreen extends StatelessWidget {
                 textAlign: TextAlign.center,
                 style: TextStyle(
                   fontSize: 14,
-                  color: Colors.grey.shade600,
+                  color: AppTheme.muted,
                 ),
               ),
               const Spacer(),
@@ -77,7 +79,7 @@ class CycleSelectionScreen extends StatelessWidget {
             ],
           ),
         ),
-      ),
+      )),
     );
   }
 }

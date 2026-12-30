@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import '../theme/app_theme.dart';
 
 import '../data/connectivity_service.dart';
 
@@ -47,7 +48,7 @@ class _OfflineBannerState extends State<OfflineBanner> {
     if (_online) return const SizedBox.shrink();
 
     return const Material(
-      color: Color(0xFFB26A00),
+      color: AppTheme.warningFill,
       child: SafeArea(
         top: false,
         bottom: false,
@@ -56,13 +57,13 @@ class _OfflineBannerState extends State<OfflineBanner> {
           child: Row(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              Icon(Icons.cloud_off, size: 15, color: Colors.white),
+              Icon(Icons.cloud_off, size: 15, color: AppTheme.onFill),
               SizedBox(width: 8),
               Flexible(
                 child: Text(
-                  'Mode hors ligne — l\'application reste utilisable localement.',
+                  'Mode hors ligne · l\'application reste utilisable localement.',
                   style: TextStyle(
-                    color: Colors.white,
+                    color: AppTheme.onFill,
                     fontSize: 12,
                     fontWeight: FontWeight.w600,
                   ),

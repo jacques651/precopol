@@ -10,7 +10,7 @@ import 'package:supabase/supabase.dart';
 ///  - forum_replies(id, thread_id, author, body, created_at)
 class ForumService {
   final SupabaseClient _client;
-  
+
   ForumService(String url, String anonKey)
       : _client = SupabaseClient(url, anonKey);
 
@@ -151,7 +151,8 @@ class ForumService {
   }
 
   /// Récupère les réponses d'un thread (alias de getReplies)
-  Future<List<Map<String, dynamic>>> replies(String threadId) => getReplies(threadId);
+  Future<List<Map<String, dynamic>>> replies(String threadId) =>
+      getReplies(threadId);
 
   /// Ajoute une réponse à un thread
   Future<Map<String, dynamic>> addReply({
@@ -179,10 +180,7 @@ class ForumService {
   /// Supprime un thread
   Future<void> deleteThread(String threadId) async {
     try {
-      await _client
-          .from('forum_threads')
-          .delete()
-          .eq('id', threadId);
+      await _client.from('forum_threads').delete().eq('id', threadId);
     } catch (e) {
       throw Exception('Erreur de suppression du thread: $e');
     }

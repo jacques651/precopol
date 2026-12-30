@@ -9,6 +9,7 @@ import '../data/repositories/settings_repository.dart';
 import '../models/enums.dart';
 import '../state/app_state.dart';
 import '../theme/app_theme.dart';
+import '../widgets/page_body.dart';
 import 'forum_settings_screen.dart';
 import 'group_chat_screen.dart';
 
@@ -184,9 +185,9 @@ class _GroupsScreenState extends State<GroupsScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFF2F5F7),
+      backgroundColor: AppTheme.surface,
       appBar: AppBar(
-        title: const Text('Forum d\'entraide'),
+        title: const Text('Forums de session'),
         actions: [
           IconButton(
             tooltip: 'Réglages',
@@ -204,7 +205,7 @@ class _GroupsScreenState extends State<GroupsScreen> {
                 FloatingActionButton.extended(
                   heroTag: 'join',
                   onPressed: _joinGroup,
-                  backgroundColor: Colors.blueGrey,
+                  backgroundColor: AppTheme.fill,
                   icon: const Icon(Icons.login),
                   label: const Text('Rejoindre'),
                 ),
@@ -217,7 +218,7 @@ class _GroupsScreenState extends State<GroupsScreen> {
                 ),
               ],
             ),
-      body: _body(),
+      body: PageBody.narrow(child: _body()),
     );
   }
 
@@ -230,11 +231,11 @@ class _GroupsScreenState extends State<GroupsScreen> {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(Icons.forum_outlined, size: 56, color: Colors.grey.shade400),
+              Icon(Icons.forum_outlined, size: 56, color: AppTheme.muted),
               const SizedBox(height: 12),
               Text('Forum non configuré. Renseigne l\'URL et la clé Supabase.',
                   textAlign: TextAlign.center,
-                  style: TextStyle(color: Colors.grey.shade600)),
+                  style: TextStyle(color: AppTheme.muted)),
               const SizedBox(height: 16),
               FilledButton.icon(
                 icon: const Icon(Icons.settings_outlined),
@@ -254,7 +255,7 @@ class _GroupsScreenState extends State<GroupsScreen> {
             'Aucun groupe. Crée un groupe et invite tes collègues, '
             'ou rejoins-en un avec un code.',
             textAlign: TextAlign.center,
-            style: TextStyle(color: Colors.grey.shade600),
+            style: TextStyle(color: AppTheme.muted),
           ),
         ),
       );
@@ -267,13 +268,13 @@ class _GroupsScreenState extends State<GroupsScreen> {
         return Card(
           child: ListTile(
             leading: const CircleAvatar(
-              backgroundColor: AppTheme.navy,
-              child: Icon(Icons.groups, color: Colors.white),
+              backgroundColor: AppTheme.fill,
+              child: Icon(Icons.groups, color: AppTheme.onFill),
             ),
             title: Text('${g['name']}',
                 style: const TextStyle(fontWeight: FontWeight.w700)),
             subtitle: Text('Code : ${g['invite_code']}',
-                style: TextStyle(fontSize: 12, color: Colors.grey.shade600)),
+                style: TextStyle(fontSize: 12, color: AppTheme.muted)),
             trailing: const Icon(Icons.chevron_right),
             onTap: () => _open(g),
           ),

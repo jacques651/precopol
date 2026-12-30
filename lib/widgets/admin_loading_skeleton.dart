@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../theme/app_theme.dart';
 import 'package:shimmer/shimmer.dart';
 
 /// Placeholder displayed while administrative data is loading.
@@ -7,8 +8,8 @@ class AdminLoadingSkeleton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Shimmer.fromColors(
-        baseColor: Colors.grey.shade300,
-        highlightColor: Colors.grey.shade100,
+        baseColor: AppTheme.border,
+        highlightColor: AppTheme.surfaceAlt,
         child: ListView.builder(
           padding: const EdgeInsets.all(16),
           itemCount: 6,
@@ -16,7 +17,7 @@ class AdminLoadingSkeleton extends StatelessWidget {
             margin: const EdgeInsets.only(bottom: 12),
             height: 70,
             decoration: BoxDecoration(
-              color: Colors.white,
+              color: AppTheme.card,
               borderRadius: BorderRadius.circular(14),
             ),
           ),

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../models/exam.dart';
 import '../theme/app_theme.dart';
+import '../widgets/page_body.dart';
 
 /// Résultat de l'examen blanc, avec application de la note éliminatoire.
 class ExamResultScreen extends StatelessWidget {
@@ -14,9 +15,10 @@ class ExamResultScreen extends StatelessWidget {
     final color = eliminated ? AppTheme.danger : AppTheme.success;
 
     return Scaffold(
-      backgroundColor: const Color(0xFFF2F5F7),
+      backgroundColor: AppTheme.surface,
       appBar: AppBar(title: const Text('Résultat du concours blanc')),
-      body: ListView(
+      body: PageBody.narrow(
+          child: ListView(
         padding: const EdgeInsets.all(20),
         children: [
           const SizedBox(height: 8),
@@ -40,8 +42,8 @@ class ExamResultScreen extends StatelessWidget {
                 const SizedBox(width: 10),
                 Expanded(
                   child: Text(session.mention,
-                      style: TextStyle(
-                          color: color, fontWeight: FontWeight.w700)),
+                      style:
+                          TextStyle(color: color, fontWeight: FontWeight.w700)),
                 ),
               ],
             ),
@@ -63,9 +65,9 @@ class ExamResultScreen extends StatelessWidget {
                               fontWeight: FontWeight.w700,
                               color: r.isEliminatory
                                   ? AppTheme.danger
-                                  : AppTheme.navy)),
+                                  : AppTheme.primary)),
                       if (r.isEliminatory)
-                        const Text('Éliminatoire',
+                        Text('Éliminatoire',
                             style: TextStyle(
                                 fontSize: 11, color: AppTheme.danger)),
                     ],
@@ -76,7 +78,7 @@ class ExamResultScreen extends StatelessWidget {
           Text(
             'Règle appliquée : une note inférieure à 07/20 à l’une des épreuves '
             'entraîne l’élimination, quel que soit le score global.',
-            style: TextStyle(fontSize: 12, color: Colors.grey.shade600),
+            style: TextStyle(fontSize: 12, color: AppTheme.muted),
           ),
           const SizedBox(height: 20),
           FilledButton(
@@ -84,7 +86,7 @@ class ExamResultScreen extends StatelessWidget {
             child: const Text('Retour à l’accueil'),
           ),
         ],
-      ),
+      )),
     );
   }
 }

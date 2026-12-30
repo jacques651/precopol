@@ -10,15 +10,19 @@ import '../data/repositories/settings_repository.dart';
 import '../data/repositories/trainer_application_repository.dart';
 import '../data/repositories/user_repository.dart';
 import '../models/formateur_code.dart';
+import '../navigation/app_sections.dart';
+import '../navigation/leave_space.dart';
+import '../navigation/shell_nav.dart';
 import '../state/app_state.dart';
 import '../theme/app_theme.dart';
-import '../widgets/offline_banner.dart';
 import '../widgets/admin_header_bar.dart';
 import '../widgets/admin_loading_skeleton.dart';
+import '../widgets/header_banner.dart';
+import '../widgets/page_body.dart';
 import '../widgets/pastel_tile.dart';
-import 'learning_admin_screen.dart';
-import 'premium_admin_screen.dart';
-import 'trainer_applications_admin_screen.dart';
+import '../widgets/tile_grid.dart';
+import 'main_scaffold.dart';
+import 'section_hub_screen.dart';
 
 /// Espace Administrateur : gestion complète de la plateforme.
 class AdminHomeScreen extends StatefulWidget {
@@ -52,9 +56,6 @@ class _AdminHomeScreenState extends State<AdminHomeScreen>
   String? _searchQuery;
 
   late final AnimationController _animationController;
-
-  // Onglet sélectionné.
-  int _selectedTab = 0;
 
   // ============================================================
   // FILTRAGE DES CODES
@@ -106,6 +107,8 @@ class _AdminHomeScreenState extends State<AdminHomeScreen>
   @override
   void initState() {
     super.initState();
+    // Relit les chiffres à chaque retour d'une page.
+    ShellNav.instance.addListener(_refreshQuietly);
 
     _animationController = AnimationController(
       vsync: this,
@@ -121,6 +124,7 @@ class _AdminHomeScreenState extends State<AdminHomeScreen>
 
   @override
   void dispose() {
+    ShellNav.instance.removeListener(_refreshQuietly);
     _animationController.dispose();
     super.dispose();
   }
@@ -129,8 +133,10 @@ class _AdminHomeScreenState extends State<AdminHomeScreen>
   // CHARGEMENT DES DONNÉES
   // ============================================================
 
-  Future<void> _loadAllData() async {
-    if (mounted) {
+  void _refreshQuietly() => _loadAllData(quiet: true);
+
+  Future<void> _loadAllData({bool quiet = false}) async {
+    if (mounted && !quiet) {
       setState(() {
         _loading = true;
       });
@@ -181,7 +187,7 @@ class _AdminHomeScreenState extends State<AdminHomeScreen>
 
       _showSnackbar(
         'Erreur de chargement : $e',
-        color: Colors.red,
+        color: AppTheme.dangerFill,
       );
     }
   }
@@ -203,7 +209,7 @@ class _AdminHomeScreenState extends State<AdminHomeScreen>
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text(message),
-        backgroundColor: color ?? AppTheme.navy,
+        backgroundColor: color ?? AppTheme.fill,
         behavior: SnackBarBehavior.floating,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(12),
@@ -227,14 +233,14 @@ class _AdminHomeScreenState extends State<AdminHomeScreen>
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(20),
           ),
-          title: const Row(
+          title: Row(
             children: [
               Icon(
                 Icons.add_circle_outline,
                 color: AppTheme.accent,
               ),
-              SizedBox(width: 8),
-              Text('Nouveau code formateur'),
+              const SizedBox(width: 8),
+              const Text('Nouveau code formateur'),
             ],
           ),
           content: Column(
@@ -269,7 +275,7 @@ class _AdminHomeScreenState extends State<AdminHomeScreen>
               icon: const Icon(Icons.bolt_outlined),
               label: const Text('Générer'),
               style: FilledButton.styleFrom(
-                backgroundColor: AppTheme.accent,
+                backgroundColor: AppTheme.fill,
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(12),
                 ),
@@ -329,7 +335,7 @@ class _AdminHomeScreenState extends State<AdminHomeScreen>
 
       _showSnackbar(
         'Erreur lors de la génération : $e',
-        color: Colors.red,
+        color: AppTheme.dangerFill,
       );
     }
   }
@@ -357,15 +363,15 @@ class _AdminHomeScreenState extends State<AdminHomeScreen>
                   decoration: BoxDecoration(
                     gradient: LinearGradient(
                       colors: [
-                        AppTheme.accent,
-                        AppTheme.accent.withValues(alpha: 0.7),
+                        AppTheme.fill,
+                        AppTheme.fill.withValues(alpha: 0.7),
                       ],
                     ),
                     shape: BoxShape.circle,
                   ),
                   child: const Icon(
                     Icons.check_circle_outline,
-                    color: Colors.white,
+                    color: AppTheme.onFill,
                     size: 48,
                   ),
                 ),
@@ -379,10 +385,10 @@ class _AdminHomeScreenState extends State<AdminHomeScreen>
                   textAlign: TextAlign.center,
                 ),
                 const SizedBox(height: 8),
-                const Text(
+                Text(
                   'Transmettez ce code au formateur :',
                   style: TextStyle(
-                    color: Colors.grey,
+                    color: AppTheme.muted,
                   ),
                   textAlign: TextAlign.center,
                 ),
@@ -393,7 +399,7 @@ class _AdminHomeScreenState extends State<AdminHomeScreen>
                     vertical: 16,
                   ),
                   decoration: BoxDecoration(
-                    color: AppTheme.navy.withValues(alpha: 0.05),
+                    color: AppTheme.primary.withValues(alpha: 0.05),
                     borderRadius: BorderRadius.circular(16),
                     border: Border.all(
                       color: AppTheme.accent.withValues(alpha: 0.3),
@@ -402,11 +408,11 @@ class _AdminHomeScreenState extends State<AdminHomeScreen>
                   ),
                   child: SelectableText(
                     fc.code,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 28,
                       fontWeight: FontWeight.w900,
                       letterSpacing: 2,
-                      color: AppTheme.navy,
+                      color: AppTheme.primary,
                     ),
                   ),
                 ),
@@ -415,7 +421,7 @@ class _AdminHomeScreenState extends State<AdminHomeScreen>
                   Text(
                     '📌 ${fc.label}',
                     style: TextStyle(
-                      color: Colors.grey.shade600,
+                      color: AppTheme.muted,
                     ),
                     textAlign: TextAlign.center,
                   ),
@@ -455,7 +461,7 @@ class _AdminHomeScreenState extends State<AdminHomeScreen>
                           Navigator.pop(dialogContext);
 
                           Share.share(
-                            '🔑 Ton code d\'accès Formateur — '
+                            '🔑 Ton code d\'accès Formateur · '
                             'PRECO-PN :\n\n'
                             '━━━━━━━━━━━━━━━━━━━━━━\n'
                             '  ${fc.code}\n'
@@ -468,7 +474,7 @@ class _AdminHomeScreenState extends State<AdminHomeScreen>
                           size: 18,
                         ),
                         style: FilledButton.styleFrom(
-                          backgroundColor: AppTheme.accent,
+                          backgroundColor: AppTheme.fill,
                           shape: RoundedRectangleBorder(
                             borderRadius: BorderRadius.circular(12),
                           ),
@@ -502,7 +508,7 @@ class _AdminHomeScreenState extends State<AdminHomeScreen>
             children: [
               Icon(
                 Icons.delete_outline,
-                color: Colors.red.shade400,
+                color: AppTheme.danger,
               ),
               const SizedBox(width: 8),
               const Text('Supprimer le code'),
@@ -520,7 +526,7 @@ class _AdminHomeScreenState extends State<AdminHomeScreen>
                 '⚠️ Les formateurs déjà connectés avec ce code '
                 'ne seront pas déconnectés.',
                 style: TextStyle(
-                  color: Colors.orange.shade700,
+                  color: AppTheme.warning,
                   fontSize: 12,
                 ),
               ),
@@ -538,7 +544,8 @@ class _AdminHomeScreenState extends State<AdminHomeScreen>
                 Navigator.pop(dialogContext, true);
               },
               style: FilledButton.styleFrom(
-                backgroundColor: Colors.red.shade400,
+                backgroundBuilder: AppTheme.plainBackground,
+                backgroundColor: AppTheme.dangerFill,
               ),
               child: const Text('Supprimer'),
             ),
@@ -566,7 +573,7 @@ class _AdminHomeScreenState extends State<AdminHomeScreen>
 
       _showSnackbar(
         '🗑️ Code supprimé',
-        color: Colors.red.shade400,
+        color: AppTheme.dangerFill,
       );
     } catch (e) {
       if (!mounted) {
@@ -575,7 +582,7 @@ class _AdminHomeScreenState extends State<AdminHomeScreen>
 
       _showSnackbar(
         'Erreur lors de la suppression : $e',
-        color: Colors.red,
+        color: AppTheme.dangerFill,
       );
     }
   }
@@ -602,8 +609,8 @@ class _AdminHomeScreenState extends State<AdminHomeScreen>
       }
 
       _showSnackbar(
-        fc.active ? '🔒 Code désactivé' : '🔓 Code réactivé',
-        color: fc.active ? Colors.orange : AppTheme.success,
+        fc.active ? 'Code désactivé' : '🔓 Code réactivé',
+        color: fc.active ? AppTheme.warningFill : AppTheme.successFill,
       );
     } catch (e) {
       if (!mounted) {
@@ -612,7 +619,7 @@ class _AdminHomeScreenState extends State<AdminHomeScreen>
 
       _showSnackbar(
         'Erreur : $e',
-        color: Colors.red,
+        color: AppTheme.dangerFill,
       );
     }
   }
@@ -639,24 +646,24 @@ class _AdminHomeScreenState extends State<AdminHomeScreen>
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(20),
           ),
-          title: const Row(
+          title: Row(
             children: [
               Icon(
                 Icons.security_outlined,
-                color: AppTheme.navy,
+                color: AppTheme.primary,
               ),
-              SizedBox(width: 8),
-              Text('Code administrateur'),
+              const SizedBox(width: 8),
+              const Text('Code administrateur'),
             ],
           ),
           content: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const Text(
+              Text(
                 'Modifiez le code d\'accès à l\'espace administrateur :',
                 style: TextStyle(
                   fontSize: 13,
-                  color: Colors.grey,
+                  color: AppTheme.muted,
                 ),
               ),
               const SizedBox(height: 12),
@@ -688,7 +695,7 @@ class _AdminHomeScreenState extends State<AdminHomeScreen>
                 Navigator.pop(dialogContext, true);
               },
               style: FilledButton.styleFrom(
-                backgroundColor: AppTheme.accent,
+                backgroundColor: AppTheme.fill,
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(12),
                 ),
@@ -724,7 +731,7 @@ class _AdminHomeScreenState extends State<AdminHomeScreen>
 
       _showSnackbar(
         'Erreur : $e',
-        color: Colors.red,
+        color: AppTheme.dangerFill,
       );
     }
   }
@@ -736,7 +743,7 @@ class _AdminHomeScreenState extends State<AdminHomeScreen>
   Future<void> _exportData() async {
     _showSnackbar(
       '📤 Export en cours...',
-      color: AppTheme.accent,
+      color: AppTheme.fill,
     );
 
     try {
@@ -788,7 +795,7 @@ Structure des concours :
 
       _showSnackbar(
         'Erreur export : $e',
-        color: Colors.red,
+        color: AppTheme.dangerFill,
       );
     }
   }
@@ -797,175 +804,40 @@ Structure des concours :
   // DÉCONNEXION
   // ============================================================
 
-  Future<void> _logout() async {
-    final appState = context.read<AppState>();
-    final bool? ok = await showDialog<bool>(
-      context: context,
-      builder: (BuildContext dialogContext) {
-        return AlertDialog(
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(20),
-          ),
-          title: Row(
-            children: [
-              Icon(
-                Icons.logout,
-                color: Colors.red.shade400,
-              ),
-              const SizedBox(width: 8),
-              const Text('Quitter l\'espace'),
-            ],
-          ),
-          content: const Text(
-            'Vous allez revenir à l\'écran d\'accueil. '
-            'Vos modifications sont sauvegardées.',
-          ),
-          actions: [
-            TextButton(
-              onPressed: () {
-                Navigator.pop(dialogContext, false);
-              },
-              child: const Text('Annuler'),
-            ),
-            FilledButton(
-              onPressed: () {
-                Navigator.pop(dialogContext, true);
-              },
-              style: FilledButton.styleFrom(
-                backgroundColor: Colors.red.shade400,
-              ),
-              child: const Text('Quitter'),
-            ),
-          ],
-        );
-      },
-    );
-
-    if (ok == true && mounted) {
-      // Laisse le dialogue se fermer avant de basculer l'écran racine.
-      await Future<void>.delayed(const Duration(milliseconds: 350));
-      if (!mounted) return;
-      await appState.switchToCandidat();
-    }
-  }
+  Future<void> _logout() =>
+      confirmLeaveSpace(context, context.read<AppState>());
 
   // ============================================================
   // BUILD
   // ============================================================
 
   @override
-  Widget build(BuildContext context) {
-    final List<FormateurCode> filtered = _filteredCodes;
+  Widget build(BuildContext context) => SectionScaffold(
+        sections: adminSections,
+        pages: [
+          _page(_buildDashboard()),
+          const SectionHubScreen(
+              section: 1, tagline: 'Demandes, programmes et offres Premium'),
+          _page(_buildCodesList(_filteredCodes),
+              action: _buildFloatingActionButton()),
+          _page(_buildSettings()),
+        ],
+      );
 
-    const List<String> tabs = [
-      '📊 Tableau de bord',
-      '🔑 Codes',
-      '⚙️ Paramètres',
-    ];
+  Widget _page(Widget content, {Widget? action}) => Scaffold(
+        appBar: AdminHeaderBar(
+          pendingRequests: _pendingTrainerApplications,
+          onOpenRequests: _openRequests,
+          onRefresh: _loadAllData,
+          onLogout: _logout,
+        ),
+        floatingActionButton: action,
+        body:
+            _loading ? const AdminLoadingSkeleton() : PageBody(child: content),
+      );
 
-    return Scaffold(
-      backgroundColor: AppTheme.surface,
-      appBar: AdminHeaderBar(
-        pendingRequests: _pendingTrainerApplications,
-        onOpenRequests: () async {
-          await Navigator.push(
-            context,
-            MaterialPageRoute(
-              builder: (_) => const TrainerApplicationsAdminScreen(),
-            ),
-          );
-          _loadAllData();
-        },
-        onRefresh: _loadAllData,
-        onLogout: _logout,
-      ),
-      bottomNavigationBar: const OfflineBanner(),
-      floatingActionButton:
-          _selectedTab == 1 ? _buildFloatingActionButton() : null,
-      body: _loading
-          ? const AdminLoadingSkeleton()
-          : Column(
-              children: [
-                // ------------------------------------------------
-                // ONGLETS
-                // ------------------------------------------------
-
-                Container(
-                  margin: const EdgeInsets.symmetric(
-                    horizontal: 16,
-                    vertical: 8,
-                  ),
-                  decoration: BoxDecoration(
-                    color: Colors.white,
-                    borderRadius: BorderRadius.circular(16),
-                    boxShadow: [
-                      BoxShadow(
-                        color: Colors.grey.shade100,
-                        blurRadius: 8,
-                        offset: const Offset(0, 2),
-                      ),
-                    ],
-                  ),
-                  child: Row(
-                    children: List<Widget>.generate(
-                      tabs.length,
-                      (int index) {
-                        final bool isSelected = _selectedTab == index;
-
-                        return Expanded(
-                          child: GestureDetector(
-                            onTap: () {
-                              setState(() {
-                                _selectedTab = index;
-                              });
-                            },
-                            child: Container(
-                              padding: const EdgeInsets.symmetric(
-                                vertical: 12,
-                              ),
-                              decoration: BoxDecoration(
-                                color: isSelected
-                                    ? AppTheme.navy
-                                    : Colors.transparent,
-                                borderRadius: BorderRadius.circular(14),
-                              ),
-                              child: Text(
-                                tabs[index],
-                                textAlign: TextAlign.center,
-                                style: TextStyle(
-                                  fontSize: 12,
-                                  fontWeight: FontWeight.w600,
-                                  color: isSelected
-                                      ? Colors.white
-                                      : Colors.grey.shade600,
-                                ),
-                              ),
-                            ),
-                          ),
-                        );
-                      },
-                    ),
-                  ),
-                ),
-
-                // ------------------------------------------------
-                // CONTENU
-                // ------------------------------------------------
-
-                Expanded(
-                  child: IndexedStack(
-                    index: _selectedTab,
-                    children: [
-                      _buildDashboard(),
-                      _buildCodesList(filtered),
-                      _buildSettings(),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-    );
-  }
+  void _openRequests() =>
+      ShellNav.instance.open(adminSections[1].items.first, section: 1);
 
   // ============================================================
   // TABLEAU DE BORD
@@ -981,66 +853,10 @@ Structure des concours :
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // ------------------------------------------------------
-          // CARTE DE BIENVENUE
-          // ------------------------------------------------------
-
-          Container(
-            padding: const EdgeInsets.all(16),
-            decoration: BoxDecoration(
-              gradient: const LinearGradient(
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-                colors: AppTheme.heroGradient,
-              ),
-              borderRadius: BorderRadius.circular(16),
-              boxShadow: [
-                BoxShadow(
-                  color: AppTheme.navy.withValues(alpha: 0.15),
-                  blurRadius: 16,
-                  offset: const Offset(0, 4),
-                ),
-              ],
-            ),
-            child: Row(
-              children: [
-                Container(
-                  padding: const EdgeInsets.all(10),
-                  decoration: BoxDecoration(
-                    color: Colors.white.withValues(alpha: 0.15),
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  child: const Icon(
-                    Icons.admin_panel_settings,
-                    color: Colors.white,
-                    size: 24,
-                  ),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      const Text(
-                        'Bonjour, Administrateur',
-                        style: TextStyle(
-                          color: Colors.white,
-                          fontSize: 16,
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-                      Text(
-                        'Gérez votre plateforme efficacement',
-                        style: TextStyle(
-                          color: Colors.white.withValues(alpha: 0.7),
-                          fontSize: 12,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
+          const HeaderBanner(
+            icon: Icons.admin_panel_settings_outlined,
+            title: 'Bonjour, Administrateur',
+            tagline: 'Pilotage de la plateforme',
           ),
 
           const SizedBox(height: 20),
@@ -1049,48 +865,49 @@ Structure des concours :
           // VUE D'ENSEMBLE
           // ------------------------------------------------------
 
-          const Text(
-            '📊 Vue d\'ensemble',
+          Text(
+            'Vue d\'ensemble',
             style: TextStyle(
               fontSize: 16,
               fontWeight: FontWeight.bold,
-              color: AppTheme.navy,
+              color: AppTheme.primary,
             ),
           ),
 
           const SizedBox(height: 12),
 
-          GridView.count(
-            shrinkWrap: true,
-            physics: const NeverScrollableScrollPhysics(),
-            crossAxisCount: 2,
-            crossAxisSpacing: 12,
-            mainAxisSpacing: 12,
-            childAspectRatio: 0.90,
+          TileGrid(
             children: [
               _buildDashboardCard(
                 icon: Icons.vpn_key,
                 value: '${_codes.length}',
                 label: 'Codes générés',
-                color: AppTheme.navy,
+                color: AppTheme.primary,
               ),
               _buildDashboardCard(
                 icon: Icons.check_circle,
                 value: '$activeCount',
                 label: 'Codes actifs',
-                color: AppTheme.taupe,
+                color: AppTheme.muted,
               ),
               _buildDashboardCard(
                 icon: Icons.people,
                 value: '$_totalParticipants',
                 label: 'Participants',
-                color: AppTheme.coral,
+                color: AppTheme.danger,
               ),
               _buildDashboardCard(
                 icon: Icons.percent,
                 value: '${(usageRate * 100).toStringAsFixed(0)}%',
                 label: 'Taux d\'utilisation',
-                color: AppTheme.indigo,
+                color: AppTheme.info,
+              ),
+              PastelTile(
+                icon: Icons.fact_check_outlined,
+                title: '$_pendingTrainerApplications',
+                subtitle: 'Demandes à valider',
+                titleFontSize: 20,
+                onTap: _openRequests,
               ),
             ],
           ),
@@ -1104,48 +921,6 @@ Structure des concours :
           _buildCompetitionStructure(),
 
           const SizedBox(height: 20),
-          const Text('Pilotage métier',
-              style: TextStyle(
-                  fontSize: 16,
-                  fontWeight: FontWeight.bold,
-                  color: AppTheme.navy)),
-          const SizedBox(height: 12),
-          Row(children: [
-            Expanded(
-                child: OutlinedButton.icon(
-                    onPressed: () => Navigator.push(
-                        context,
-                        MaterialPageRoute(
-                            builder: (_) => const LearningAdminScreen())),
-                    icon: const Icon(Icons.account_tree_outlined),
-                    label: const Text('Programmes'))),
-            const SizedBox(width: 12),
-            Expanded(
-                child: OutlinedButton.icon(
-                    onPressed: () => Navigator.push(
-                        context,
-                        MaterialPageRoute(
-                            builder: (_) => const PremiumAdminScreen())),
-                    icon: const Icon(Icons.workspace_premium_outlined),
-                    label: const Text('Premium'))),
-          ]),
-          const SizedBox(height: 10),
-          SizedBox(
-            width: double.infinity,
-            child: OutlinedButton.icon(
-              onPressed: () => Navigator.push(
-                context,
-                MaterialPageRoute(
-                  builder: (_) => const TrainerApplicationsAdminScreen(),
-                ),
-              ),
-              icon: const Icon(Icons.fact_check_outlined),
-              label: const Text('Demandes formateur'),
-            ),
-          ),
-
-          const SizedBox(height: 20),
-
           // ------------------------------------------------------
           // UTILISATION DES CODES
           // ------------------------------------------------------
@@ -1153,11 +928,11 @@ Structure des concours :
           Container(
             padding: const EdgeInsets.all(16),
             decoration: BoxDecoration(
-              color: Colors.white,
+              color: AppTheme.card,
               borderRadius: BorderRadius.circular(14),
               boxShadow: [
                 BoxShadow(
-                  color: Colors.grey.shade100,
+                  color: AppTheme.shadow,
                   blurRadius: 8,
                   offset: const Offset(0, 2),
                 ),
@@ -1180,8 +955,9 @@ Structure des concours :
                       '${(usageRate * 100).toStringAsFixed(0)}%',
                       style: TextStyle(
                         fontWeight: FontWeight.bold,
-                        color:
-                            usageRate > 0.5 ? AppTheme.success : Colors.orange,
+                        color: usageRate > 0.5
+                            ? AppTheme.success
+                            : AppTheme.warning,
                         fontSize: 14,
                       ),
                     ),
@@ -1192,13 +968,13 @@ Structure des concours :
                   borderRadius: BorderRadius.circular(6),
                   child: LinearProgressIndicator(
                     value: usageRate,
-                    backgroundColor: Colors.grey.shade200,
+                    backgroundColor: AppTheme.surfaceAlt,
                     valueColor: AlwaysStoppedAnimation<Color>(
                       usageRate > 0.7
                           ? AppTheme.success
                           : usageRate > 0.3
-                              ? Colors.orange
-                              : Colors.red.shade400,
+                              ? AppTheme.warning
+                              : AppTheme.danger,
                     ),
                     minHeight: 8,
                   ),
@@ -1211,14 +987,14 @@ Structure des concours :
                       '$usedCount utilisés sur ${_codes.length}',
                       style: TextStyle(
                         fontSize: 12,
-                        color: Colors.grey.shade600,
+                        color: AppTheme.muted,
                       ),
                     ),
                     Text(
                       '${_codes.length - usedCount} disponibles',
                       style: TextStyle(
                         fontSize: 12,
-                        color: Colors.grey.shade600,
+                        color: AppTheme.muted,
                       ),
                     ),
                   ],
@@ -1239,11 +1015,11 @@ Structure des concours :
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: AppTheme.card,
         borderRadius: BorderRadius.circular(14),
         boxShadow: [
           BoxShadow(
-            color: Colors.grey.shade100,
+            color: AppTheme.shadow,
             blurRadius: 8,
             offset: const Offset(0, 2),
           ),
@@ -1252,20 +1028,20 @@ Structure des concours :
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Row(
+          Row(
             children: [
               Icon(
                 Icons.account_tree_outlined,
-                color: AppTheme.navy,
+                color: AppTheme.primary,
                 size: 20,
               ),
-              SizedBox(width: 8),
+              const SizedBox(width: 8),
               Text(
                 'Structure des concours',
                 style: TextStyle(
                   fontSize: 14,
                   fontWeight: FontWeight.bold,
-                  color: AppTheme.navy,
+                  color: AppTheme.primary,
                 ),
               ),
             ],
@@ -1276,7 +1052,7 @@ Structure des concours :
           _buildCompetitionType(
             icon: Icons.work_outline,
             title: 'Concours professionnel',
-            color: AppTheme.indigo,
+            color: AppTheme.info,
             cycles: const [
               'Officier',
               'Commissaire',
@@ -1289,7 +1065,7 @@ Structure des concours :
           _buildCompetitionType(
             icon: Icons.school_outlined,
             title: 'Concours direct',
-            color: AppTheme.coral,
+            color: AppTheme.danger,
             cycles: const [
               'Sous-officier',
               'Officier',
@@ -1355,7 +1131,7 @@ Structure des concours :
                         vertical: 4,
                       ),
                       decoration: BoxDecoration(
-                        color: Colors.white,
+                        color: AppTheme.card,
                         borderRadius: BorderRadius.circular(8),
                         border: Border.all(
                           color: color.withValues(alpha: 0.15),
@@ -1396,13 +1172,6 @@ Structure des concours :
       subtitle: label,
       color: color,
       titleFontSize: 20,
-      subtitleFontSize: 11,
-      iconBubbleSize: 62,
-      iconSize: 26,
-      padding: const EdgeInsets.symmetric(
-        horizontal: 14,
-        vertical: 18,
-      ),
     );
   }
 
@@ -1453,11 +1222,11 @@ Structure des concours :
       ),
       child: Container(
         decoration: BoxDecoration(
-          color: Colors.white,
+          color: AppTheme.card,
           borderRadius: BorderRadius.circular(14),
           boxShadow: [
             BoxShadow(
-              color: Colors.grey.shade100,
+              color: AppTheme.shadow,
               blurRadius: 8,
               offset: const Offset(0, 2),
             ),
@@ -1471,15 +1240,15 @@ Structure des concours :
           },
           decoration: InputDecoration(
             hintText: 'Rechercher un code, centre ou formateur...',
-            prefixIcon: const Icon(
+            prefixIcon: Icon(
               Icons.search,
-              color: Colors.grey,
+              color: AppTheme.muted,
             ),
             suffixIcon: _searchQuery != null && _searchQuery!.isNotEmpty
                 ? IconButton(
-                    icon: const Icon(
+                    icon: Icon(
                       Icons.clear,
-                      color: Colors.grey,
+                      color: AppTheme.muted,
                     ),
                     onPressed: () {
                       setState(() {
@@ -1493,7 +1262,7 @@ Structure des concours :
               borderSide: BorderSide.none,
             ),
             filled: true,
-            fillColor: Colors.white,
+            fillColor: AppTheme.card,
             contentPadding: const EdgeInsets.symmetric(
               vertical: 10,
             ),
@@ -1522,17 +1291,15 @@ Structure des concours :
               ? AppTheme.success.withValues(
                   alpha: 0.3,
                 )
-              : Colors.grey.withValues(
+              : AppTheme.border.withValues(
                   alpha: 0.2,
                 ),
           width: 1,
         ),
       ),
-      child: Container(
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(14),
-          color: isActive ? Colors.white : Colors.grey.shade50,
-        ),
+      child: Material(
+        color: isActive ? AppTheme.card : AppTheme.surfaceAlt,
+        borderRadius: BorderRadius.circular(14),
         child: ListTile(
           contentPadding: const EdgeInsets.symmetric(
             horizontal: 14,
@@ -1545,14 +1312,14 @@ Structure des concours :
                   ? AppTheme.success.withValues(
                       alpha: 0.15,
                     )
-                  : Colors.grey.withValues(
+                  : AppTheme.muted.withValues(
                       alpha: 0.15,
                     ),
               shape: BoxShape.circle,
             ),
             child: Icon(
               isActive ? Icons.vpn_key : Icons.key_off,
-              color: isActive ? AppTheme.success : Colors.grey,
+              color: isActive ? AppTheme.success : AppTheme.muted,
               size: 20,
             ),
           ),
@@ -1565,7 +1332,7 @@ Structure des concours :
                     fontWeight: FontWeight.w800,
                     fontSize: 14,
                     letterSpacing: 1,
-                    color: isActive ? AppTheme.navy : Colors.grey,
+                    color: isActive ? AppTheme.primary : AppTheme.muted,
                   ),
                 ),
               ),
@@ -1591,7 +1358,7 @@ Structure des concours :
                   '👤 Utilisé par ${fc.usedBy}',
                   style: TextStyle(
                     fontSize: 11,
-                    color: Colors.grey.shade600,
+                    color: AppTheme.muted,
                   ),
                 ),
               Text(
@@ -1607,7 +1374,7 @@ Structure des concours :
                 )}',
                 style: TextStyle(
                   fontSize: 10,
-                  color: Colors.grey.shade500,
+                  color: AppTheme.muted,
                 ),
               ),
             ],
@@ -1615,7 +1382,7 @@ Structure des concours :
           trailing: PopupMenuButton<String>(
             icon: Icon(
               Icons.more_vert,
-              color: isActive ? AppTheme.navy : Colors.grey,
+              color: isActive ? AppTheme.primary : AppTheme.muted,
               size: 20,
             ),
             onSelected: (String value) {
@@ -1634,7 +1401,7 @@ Structure des concours :
 
                 case 'share':
                   Share.share(
-                    '🔑 Code Formateur — '
+                    '🔑 Code Formateur · '
                     'PRECO-PN :\n'
                     '━━━━━━━━━━━━━━━━━━━━━━\n'
                     '  ${fc.code}\n'
@@ -1695,20 +1462,20 @@ Structure des concours :
                   ],
                 ),
               ),
-              const PopupMenuItem<String>(
+              PopupMenuItem<String>(
                 value: 'delete',
                 child: Row(
                   children: [
                     Icon(
                       Icons.delete_outline,
                       size: 16,
-                      color: Colors.red,
+                      color: AppTheme.danger,
                     ),
-                    SizedBox(width: 8),
+                    const SizedBox(width: 8),
                     Text(
                       'Supprimer',
                       style: TextStyle(
-                        color: Colors.red,
+                        color: AppTheme.danger,
                       ),
                     ),
                   ],
@@ -1738,16 +1505,16 @@ Structure des concours :
 
     if (!isActive) {
       label = 'Désactivé';
-      color = Colors.grey;
-      bgColor = Colors.grey.shade200;
+      color = AppTheme.muted;
+      bgColor = AppTheme.surfaceAlt;
     } else if (isUsed) {
       label = '✓ Utilisé';
       color = AppTheme.success;
       bgColor = AppTheme.success.withValues(alpha: 0.15);
     } else {
       label = 'Disponible';
-      color = Colors.orange;
-      bgColor = Colors.orange.withValues(alpha: 0.15);
+      color = AppTheme.warning;
+      bgColor = AppTheme.warning.withValues(alpha: 0.15);
     }
 
     return Container(
@@ -1794,7 +1561,7 @@ Structure des concours :
                   width: 40,
                   height: 4,
                   decoration: BoxDecoration(
-                    color: Colors.grey.shade300,
+                    color: AppTheme.border,
                     borderRadius: BorderRadius.circular(2),
                   ),
                 ),
@@ -1805,12 +1572,12 @@ Structure des concours :
                   Container(
                     padding: const EdgeInsets.all(10),
                     decoration: BoxDecoration(
-                      color: AppTheme.navy.withValues(alpha: 0.1),
+                      color: AppTheme.primary.withValues(alpha: 0.1),
                       borderRadius: BorderRadius.circular(12),
                     ),
-                    child: const Icon(
+                    child: Icon(
                       Icons.info_outline,
-                      color: AppTheme.navy,
+                      color: AppTheme.primary,
                     ),
                   ),
                   const SizedBox(width: 12),
@@ -1818,20 +1585,20 @@ Structure des concours :
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        const Text(
+                        Text(
                           'Détails du code',
                           style: TextStyle(
                             fontSize: 16,
                             fontWeight: FontWeight.bold,
-                            color: AppTheme.navy,
+                            color: AppTheme.primary,
                           ),
                         ),
                         Text(
                           fc.code,
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 13,
                             fontWeight: FontWeight.w600,
-                            color: Colors.grey,
+                            color: AppTheme.muted,
                           ),
                         ),
                       ],
@@ -1877,7 +1644,7 @@ Structure des concours :
                     );
                   },
                   style: FilledButton.styleFrom(
-                    backgroundColor: AppTheme.navy,
+                    backgroundColor: AppTheme.fill,
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(
                         12,
@@ -1910,7 +1677,7 @@ Structure des concours :
           Text(
             label,
             style: TextStyle(
-              color: Colors.grey.shade600,
+              color: AppTheme.muted,
               fontSize: 13,
             ),
           ),
@@ -1940,12 +1707,12 @@ Structure des concours :
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text(
-            '⚙️ Paramètres',
+          Text(
+            'Paramètres',
             style: TextStyle(
               fontSize: 16,
               fontWeight: FontWeight.bold,
-              color: AppTheme.navy,
+              color: AppTheme.primary,
             ),
           ),
           const SizedBox(height: 16),
@@ -1955,7 +1722,7 @@ Structure des concours :
           // ------------------------------------------------------
 
           _buildSettingsCard(
-            title: '🔒 Sécurité',
+            title: 'Sécurité',
             icon: Icons.security_outlined,
             items: [
               SettingsItem(
@@ -1974,7 +1741,7 @@ Structure des concours :
           // ------------------------------------------------------
 
           _buildSettingsCard(
-            title: '📊 Données',
+            title: 'Données',
             icon: Icons.data_usage_outlined,
             items: [
               SettingsItem(
@@ -1999,7 +1766,7 @@ Structure des concours :
           // ------------------------------------------------------
 
           _buildSettingsCard(
-            title: '🎓 Concours',
+            title: 'Concours',
             icon: Icons.school_outlined,
             items: [
               const SettingsItem(
@@ -2024,7 +1791,7 @@ Structure des concours :
           // ------------------------------------------------------
 
           _buildSettingsCard(
-            title: 'ℹ️ Information',
+            title: 'Information',
             icon: Icons.info_outline,
             items: [
               const SettingsItem(
@@ -2052,14 +1819,14 @@ Structure des concours :
             width: double.infinity,
             child: OutlinedButton.icon(
               onPressed: _logout,
-              icon: const Icon(
+              icon: Icon(
                 Icons.logout,
-                color: Colors.red,
+                color: AppTheme.danger,
               ),
-              label: const Text(
+              label: Text(
                 'Quitter l\'espace administrateur',
                 style: TextStyle(
-                  color: Colors.red,
+                  color: AppTheme.danger,
                 ),
               ),
               style: OutlinedButton.styleFrom(
@@ -2067,7 +1834,7 @@ Structure des concours :
                   borderRadius: BorderRadius.circular(14),
                 ),
                 side: BorderSide(
-                  color: Colors.red.shade200,
+                  color: AppTheme.danger,
                 ),
                 padding: const EdgeInsets.symmetric(
                   vertical: 16,
@@ -2091,11 +1858,11 @@ Structure des concours :
   }) {
     return Container(
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: AppTheme.card,
         borderRadius: BorderRadius.circular(14),
         boxShadow: [
           BoxShadow(
-            color: Colors.grey.shade100,
+            color: AppTheme.shadow,
             blurRadius: 8,
             offset: const Offset(0, 2),
           ),
@@ -2110,16 +1877,16 @@ Structure des concours :
               children: [
                 Icon(
                   icon,
-                  color: AppTheme.navy,
+                  color: AppTheme.primary,
                   size: 18,
                 ),
                 const SizedBox(width: 8),
                 Text(
                   title,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 14,
                     fontWeight: FontWeight.bold,
-                    color: AppTheme.navy,
+                    color: AppTheme.primary,
                   ),
                 ),
               ],
@@ -2128,37 +1895,41 @@ Structure des concours :
           const Divider(height: 1),
           ...items.map(
             (SettingsItem item) {
-              return ListTile(
-                leading: Icon(
-                  item.icon,
-                  color: AppTheme.navy,
-                  size: 20,
-                ),
-                title: Text(
-                  item.title,
-                  style: const TextStyle(
-                    fontSize: 14,
-                    fontWeight: FontWeight.w500,
+              // Material : support requis pour l'effet au toucher du ListTile.
+              return Material(
+                type: MaterialType.transparency,
+                child: ListTile(
+                  leading: Icon(
+                    item.icon,
+                    color: AppTheme.primary,
+                    size: 20,
                   ),
-                ),
-                subtitle: item.subtitle != null
-                    ? Text(
-                        item.subtitle!,
-                        style: TextStyle(
-                          fontSize: 12,
-                          color: Colors.grey.shade600,
-                        ),
-                      )
-                    : null,
-                trailing: item.onTap != null
-                    ? const Icon(
-                        Icons.chevron_right,
-                        color: Colors.grey,
-                      )
-                    : null,
-                onTap: item.onTap,
-                contentPadding: const EdgeInsets.symmetric(
-                  horizontal: 16,
+                  title: Text(
+                    item.title,
+                    style: const TextStyle(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w500,
+                    ),
+                  ),
+                  subtitle: item.subtitle != null
+                      ? Text(
+                          item.subtitle!,
+                          style: TextStyle(
+                            fontSize: 12,
+                            color: AppTheme.muted,
+                          ),
+                        )
+                      : null,
+                  trailing: item.onTap != null
+                      ? Icon(
+                          Icons.chevron_right,
+                          color: AppTheme.muted,
+                        )
+                      : null,
+                  onTap: item.onTap,
+                  contentPadding: const EdgeInsets.symmetric(
+                    horizontal: 16,
+                  ),
                 ),
               );
             },
@@ -2225,7 +1996,7 @@ Structure des concours :
                 Navigator.pop(dialogContext);
               },
               style: FilledButton.styleFrom(
-                backgroundColor: AppTheme.navy,
+                backgroundColor: AppTheme.fill,
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(12),
                 ),
@@ -2252,22 +2023,22 @@ Structure des concours :
           Container(
             padding: const EdgeInsets.all(20),
             decoration: BoxDecoration(
-              color: AppTheme.navy.withValues(alpha: 0.05),
+              color: AppTheme.primary.withValues(alpha: 0.05),
               shape: BoxShape.circle,
             ),
             child: Icon(
               Icons.vpn_key_off,
               size: 60,
-              color: Colors.grey.shade400,
+              color: AppTheme.muted,
             ),
           ),
           const SizedBox(height: 16),
           Text(
             isSearching ? 'Aucun résultat trouvé' : 'Aucun code généré',
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 18,
               fontWeight: FontWeight.bold,
-              color: AppTheme.navy,
+              color: AppTheme.primary,
             ),
           ),
           const SizedBox(height: 6),
@@ -2276,7 +2047,7 @@ Structure des concours :
                 ? 'Essayez une autre recherche'
                 : 'Appuyez sur le bouton + pour générer un code',
             style: TextStyle(
-              color: Colors.grey.shade600,
+              color: AppTheme.muted,
               fontSize: 13,
             ),
             textAlign: TextAlign.center,
@@ -2290,7 +2061,7 @@ Structure des concours :
                 'Générer un code',
               ),
               style: FilledButton.styleFrom(
-                backgroundColor: AppTheme.accent,
+                backgroundColor: AppTheme.fill,
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(12),
                 ),
@@ -2309,24 +2080,24 @@ Structure des concours :
   Widget _buildFloatingActionButton() {
     return FloatingActionButton.extended(
       onPressed: _busy ? null : _generateCode,
-      backgroundColor: AppTheme.accent,
+      backgroundColor: AppTheme.fill,
       icon: _busy
           ? const SizedBox(
               width: 18,
               height: 18,
               child: CircularProgressIndicator(
                 strokeWidth: 2,
-                color: Colors.white,
+                color: AppTheme.onFill,
               ),
             )
           : const Icon(
               Icons.add,
-              color: Colors.white,
+              color: AppTheme.onFill,
             ),
       label: const Text(
         'Générer un code',
         style: TextStyle(
-          color: Colors.white,
+          color: AppTheme.onFill,
           fontWeight: FontWeight.bold,
         ),
       ),

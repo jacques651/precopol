@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../data/repositories/learning_repository.dart';
 import '../models/enums.dart';
+import '../widgets/page_body.dart';
 
 class LearningAdminScreen extends StatefulWidget {
   const LearningAdminScreen({super.key});
@@ -78,30 +79,31 @@ class _LearningAdminScreenState extends State<LearningAdminScreen> {
           onPressed: _create,
           icon: const Icon(Icons.add),
           label: const Text('Programme')),
-      body: _loading
-          ? const Center(child: CircularProgressIndicator())
-          : ListView.builder(
-              padding: const EdgeInsets.all(16),
-              itemCount: _programs.length,
-              itemBuilder: (context, index) {
-                final program = _programs[index];
-                return Card(
-                    child: ListTile(
-                  title: Text(program['name'] as String),
-                  subtitle:
-                      Text('${program['concours_type']} · ${program['cycle']}'),
-                  trailing: const Icon(Icons.chevron_right),
-                  onTap: () => Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                          builder: (_) => LearningNodesScreen(
-                              table: 'learning_subjects',
-                              foreignKey: 'program_id',
-                              parentId: program['id'] as String,
-                              title: 'Matières'))),
-                ));
-              },
-            ),
+      body: PageBody(
+          child: _loading
+              ? const Center(child: CircularProgressIndicator())
+              : ListView.builder(
+                  padding: const EdgeInsets.all(16),
+                  itemCount: _programs.length,
+                  itemBuilder: (context, index) {
+                    final program = _programs[index];
+                    return Card(
+                        child: ListTile(
+                      title: Text(program['name'] as String),
+                      subtitle: Text(
+                          '${program['concours_type']} · ${program['cycle']}'),
+                      trailing: const Icon(Icons.chevron_right),
+                      onTap: () => Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                              builder: (_) => LearningNodesScreen(
+                                  table: 'learning_subjects',
+                                  foreignKey: 'program_id',
+                                  parentId: program['id'] as String,
+                                  title: 'Matières'))),
+                    ));
+                  },
+                )),
     );
   }
 }
@@ -171,7 +173,8 @@ class _LearningNodesScreenState extends State<LearningNodesScreen> {
         appBar: AppBar(title: Text(widget.title)),
         floatingActionButton:
             FloatingActionButton(onPressed: _add, child: const Icon(Icons.add)),
-        body: ListView(children: [
+        body: PageBody(
+            child: ListView(children: [
           for (final item in _items)
             ListTile(
                 title: Text(item['name'] as String),
@@ -186,6 +189,6 @@ class _LearningNodesScreenState extends State<LearningNodesScreen> {
                                 foreignKey: next.$2,
                                 parentId: item['id'] as String,
                                 title: next.$3))))
-        ]));
+        ])));
   }
 }

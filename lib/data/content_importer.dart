@@ -34,7 +34,8 @@ class ContentImporter {
 
   /// Applique le contenu (purge + insertion) via l'exécuteur fourni
   /// (Database, Transaction, ou le db de onCreate).
-  static Future<int> _apply(DatabaseExecutor e, Map<String, dynamic> data) async {
+  static Future<int> _apply(
+      DatabaseExecutor e, Map<String, dynamic> data) async {
     final subjects = (data['subjects'] as List?) ?? const [];
     final categories = (data['categories'] as List?) ?? const [];
     final questions = (data['questions'] as List?) ?? const [];

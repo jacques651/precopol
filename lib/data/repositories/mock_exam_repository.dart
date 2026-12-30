@@ -30,11 +30,9 @@ class MockExamRepository {
     String concoursType = 'TOUS',
     String? rubrique,
   }) async {
-    final db =
-        await AppDatabase.instance.database;
+    final db = await AppDatabase.instance.database;
 
-    final normalizedType =
-        MockExam.normalizeConcoursType(
+    final normalizedType = MockExam.normalizeConcoursType(
       concoursType,
     );
 
@@ -61,8 +59,7 @@ class MockExamRepository {
     // -------------------------------------------------------------
     // FILTRE RUBRIQUE FACULTATIF
     // -------------------------------------------------------------
-    if (rubrique != null &&
-        rubrique.trim().isNotEmpty) {
+    if (rubrique != null && rubrique.trim().isNotEmpty) {
       conditions.add(
         'rubrique = ?',
       );
@@ -74,8 +71,7 @@ class MockExamRepository {
       'mock_exams',
       where: conditions.join(' AND '),
       whereArgs: args,
-      orderBy:
-          'rubrique ASC, subject ASC, id DESC',
+      orderBy: 'rubrique ASC, subject ASC, id DESC',
     );
 
     return rows
@@ -95,11 +91,9 @@ class MockExamRepository {
     String concoursType = 'TOUS',
     String? rubrique,
   }) async {
-    final db =
-        await AppDatabase.instance.database;
+    final db = await AppDatabase.instance.database;
 
-    final normalizedType =
-        MockExam.normalizeConcoursType(
+    final normalizedType = MockExam.normalizeConcoursType(
       concoursType,
     );
 
@@ -125,8 +119,7 @@ class MockExamRepository {
     // -------------------------------------------------------------
     // RUBRIQUE
     // -------------------------------------------------------------
-    if (rubrique != null &&
-        rubrique.trim().isNotEmpty) {
+    if (rubrique != null && rubrique.trim().isNotEmpty) {
       conditions.add(
         'rubrique = ?',
       );
@@ -138,8 +131,7 @@ class MockExamRepository {
       'mock_exams',
       where: conditions.join(' AND '),
       whereArgs: args,
-      orderBy:
-          'rubrique ASC, subject ASC, id DESC',
+      orderBy: 'rubrique ASC, subject ASC, id DESC',
     );
 
     return rows
@@ -158,11 +150,9 @@ class MockExamRepository {
     String? cycle,
     String? rubrique,
   }) async {
-    final db =
-        await AppDatabase.instance.database;
+    final db = await AppDatabase.instance.database;
 
-    final normalizedType =
-        MockExam.normalizeConcoursType(
+    final normalizedType = MockExam.normalizeConcoursType(
       concoursType,
     );
 
@@ -170,8 +160,7 @@ class MockExamRepository {
     final args = <Object?>[];
 
     // Cycle
-    if (cycle != null &&
-        cycle.trim().isNotEmpty) {
+    if (cycle != null && cycle.trim().isNotEmpty) {
       conditions.add('cycle = ?');
 
       args.add(
@@ -189,8 +178,7 @@ class MockExamRepository {
     }
 
     // Rubrique
-    if (rubrique != null &&
-        rubrique.trim().isNotEmpty) {
+    if (rubrique != null && rubrique.trim().isNotEmpty) {
       conditions.add(
         'rubrique = ?',
       );
@@ -200,13 +188,9 @@ class MockExamRepository {
 
     final rows = await db.query(
       'mock_exams',
-      where: conditions.isEmpty
-          ? null
-          : conditions.join(' AND '),
-      whereArgs:
-          args.isEmpty ? null : args,
-      orderBy:
-          'rubrique ASC, subject ASC, id DESC',
+      where: conditions.isEmpty ? null : conditions.join(' AND '),
+      whereArgs: args.isEmpty ? null : args,
+      orderBy: 'rubrique ASC, subject ASC, id DESC',
     );
 
     return rows
@@ -221,8 +205,7 @@ class MockExamRepository {
   /// =============================================================
 
   Future<int> add(MockExam exam) async {
-    final db =
-        await AppDatabase.instance.database;
+    final db = await AppDatabase.instance.database;
 
     final data = exam.toMap(
       includeCreatedAt: true,
@@ -245,8 +228,7 @@ class MockExamRepository {
       );
     }
 
-    final db =
-        await AppDatabase.instance.database;
+    final db = await AppDatabase.instance.database;
 
     final data = exam.toMap();
 
@@ -263,8 +245,7 @@ class MockExamRepository {
   /// =============================================================
 
   Future<void> delete(int id) async {
-    final db =
-        await AppDatabase.instance.database;
+    final db = await AppDatabase.instance.database;
 
     await db.delete(
       'mock_exams',
@@ -278,8 +259,7 @@ class MockExamRepository {
   /// =============================================================
 
   Future<void> publish(int id) async {
-    final db =
-        await AppDatabase.instance.database;
+    final db = await AppDatabase.instance.database;
 
     await db.update(
       'mock_exams',
@@ -296,8 +276,7 @@ class MockExamRepository {
   /// =============================================================
 
   Future<void> unpublish(int id) async {
-    final db =
-        await AppDatabase.instance.database;
+    final db = await AppDatabase.instance.database;
 
     await db.update(
       'mock_exams',
@@ -317,11 +296,9 @@ class MockExamRepository {
     int id,
     String concoursType,
   ) async {
-    final db =
-        await AppDatabase.instance.database;
+    final db = await AppDatabase.instance.database;
 
-    final type =
-        MockExam.normalizeConcoursType(
+    final type = MockExam.normalizeConcoursType(
       concoursType,
     );
 
@@ -343,16 +320,12 @@ class MockExamRepository {
     int id,
     String? rubrique,
   ) async {
-    final db =
-        await AppDatabase.instance.database;
+    final db = await AppDatabase.instance.database;
 
     await db.update(
       'mock_exams',
       {
-        'rubrique':
-            rubrique?.trim().isEmpty == true
-                ? null
-                : rubrique?.trim(),
+        'rubrique': rubrique?.trim().isEmpty == true ? null : rubrique?.trim(),
       },
       where: 'id = ?',
       whereArgs: [id],

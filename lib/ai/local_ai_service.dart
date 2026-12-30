@@ -34,9 +34,9 @@ class LocalAiService implements AiService {
 
     final formatted = body.replaceAll('### ', '📄 ');
 
-    final text = 'Réponse hors ligne — extraite directement de la banque de '
+    final text = 'Réponse hors ligne · extraite directement de la banque de '
         'données locale :\n\n$formatted\n\n'
-        '— Ce sont les passages exacts de la banque. Connecte un modèle IA '
+        '· Ce sont les passages exacts de la banque. Connecte un modèle IA '
         '(réglages) pour une explication reformulée.';
 
     return AiAnswer(text, sources: sources, usedRemote: false);

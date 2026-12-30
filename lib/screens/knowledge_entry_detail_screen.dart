@@ -4,6 +4,7 @@ import 'package:share_plus/share_plus.dart';
 
 import '../models/knowledge_entry.dart';
 import '../theme/app_theme.dart';
+import '../widgets/page_body.dart';
 
 /// Détail d'une entrée : document joint (Voir / Télécharger) + notes.
 class KnowledgeEntryDetailScreen extends StatelessWidget {
@@ -34,16 +35,17 @@ class KnowledgeEntryDetailScreen extends StatelessWidget {
     final hasFile = (entry.filePath ?? '').isNotEmpty;
     final hasText = entry.content.trim().isNotEmpty;
     return Scaffold(
-      backgroundColor: const Color(0xFFF2F5F7),
+      backgroundColor: AppTheme.surface,
       appBar: AppBar(title: const Text('Fiche')),
-      body: ListView(
+      body: PageBody.narrow(
+          child: ListView(
         padding: const EdgeInsets.all(16),
         children: [
           Text(entry.title,
-              style: const TextStyle(
+              style: TextStyle(
                   fontSize: 19,
                   fontWeight: FontWeight.w800,
-                  color: AppTheme.navy)),
+                  color: AppTheme.primary)),
           const SizedBox(height: 8),
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
@@ -52,7 +54,7 @@ class KnowledgeEntryDetailScreen extends StatelessWidget {
               borderRadius: BorderRadius.circular(20),
             ),
             child: Text(entry.rubrique,
-                style: const TextStyle(
+                style: TextStyle(
                     fontSize: 12,
                     color: AppTheme.accent,
                     fontWeight: FontWeight.w700)),
@@ -62,8 +64,8 @@ class KnowledgeEntryDetailScreen extends StatelessWidget {
             if (entry.fileName != null)
               Row(
                 children: [
-                  const Icon(Icons.picture_as_pdf_outlined,
-                      size: 18, color: AppTheme.navy),
+                  Icon(Icons.picture_as_pdf_outlined,
+                      size: 18, color: AppTheme.primary),
                   const SizedBox(width: 6),
                   Expanded(
                     child: Text(entry.fileName!,
@@ -95,7 +97,7 @@ class KnowledgeEntryDetailScreen extends StatelessWidget {
           ],
           if (hasText) ...[
             const SizedBox(height: 18),
-            const Text('Notes',
+            Text('Notes',
                 style: TextStyle(
                     fontSize: 15,
                     fontWeight: FontWeight.w700,
@@ -108,11 +110,11 @@ class KnowledgeEntryDetailScreen extends StatelessWidget {
             const SizedBox(height: 18),
             Row(
               children: [
-                const Icon(Icons.gavel, size: 16, color: AppTheme.accent),
+                Icon(Icons.gavel, size: 16, color: AppTheme.accent),
                 const SizedBox(width: 6),
                 Expanded(
                   child: Text('Source : ${entry.sourceRef}',
-                      style: const TextStyle(
+                      style: TextStyle(
                           fontSize: 12,
                           fontStyle: FontStyle.italic,
                           color: AppTheme.accent)),
@@ -124,11 +126,11 @@ class KnowledgeEntryDetailScreen extends StatelessWidget {
             const SizedBox(height: 24),
             Center(
               child: Text('Aucun document ni note pour cette fiche.',
-                  style: TextStyle(color: Colors.grey.shade600)),
+                  style: TextStyle(color: AppTheme.muted)),
             ),
           ],
         ],
-      ),
+      )),
     );
   }
 }

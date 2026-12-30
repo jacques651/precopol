@@ -7,6 +7,8 @@ import '../models/knowledge_entry.dart';
 import '../models/knowledge_taxonomy.dart';
 import '../state/app_state.dart';
 import '../theme/app_theme.dart';
+import '../widgets/page_body.dart';
+import '../widgets/tile_grid.dart';
 import 'knowledge_structure_admin_screen.dart';
 import 'knowledge_entry_detail_screen.dart';
 
@@ -19,14 +21,14 @@ class KnowledgeBaseScreen extends StatefulWidget {
 }
 
 class _KnowledgeBaseScreenState extends State<KnowledgeBaseScreen> {
-  static const _sectionColors = <Color>[
-    AppTheme.navy,
-    AppTheme.success,
-    AppTheme.indigo,
-    AppTheme.coral,
-    AppTheme.accent,
-    AppTheme.plum,
-  ];
+  static List<Color> get _sectionColors => <Color>[
+        AppTheme.primary,
+        AppTheme.success,
+        AppTheme.info,
+        AppTheme.danger,
+        AppTheme.accent,
+        AppTheme.violet,
+      ];
   static const _sectionIcons = <IconData>[
     Icons.account_balance_outlined,
     Icons.shield_outlined,
@@ -110,7 +112,7 @@ class _KnowledgeBaseScreenState extends State<KnowledgeBaseScreen> {
               ),
         title: Text(showResults
             ? _folderTitle(_selectedFolder)
-            : section?.name ?? 'Banque de données'),
+            : section?.name ?? 'Cours et documents'),
         actions: <Widget>[
           if (isAdmin)
             IconButton(
@@ -129,67 +131,69 @@ class _KnowledgeBaseScreenState extends State<KnowledgeBaseScreen> {
         ],
       ),
       backgroundColor: AppTheme.surface,
-      body: _loading
-          ? const Center(child: CircularProgressIndicator())
-          : Column(
-              children: <Widget>[
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 12, 16, 10),
-                  child: TextField(
-                    controller: _searchController,
-                    onChanged: (value) => setState(() => _query = value),
-                    decoration: InputDecoration(
-                      hintText: 'Rechercher un texte, un code, un thème...',
-                      prefixIcon: const Icon(Icons.search),
-                      suffixIcon: _query.isEmpty
-                          ? null
-                          : IconButton(
-                              icon: const Icon(Icons.clear),
-                              onPressed: () {
-                                _searchController.clear();
-                                setState(() => _query = '');
-                              },
-                            ),
+      body: PageBody(
+          child: _loading
+              ? const Center(child: CircularProgressIndicator())
+              : Column(
+                  children: <Widget>[
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(16, 12, 16, 10),
+                      child: TextField(
+                        controller: _searchController,
+                        onChanged: (value) => setState(() => _query = value),
+                        decoration: InputDecoration(
+                          hintText: 'Rechercher un texte, un code, un thème...',
+                          prefixIcon: const Icon(Icons.search),
+                          suffixIcon: _query.isEmpty
+                              ? null
+                              : IconButton(
+                                  icon: const Icon(Icons.clear),
+                                  onPressed: () {
+                                    _searchController.clear();
+                                    setState(() => _query = '');
+                                  },
+                                ),
+                        ),
+                      ),
                     ),
-                  ),
-                ),
-                Expanded(
-                  child: showResults
-                      ? _results()
-                      : (section == null
-                          ? _sectionGrid()
-                          : _folderGrid(section)),
-                ),
-              ],
-            ),
+                    Expanded(
+                      child: showResults
+                          ? _results()
+                          : (section == null
+                              ? _sectionGrid()
+                              : _folderGrid(section)),
+                    ),
+                  ],
+                )),
     );
   }
 
   Widget _sectionGrid() => ListView(
         padding: const EdgeInsets.fromLTRB(16, 4, 16, 28),
         children: <Widget>[
-          const Text(
+          Text(
             'Explorer la documentation',
             style: TextStyle(
                 fontSize: 22,
                 fontWeight: FontWeight.w800,
-                color: AppTheme.navy),
+                color: AppTheme.primary),
           ),
           const SizedBox(height: 6),
           Text(
             '${_entries.length} document(s) classé(s) dans les pôles métier.',
-            style: TextStyle(color: AppTheme.ink.withValues(alpha: 0.67)),
+            style: TextStyle(color: AppTheme.muted),
           ),
           const SizedBox(height: 18),
           GridView.builder(
             itemCount: _sections.length,
             shrinkWrap: true,
             physics: const NeverScrollableScrollPhysics(),
-            gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-              crossAxisCount: 2,
+            gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+              crossAxisCount:
+                  TileGrid.columnsFor(MediaQuery.sizeOf(context).width),
               mainAxisSpacing: 12,
               crossAxisSpacing: 12,
-              childAspectRatio: 0.82,
+              mainAxisExtent: MediaQuery.textScalerOf(context).scale(190),
             ),
             itemBuilder: (context, index) =>
                 _sectionTile(_sections[index], index),
@@ -209,7 +213,7 @@ class _KnowledgeBaseScreenState extends State<KnowledgeBaseScreen> {
         child: Ink(
           padding: const EdgeInsets.all(15),
           decoration: BoxDecoration(
-            color: Colors.white,
+            color: AppTheme.card,
             borderRadius: BorderRadius.circular(24),
             border: Border.all(color: color.withValues(alpha: 0.16)),
             boxShadow: <BoxShadow>[
@@ -235,16 +239,14 @@ class _KnowledgeBaseScreenState extends State<KnowledgeBaseScreen> {
               Text(section.name,
                   maxLines: 3,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
+                  style: TextStyle(
                       fontSize: 16,
                       height: 1.08,
                       fontWeight: FontWeight.w800,
                       color: AppTheme.ink)),
               const SizedBox(height: 7),
               Text('${section.folders.length} dossiers',
-                  style: TextStyle(
-                      fontSize: 12,
-                      color: AppTheme.ink.withValues(alpha: 0.58))),
+                  style: TextStyle(fontSize: 12, color: AppTheme.muted)),
               Text('$documents documents',
                   style: TextStyle(
                       fontSize: 12, fontWeight: FontWeight.w700, color: color)),
@@ -262,23 +264,24 @@ class _KnowledgeBaseScreenState extends State<KnowledgeBaseScreen> {
               style: TextStyle(
                   fontSize: 15,
                   fontWeight: FontWeight.w700,
-                  color: AppTheme.ink.withValues(alpha: 0.62))),
+                  color: AppTheme.muted)),
           const SizedBox(height: 4),
           Text(section.name,
-              style: const TextStyle(
+              style: TextStyle(
                   fontSize: 24,
                   fontWeight: FontWeight.w800,
-                  color: AppTheme.navy)),
+                  color: AppTheme.primary)),
           const SizedBox(height: 18),
           GridView.builder(
             itemCount: section.folders.length,
             shrinkWrap: true,
             physics: const NeverScrollableScrollPhysics(),
-            gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-              crossAxisCount: 2,
+            gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+              crossAxisCount:
+                  TileGrid.columnsFor(MediaQuery.sizeOf(context).width),
               mainAxisSpacing: 12,
               crossAxisSpacing: 12,
-              childAspectRatio: 0.92,
+              mainAxisExtent: MediaQuery.textScalerOf(context).scale(190),
             ),
             itemBuilder: (context, index) =>
                 _folderTile(section.folders[index]),
@@ -294,29 +297,26 @@ class _KnowledgeBaseScreenState extends State<KnowledgeBaseScreen> {
           child: Ink(
             padding: const EdgeInsets.all(14),
             decoration: BoxDecoration(
-              color: Colors.white,
+              color: AppTheme.card,
               borderRadius: BorderRadius.circular(20),
-              border: Border.all(color: AppTheme.navy.withValues(alpha: 0.09)),
+              border: Border.all(color: AppTheme.border),
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: <Widget>[
-                const Icon(Icons.folder_outlined,
-                    color: AppTheme.accent, size: 30),
+                Icon(Icons.folder_outlined, color: AppTheme.accent, size: 30),
                 const Spacer(),
                 Text(folder.label,
                     maxLines: 3,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
+                    style: TextStyle(
                         fontSize: 14,
                         height: 1.13,
                         fontWeight: FontWeight.w800,
                         color: AppTheme.ink)),
                 const SizedBox(height: 8),
                 Text('${_count(folder.id)} document(s)',
-                    style: TextStyle(
-                        fontSize: 12,
-                        color: AppTheme.ink.withValues(alpha: 0.58))),
+                    style: TextStyle(fontSize: 12, color: AppTheme.muted)),
               ],
             ),
           ),
@@ -345,7 +345,7 @@ class _KnowledgeBaseScreenState extends State<KnowledgeBaseScreen> {
             label: const Text('Retour aux dossiers'),
           ),
         Text('${entries.length} document(s) trouvé(s)',
-            style: TextStyle(color: AppTheme.ink.withValues(alpha: 0.67))),
+            style: TextStyle(color: AppTheme.muted)),
         const SizedBox(height: 10),
         if (entries.isEmpty)
           const Padding(
@@ -356,15 +356,9 @@ class _KnowledgeBaseScreenState extends State<KnowledgeBaseScreen> {
     );
   }
 
-  Widget _entryTile(KnowledgeEntry entry) => Container(
-        margin: const EdgeInsets.only(bottom: 10),
-        decoration: BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: Colors.black.withValues(alpha: 0.06))),
+  Widget _entryTile(KnowledgeEntry entry) => Card(
         child: ListTile(
-          leading:
-              const Icon(Icons.picture_as_pdf_outlined, color: AppTheme.danger),
+          leading: Icon(Icons.picture_as_pdf_outlined, color: AppTheme.danger),
           title: Text(entry.title,
               style: const TextStyle(fontWeight: FontWeight.w700)),
           subtitle: Text(entry.fileName ?? _folderTitle(entry.rubrique),

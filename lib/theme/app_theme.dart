@@ -1,206 +1,253 @@
 import 'package:flutter/material.dart';
 
-/// Identité visuelle PRECO-PN.
+/// Thème Vert-Ardoise de PRECO-PN, en mode clair et en mode sombre.
 ///
-/// Dominantes : bleu marine, blanc, doré.
-/// Compléments : rouge, vert.
+/// Trois familles de couleurs :
+/// - le CADRE (menu, bannières, en-têtes) : identique dans les deux modes ;
+/// - les FONDS PLEINS (`...Fill`) : toujours lisibles avec un texte [onFill] ;
+/// - les couleurs de CONTENU : elles changent selon le mode, et chaque couleur
+///   de texte garde un contraste d'au moins 4,5:1 sur les surfaces du mode.
+///
+/// Les contrastes sont contrôlés par `test/app_theme_contrast_test.dart`.
 class AppTheme {
-  static const Color navy = Color(0xFF133B72);
-  static const Color accent = Color(0xFFC8971F);
-  static const Color success = Color(0xFF1C8A4A);
-  static const Color danger = Color(0xFFD63C3C);
-  static const Color warning = Color(0xFFE6B13B);
-  static const Color surface = Color(0xFFF5F7FB);
-  static const Color surfaceAlt = Color(0xFFEAF0FA);
-  static const Color ink = Color(0xFF142033);
-  static const Color sky = Color(0xFF2D5C95);
-  static const Color plum = Color(0xFF6A5ACD);
-  static const Color taupe = Color(0xFF8A755D);
-  static const Color coral = Color(0xFFDB5A49);
-  static const Color indigo = Color(0xFF3957B8);
-  static const Color gold = Color(0xFFF0BB3C);
-  static const Color violet = Color(0xFF6E54D8);
+  AppTheme._();
 
-  static const List<Color> heroGradient = <Color>[
-    navy,
-    sky,
-  ];
+  /// Mode actif. Modifié uniquement par `ThemeController`.
+  static bool isDark = false;
 
-  static const List<Color> financeGradient = <Color>[
-    navy,
-    sky,
-  ];
+  static Color _pick(int light, int dark) => Color(isDark ? dark : light);
 
-  static ThemeData get light {
-    final scheme = ColorScheme.fromSeed(
-      seedColor: navy,
-      brightness: Brightness.light,
-    ).copyWith(
-      primary: navy,
-      onPrimary: Colors.white,
-      secondary: accent,
-      onSecondary: Colors.white,
-      tertiary: success,
-      onTertiary: Colors.white,
-      error: danger,
-      onError: Colors.white,
-      surface: Colors.white,
-      onSurface: ink,
-      outline: navy.withValues(alpha: 0.12),
-      outlineVariant: navy.withValues(alpha: 0.08),
+  // Cadre, identique dans les deux modes.
+  static const Color frame = Color(0xFF0F2F2C);
+  static const Color frameEnd = Color(0xFF134E4A);
+  static const Color frameAccent = Color(0xFF6EE7C8);
+  static const Color frameIcon = Color(0xFF9EE6D3);
+  static const Color frameText = Color(0xFFD5E5E1);
+  static const Color frameWarning = Color(0xFFFCD34D);
+  static const List<Color> heroGradient = <Color>[frame, frameEnd];
+
+  // Fonds pleins, à utiliser avec un texte [onFill].
+  static const Color fill = Color(0xFF0F766E);
+  static const Color fillEnd = Color(0xFF134E4A);
+  static const Color successFill = Color(0xFF15803D);
+  static const Color dangerFill = Color(0xFFB91C1C);
+  static const Color warningFill = Color(0xFFB45309);
+  static const Color onFill = Color(0xFFFFFFFF);
+  static const Color onFillMuted = Color(0xD9FFFFFF);
+  static const Color onFillFaint = Color(0x4DFFFFFF);
+
+  // Liseré et focus.
+  static const Color focus = Color(0xFF14B8A6);
+
+  // Surfaces.
+  static Color get surface => _pick(0xFFF2F6F5, 0xFF0A1413);
+  static Color get card => _pick(0xFFFFFFFF, 0xFF12211F);
+  static Color get surfaceAlt => _pick(0xFFE8EFED, 0xFF1C302D);
+  static Color get tint => _pick(0xFFF0FDFA, 0xFF14332F);
+  static Color get border => _pick(0xFFE3EBE8, 0xFF2A423E);
+  static Color get fieldBorder => _pick(0xFF7C8F8B, 0xFF6B8580);
+  static Color get shadow => _pick(0x0F0F2F2C, 0x59000000);
+
+  // Textes et icônes.
+  static Color get ink => _pick(0xFF0F172A, 0xFFF1F5F4);
+  static Color get muted => _pick(0xFF475569, 0xFFA9BBB7);
+  static Color get primary => _pick(0xFF134E4A, 0xFF9EE6D3);
+  static Color get accent => _pick(0xFF0F766E, 0xFF2DD4BF);
+  static Color get success => _pick(0xFF166534, 0xFF4ADE80);
+  static Color get danger => _pick(0xFFB91C1C, 0xFFFCA5A5);
+  static Color get warning => _pick(0xFF92400E, 0xFFFBBF24);
+  static Color get info => _pick(0xFF1D4ED8, 0xFF93C5FD);
+  static Color get violet => _pick(0xFF6D28D9, 0xFFC4B5FD);
+  static Color get pink => _pick(0xFFBE185D, 0xFFF9A8D4);
+
+  /// Dégradé du bouton principal.
+  static Widget _gradientBackground(
+      BuildContext context, Set<WidgetState> states, Widget? child) {
+    if (states.contains(WidgetState.disabled)) return child!;
+    return Ink(
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(12),
+        gradient: const LinearGradient(colors: [fill, fillEnd]),
+      ),
+      child: child,
     );
+  }
+
+  /// Pour un bouton qui garde sa propre couleur, par exemple « Supprimer ».
+  static Widget plainBackground(
+          BuildContext context, Set<WidgetState> states, Widget? child) =>
+      child!;
+
+  static ThemeData get theme {
+    final scheme = ColorScheme.fromSeed(
+      seedColor: fill,
+      brightness: isDark ? Brightness.dark : Brightness.light,
+    ).copyWith(
+      primary: accent,
+      onPrimary: isDark ? frame : onFill,
+      secondary: accent,
+      onSecondary: isDark ? frame : onFill,
+      secondaryContainer: tint,
+      onSecondaryContainer: primary,
+      tertiary: success,
+      error: danger,
+      onError: isDark ? frame : onFill,
+      surface: card,
+      onSurface: ink,
+      onSurfaceVariant: muted,
+      surfaceContainerHighest: surfaceAlt,
+      outline: fieldBorder,
+      outlineVariant: border,
+    );
+
+    OutlineInputBorder field(Color color, [double width = 1]) =>
+        OutlineInputBorder(
+          borderRadius: BorderRadius.circular(12),
+          borderSide: BorderSide(color: color, width: width),
+        );
 
     return ThemeData(
       useMaterial3: true,
+      fontFamily: 'Inter',
       colorScheme: scheme,
       scaffoldBackgroundColor: surface,
-      canvasColor: surface,
+      canvasColor: card,
       splashFactory: InkSparkle.splashFactory,
       appBarTheme: const AppBarTheme(
-        backgroundColor: navy,
-        foregroundColor: Colors.white,
+        backgroundColor: frame,
+        foregroundColor: onFill,
         elevation: 0,
         scrolledUnderElevation: 0,
         surfaceTintColor: Colors.transparent,
-        centerTitle: true,
+        centerTitle: false,
         titleTextStyle: TextStyle(
-          color: Colors.white,
+          fontFamily: 'Inter',
+          color: onFill,
           fontSize: 18,
           fontWeight: FontWeight.w700,
         ),
-        iconTheme: IconThemeData(
-          color: Colors.white,
-        ),
+        iconTheme: IconThemeData(color: frameIcon),
+        actionsIconTheme: IconThemeData(color: frameIcon),
       ),
       cardTheme: CardThemeData(
-        color: Colors.white,
+        color: card,
         elevation: 0,
-        margin: EdgeInsets.zero,
-        shadowColor: navy.withValues(alpha: 0.05),
+        margin: const EdgeInsets.only(bottom: 10),
         surfaceTintColor: Colors.transparent,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(22),
+          borderRadius: BorderRadius.circular(16),
+          side: BorderSide(color: border),
         ),
       ),
-      dividerTheme: DividerThemeData(
-        color: navy.withValues(alpha: 0.08),
-        space: 1,
-        thickness: 1,
-      ),
+      dividerTheme: DividerThemeData(color: border, space: 1, thickness: 1),
       dialogTheme: DialogThemeData(
-        backgroundColor: Colors.white,
+        backgroundColor: card,
         surfaceTintColor: Colors.transparent,
+        constraints: const BoxConstraints(minWidth: 280, maxWidth: 560),
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(28),
+          borderRadius: BorderRadius.circular(20),
+          side: BorderSide(color: border),
         ),
       ),
-      bottomSheetTheme: const BottomSheetThemeData(
-        backgroundColor: Colors.white,
-        modalBackgroundColor: Colors.white,
+      bottomSheetTheme: BottomSheetThemeData(
+        backgroundColor: card,
+        modalBackgroundColor: card,
         surfaceTintColor: Colors.transparent,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.vertical(
-            top: Radius.circular(30),
-          ),
+        constraints: const BoxConstraints(maxWidth: 720),
+        shape: const RoundedRectangleBorder(
+          borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
         ),
       ),
       snackBarTheme: SnackBarThemeData(
         behavior: SnackBarBehavior.floating,
-        backgroundColor: ink,
+        backgroundColor: frameEnd,
         contentTextStyle: const TextStyle(
-          color: Colors.white,
+          fontFamily: 'Inter',
+          color: onFill,
           fontWeight: FontWeight.w600,
         ),
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(18),
-        ),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
       ),
-      progressIndicatorTheme: const ProgressIndicatorThemeData(
-        color: accent,
-      ),
-      listTileTheme: const ListTileThemeData(
-        iconColor: ink,
-        textColor: ink,
-      ),
+      progressIndicatorTheme: ProgressIndicatorThemeData(color: accent),
+      listTileTheme: ListTileThemeData(iconColor: muted, textColor: ink),
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
-        fillColor: Colors.white,
-        contentPadding: const EdgeInsets.symmetric(
-          horizontal: 16,
-          vertical: 16,
-        ),
-        border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(18),
-          borderSide: BorderSide(
-            color: navy.withValues(alpha: 0.08),
-          ),
-        ),
-        enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(18),
-          borderSide: BorderSide(
-            color: navy.withValues(alpha: 0.08),
-          ),
-        ),
-        focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(18),
-          borderSide: const BorderSide(
-            color: accent,
-            width: 1.4,
-          ),
-        ),
+        fillColor: card,
+        labelStyle: TextStyle(color: muted),
+        hintStyle: TextStyle(color: muted),
+        contentPadding:
+            const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+        border: field(fieldBorder),
+        enabledBorder: field(fieldBorder),
+        focusedBorder: field(focus, 2),
       ),
       filledButtonTheme: FilledButtonThemeData(
         style: FilledButton.styleFrom(
-          minimumSize: const Size.fromHeight(52),
-          backgroundColor: navy,
-          foregroundColor: Colors.white,
+          minimumSize: const Size.fromHeight(48),
+          backgroundColor: fill,
+          backgroundBuilder: _gradientBackground,
+          foregroundColor: onFill,
+          disabledBackgroundColor: surfaceAlt,
+          disabledForegroundColor: muted,
           elevation: 0,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(16),
-          ),
-          textStyle: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
+          shape:
+              RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+          textStyle: const TextStyle(
+              fontFamily: 'Inter', fontSize: 15, fontWeight: FontWeight.w600),
         ),
       ),
       outlinedButtonTheme: OutlinedButtonThemeData(
         style: OutlinedButton.styleFrom(
-          minimumSize: const Size.fromHeight(52),
-          foregroundColor: navy,
-          side: BorderSide(
-            color: navy.withValues(alpha: 0.16),
-          ),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(16),
-          ),
+          minimumSize: const Size.fromHeight(48),
+          backgroundColor: card,
+          foregroundColor: accent,
+          side: BorderSide(color: border),
+          shape:
+              RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
         ),
       ),
+      textButtonTheme: TextButtonThemeData(
+        style: TextButton.styleFrom(foregroundColor: accent),
+      ),
       floatingActionButtonTheme: const FloatingActionButtonThemeData(
-        backgroundColor: accent,
-        foregroundColor: Colors.white,
+        backgroundColor: fill,
+        foregroundColor: onFill,
+      ),
+      navigationBarTheme: NavigationBarThemeData(
+        backgroundColor: card,
+        surfaceTintColor: Colors.transparent,
+        indicatorColor: tint,
+        iconTheme: WidgetStateProperty.resolveWith((states) => IconThemeData(
+            color: states.contains(WidgetState.selected) ? accent : muted)),
+        labelTextStyle: WidgetStateProperty.resolveWith((states) => TextStyle(
+              fontFamily: 'Inter',
+              fontSize: 11,
+              letterSpacing: 0,
+              fontWeight: FontWeight.w600,
+              color: states.contains(WidgetState.selected) ? accent : muted,
+            )),
+      ),
+      tabBarTheme: TabBarThemeData(
+        labelColor: accent,
+        unselectedLabelColor: muted,
+        indicatorColor: accent,
       ),
       chipTheme: ChipThemeData(
         backgroundColor: surfaceAlt,
-        selectedColor: accent.withValues(alpha: 0.18),
-        disabledColor: Colors.grey.shade200,
-        labelStyle: const TextStyle(
-          color: ink,
-          fontWeight: FontWeight.w600,
-        ),
-        secondaryLabelStyle: const TextStyle(
-          color: navy,
-          fontWeight: FontWeight.w600,
-        ),
-        padding: const EdgeInsets.symmetric(
-          horizontal: 10,
-          vertical: 4,
-        ),
-        side: BorderSide.none,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(999),
-        ),
+        selectedColor: tint,
+        disabledColor: surfaceAlt,
+        checkmarkColor: accent,
+        labelStyle: TextStyle(
+            fontFamily: 'Inter', color: ink, fontWeight: FontWeight.w600),
+        secondaryLabelStyle: TextStyle(
+            fontFamily: 'Inter', color: primary, fontWeight: FontWeight.w600),
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+        side: BorderSide(color: border),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(999)),
       ),
       textSelectionTheme: TextSelectionThemeData(
         cursorColor: accent,
-        selectionColor: accent.withValues(alpha: 0.18),
+        selectionColor: focus.withValues(alpha: 0.30),
         selectionHandleColor: accent,
       ),
     );

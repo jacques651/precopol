@@ -1,22 +1,63 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import 'navigation/shell_nav.dart';
 import 'screens/admin_home_screen.dart';
 import 'screens/formateur_home_screen.dart';
 import 'screens/identification_screen.dart';
 import 'screens/main_scaffold.dart';
 import 'state/app_state.dart';
 import 'theme/app_theme.dart';
+import 'theme/theme_controller.dart';
+import 'widgets/app_shell.dart';
 
-class PoliceConcoursApp extends StatelessWidget {
+class PoliceConcoursApp extends StatefulWidget {
   const PoliceConcoursApp({super.key});
+
+  @override
+  State<PoliceConcoursApp> createState() => _PoliceConcoursAppState();
+}
+
+class _PoliceConcoursAppState extends State<PoliceConcoursApp>
+    with WidgetsBindingObserver {
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    ThemeController.instance.addListener(_applyTheme);
+  }
+
+  @override
+  void dispose() {
+    ThemeController.instance.removeListener(_applyTheme);
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangePlatformBrightness() => ThemeController.instance.refresh();
+
+  /// Les écrans lisent leurs couleurs dans [AppTheme] : il faut donc tous les
+  /// reconstruire au changement de mode. Leur état est conservé.
+  void _applyTheme() {
+    void rebuild(Element element) {
+      element.markNeedsBuild();
+      element.visitChildren(rebuild);
+    }
+
+    setState(() {});
+    (context as Element).visitChildren(rebuild);
+  }
 
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
       title: 'PRECO-PN',
       debugShowCheckedModeBanner: false,
-      theme: AppTheme.light,
+      navigatorKey: ShellNav.instance.navigatorKey,
+      theme: AppTheme.theme,
+      themeAnimationDuration: Duration.zero,
+      builder: (context, child) => AppShell(child: child!),
       home: const _RootRouter(),
     );
   }
@@ -31,14 +72,7 @@ class _RootRouter extends StatelessWidget {
     final state = context.watch<AppState>();
 
     if (state.loading) {
-      return const Scaffold(
-        backgroundColor: AppTheme.surface,
-        body: Center(
-          child: CircularProgressIndicator(
-            valueColor: AlwaysStoppedAnimation<Color>(AppTheme.accent),
-          ),
-        ),
-      );
+      return const Scaffold(body: Center(child: CircularProgressIndicator()));
     }
 
     if (state.isAdmin) return const AdminHomeScreen();

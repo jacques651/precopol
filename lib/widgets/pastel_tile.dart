@@ -1,143 +1,105 @@
-import 'dart:math' as math;
-
 import 'package:flutter/material.dart';
 
 import '../theme/app_theme.dart';
 
-/// Tuile pastel centrée inspirée d'un tableau de bord mobile moderne.
-class PastelTile extends StatelessWidget {
-  final IconData icon;
-  final String title;
-  final String subtitle;
-  final Color color;
-  final VoidCallback? onTap;
-  final double titleFontSize;
-  final double subtitleFontSize;
-  final double iconBubbleSize;
-  final double iconSize;
-  final EdgeInsetsGeometry padding;
-  final int titleMaxLines;
-  final int subtitleMaxLines;
-
+/// Tuile du tableau de bord : carte, liseré sarcelle à gauche et icône.
+/// Au survol de la souris, elle remonte légèrement.
+class PastelTile extends StatefulWidget {
   const PastelTile({
     super.key,
     required this.icon,
     required this.title,
     required this.subtitle,
-    required this.color,
+    this.color,
     this.onTap,
-    this.titleFontSize = 16,
-    this.subtitleFontSize = 12,
-    this.iconBubbleSize = 72,
-    this.iconSize = 30,
-    this.padding = const EdgeInsets.all(20),
-    this.titleMaxLines = 2,
-    this.subtitleMaxLines = 3,
+    this.titleFontSize = 14.5,
   });
+
+  final IconData icon;
+  final String title;
+  final String subtitle;
+
+  /// Couleur de l'icône. Sarcelle par défaut.
+  final Color? color;
+  final VoidCallback? onTap;
+  final double titleFontSize;
+
+  @override
+  State<PastelTile> createState() => _PastelTileState();
+}
+
+class _PastelTileState extends State<PastelTile> {
+  bool _hover = false;
 
   @override
   Widget build(BuildContext context) {
-    return Material(
-      color: Colors.transparent,
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(28),
-        child: Ink(
-          padding: padding,
-          decoration: BoxDecoration(
-            color: color.withValues(alpha: 0.10),
-            borderRadius: BorderRadius.circular(28),
-            border: Border.all(
-              color: color.withValues(alpha: 0.18),
-            ),
-            boxShadow: [
-              BoxShadow(
-                color: color.withValues(alpha: 0.08),
-                blurRadius: 18,
-                offset: const Offset(0, 8),
-              ),
-            ],
+    final raised = _hover && widget.onTap != null;
+    return AnimatedContainer(
+      duration: const Duration(milliseconds: 140),
+      transform: Matrix4.translationValues(0, raised ? -2 : 0, 0),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(16),
+        boxShadow: [
+          BoxShadow(
+            color: AppTheme.shadow,
+            blurRadius: raised ? 20 : 8,
+            offset: Offset(0, raised ? 8 : 2),
           ),
-          child: LayoutBuilder(
-            builder: (context, constraints) {
-              final compact = constraints.maxHeight < 205;
-              final bubbleSize = compact
-                  ? math.min(iconBubbleSize, 58).toDouble()
-                  : iconBubbleSize;
-              final effectiveIconSize = compact
-                  ? math.min(iconSize, bubbleSize * 0.42).toDouble()
-                  : iconSize;
-              final effectiveTitleSize =
-                  compact
-                      ? math.max(13, titleFontSize - 1).toDouble()
-                      : titleFontSize;
-              final effectiveSubtitleSize = compact
-                  ? math.max(10, subtitleFontSize - 1).toDouble()
-                  : subtitleFontSize;
-              final titleSpacing = compact ? 10.0 : 18.0;
-              final subtitleSpacing = compact ? 4.0 : 8.0;
-              final lines = compact
-                  ? math.min(subtitleMaxLines, 2)
-                  : subtitleMaxLines;
-
-              return Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Container(
-                    width: bubbleSize,
-                    height: bubbleSize,
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      gradient: LinearGradient(
-                        begin: Alignment.topLeft,
-                        end: Alignment.bottomRight,
-                        colors: [
-                          color,
-                          color.withValues(alpha: 0.80),
-                        ],
-                      ),
-                      boxShadow: [
-                        BoxShadow(
-                          color: color.withValues(alpha: 0.28),
-                          blurRadius: 20,
-                          offset: const Offset(0, 8),
-                        ),
-                      ],
-                    ),
-                    child: Icon(
-                      icon,
-                      color: Colors.white,
-                      size: effectiveIconSize,
-                    ),
+        ],
+      ),
+      child: Material(
+        color: AppTheme.card,
+        clipBehavior: Clip.antiAlias,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(16),
+          side: BorderSide(color: AppTheme.border),
+        ),
+        child: InkWell(
+          onTap: widget.onTap,
+          onHover: (value) => setState(() => _hover = value),
+          child: Container(
+            decoration: const BoxDecoration(
+              border: Border(left: BorderSide(color: AppTheme.focus, width: 3)),
+            ),
+            padding: const EdgeInsets.fromLTRB(14, 14, 12, 12),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Container(
+                  width: 34,
+                  height: 34,
+                  decoration: BoxDecoration(
+                    color: AppTheme.tint,
+                    borderRadius: BorderRadius.circular(10),
                   ),
-                  SizedBox(height: titleSpacing),
-                  Text(
-                    title,
-                    style: TextStyle(
-                      fontSize: effectiveTitleSize,
-                      fontWeight: FontWeight.w800,
-                      color: AppTheme.ink,
-                      height: 1.25,
-                    ),
-                    textAlign: TextAlign.center,
-                    maxLines: titleMaxLines,
+                  child: Icon(widget.icon,
+                      color: widget.color ?? AppTheme.accent, size: 20),
+                ),
+                const SizedBox(height: 10),
+                Text(
+                  widget.title,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: widget.titleFontSize,
+                    fontWeight: FontWeight.w700,
+                    color: AppTheme.ink,
+                    height: 1.2,
+                    fontFeatures: const [FontFeature.tabularFigures()],
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Flexible(
+                  child: Text(
+                    widget.subtitle,
+                    maxLines: 2,
                     overflow: TextOverflow.ellipsis,
-                  ),
-                  SizedBox(height: subtitleSpacing),
-                  Text(
-                    subtitle,
                     style: TextStyle(
-                      fontSize: effectiveSubtitleSize,
-                      color: AppTheme.ink.withValues(alpha: 0.74),
-                      height: 1.35,
-                    ),
-                    textAlign: TextAlign.center,
-                    maxLines: lines,
-                    overflow: TextOverflow.ellipsis,
+                        fontSize: 12, color: AppTheme.muted, height: 1.3),
                   ),
-                ],
-              );
-            },
+                ),
+              ],
+            ),
           ),
         ),
       ),

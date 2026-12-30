@@ -7,6 +7,7 @@ import '../data/document_importer.dart';
 import '../data/repositories/ad_repository.dart';
 import '../models/ad.dart';
 import '../theme/app_theme.dart';
+import '../widgets/page_body.dart';
 
 /// Espace publicitaire : gestion locale des bannières / annonces.
 class AdsScreen extends StatefulWidget {
@@ -70,36 +71,38 @@ class _AdsScreenState extends State<AdsScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFF2F5F7),
+      backgroundColor: AppTheme.surface,
       appBar: AppBar(title: const Text('Espace publicitaire')),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () => _edit(),
         icon: const Icon(Icons.add),
         label: const Text('Nouvelle annonce'),
       ),
-      body: _loading
-          ? const Center(child: CircularProgressIndicator())
-          : _list.isEmpty
-              ? Center(
-                  child: Padding(
-                    padding: const EdgeInsets.all(24),
-                    child: Text(
-                      'Aucune annonce.\nAppuie sur « Nouvelle annonce ».',
-                      textAlign: TextAlign.center,
-                      style: TextStyle(color: Colors.grey.shade600),
-                    ),
-                  ),
-                )
-              : ListView.builder(
-                  padding: const EdgeInsets.fromLTRB(12, 12, 12, 90),
-                  itemCount: _list.length,
-                  itemBuilder: (_, i) => _card(_list[i]),
-                ),
+      body: PageBody(
+          child: _loading
+              ? const Center(child: CircularProgressIndicator())
+              : _list.isEmpty
+                  ? Center(
+                      child: Padding(
+                        padding: const EdgeInsets.all(24),
+                        child: Text(
+                          'Aucune annonce.\nAppuie sur « Nouvelle annonce ».',
+                          textAlign: TextAlign.center,
+                          style: TextStyle(color: AppTheme.muted),
+                        ),
+                      ),
+                    )
+                  : ListView.builder(
+                      padding: const EdgeInsets.fromLTRB(12, 12, 12, 90),
+                      itemCount: _list.length,
+                      itemBuilder: (_, i) => _card(_list[i]),
+                    )),
     );
   }
 
   Widget _card(Ad a) {
-    final hasImg = (a.imagePath ?? '').isNotEmpty && File(a.imagePath!).existsSync();
+    final hasImg =
+        (a.imagePath ?? '').isNotEmpty && File(a.imagePath!).existsSync();
     return Card(
       clipBehavior: Clip.antiAlias,
       child: InkWell(
@@ -127,8 +130,9 @@ class _AdsScreenState extends State<AdsScreen> {
                         padding: const EdgeInsets.symmetric(
                             horizontal: 8, vertical: 2),
                         decoration: BoxDecoration(
-                            color: (a.active ? AppTheme.success : Colors.grey)
-                              .withValues(alpha: 0.15),
+                          color:
+                              (a.active ? AppTheme.successFill : AppTheme.muted)
+                                  .withValues(alpha: 0.15),
                           borderRadius: BorderRadius.circular(20),
                         ),
                         child: Text(a.active ? 'Active' : 'Inactive',
@@ -136,7 +140,7 @@ class _AdsScreenState extends State<AdsScreen> {
                                 fontSize: 11,
                                 color: a.active
                                     ? AppTheme.success
-                                    : Colors.grey.shade700,
+                                    : AppTheme.muted,
                                 fontWeight: FontWeight.w700)),
                       ),
                     ],
@@ -144,13 +148,12 @@ class _AdsScreenState extends State<AdsScreen> {
                   if ((a.body ?? '').isNotEmpty) ...[
                     const SizedBox(height: 6),
                     Text(a.body!,
-                        style: TextStyle(
-                            fontSize: 13, color: Colors.grey.shade800)),
+                        style: TextStyle(fontSize: 13, color: AppTheme.muted)),
                   ],
                   if ((a.link ?? '').isNotEmpty) ...[
                     const SizedBox(height: 6),
                     Text(a.link!,
-                        style: const TextStyle(
+                        style: TextStyle(
                             fontSize: 12,
                             color: AppTheme.accent,
                             fontWeight: FontWeight.w600)),
@@ -275,13 +278,16 @@ class _AdFormState extends State<_AdForm> {
                   width: 40,
                   height: 4,
                   decoration: BoxDecoration(
-                    color: Colors.grey.shade300,
+                    color: AppTheme.border,
                     borderRadius: BorderRadius.circular(4),
                   ),
                 ),
               ),
               const SizedBox(height: 16),
-              Text(widget.ad == null ? 'Nouvelle annonce' : 'Modifier l\'annonce',
+              Text(
+                  widget.ad == null
+                      ? 'Nouvelle annonce'
+                      : 'Modifier l\'annonce',
                   style: const TextStyle(
                       fontSize: 18, fontWeight: FontWeight.w800)),
               const SizedBox(height: 16),
@@ -332,14 +338,14 @@ class _AdFormState extends State<_AdForm> {
               ),
               const SizedBox(height: 8),
               FilledButton.icon(
-                style:
-                    FilledButton.styleFrom(minimumSize: const Size.fromHeight(50)),
+                style: FilledButton.styleFrom(
+                    minimumSize: const Size.fromHeight(50)),
                 icon: _saving
                     ? const SizedBox(
                         width: 18,
                         height: 18,
                         child: CircularProgressIndicator(
-                            strokeWidth: 2, color: Colors.white))
+                            strokeWidth: 2, color: AppTheme.onFill))
                     : const Icon(Icons.save_outlined),
                 label: Text(_saving ? 'Enregistrement…' : 'Enregistrer'),
                 onPressed: _saving ? null : _save,

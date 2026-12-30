@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../theme/app_theme.dart';
+import '../widgets/page_body.dart';
 
 /// Écran « Aide et guide » — présentation simple et lisible de l'application.
 class AideScreen extends StatelessWidget {
@@ -9,9 +10,10 @@ class AideScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFF2F5F7),
+      backgroundColor: AppTheme.surface,
       appBar: AppBar(title: const Text('Aide et guide')),
-      body: ListView(
+      body: PageBody.narrow(
+          child: ListView(
         padding: const EdgeInsets.all(16),
         children: const [
           _Section(
@@ -50,7 +52,7 @@ class AideScreen extends StatelessWidget {
                 'crée les codes d\'accès formateurs.',
           ),
         ],
-      ),
+      )),
     );
   }
 }
@@ -72,17 +74,17 @@ class _Section extends StatelessWidget {
       margin: const EdgeInsets.only(bottom: 12),
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: AppTheme.card,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: Colors.grey.shade200),
+        border: Border.all(color: AppTheme.border),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           CircleAvatar(
             radius: 20,
-            backgroundColor: AppTheme.navy.withValues(alpha: 0.1),
-            child: Icon(icon, color: AppTheme.navy, size: 20),
+            backgroundColor: AppTheme.primary.withValues(alpha: 0.1),
+            child: Icon(icon, color: AppTheme.primary, size: 20),
           ),
           const SizedBox(width: 14),
           Expanded(
@@ -91,10 +93,10 @@ class _Section extends StatelessWidget {
               children: [
                 Text(
                   title,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 15,
                     fontWeight: FontWeight.w800,
-                    color: AppTheme.navy,
+                    color: AppTheme.primary,
                   ),
                 ),
                 const SizedBox(height: 4),
@@ -103,7 +105,7 @@ class _Section extends StatelessWidget {
                   style: TextStyle(
                     fontSize: 13,
                     height: 1.45,
-                    color: Colors.grey.shade800,
+                    color: AppTheme.muted,
                   ),
                 ),
               ],

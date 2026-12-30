@@ -8,7 +8,12 @@ import 'package:syncfusion_flutter_pdf/pdf.dart';
 /// pourra ensuite « Voir » ou « Télécharger ».
 class DocumentImporter {
   static const List<String> allowedExtensions = [
-    'pdf', 'doc', 'docx', 'jpg', 'jpeg', 'png'
+    'pdf',
+    'doc',
+    'docx',
+    'jpg',
+    'jpeg',
+    'png'
   ];
 
   /// Copie de fichier en flux (pas de chargement mémoire) : limite haute

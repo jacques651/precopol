@@ -8,6 +8,7 @@ import '../data/repositories/past_paper_repository.dart';
 import '../models/enums.dart';
 import '../models/past_paper.dart';
 import '../theme/app_theme.dart';
+import '../widgets/page_body.dart';
 
 /// Administration des anciens sujets & corrigés, par cycle.
 class PastPaperAdminScreen extends StatefulWidget {
@@ -144,19 +145,20 @@ class _PastPaperAdminScreenState extends State<PastPaperAdminScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFF2F5F7),
+      backgroundColor: AppTheme.surface,
       appBar: AppBar(title: const Text('Gérer les sujets & corrigés')),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () => _openForm(),
         icon: const Icon(Icons.edit_note),
         label: const Text('Saisir'),
       ),
-      body: Column(
+      body: PageBody(
+          child: Column(
         children: [
           Container(
             width: double.infinity,
             padding: const EdgeInsets.all(16),
-            color: AppTheme.navy.withValues(alpha: 0.04),
+            color: AppTheme.primary.withValues(alpha: 0.04),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -172,7 +174,7 @@ class _PastPaperAdminScreenState extends State<PastPaperAdminScreen> {
                         borderRadius: BorderRadius.circular(12)),
                     isDense: true,
                     filled: true,
-                    fillColor: Colors.white,
+                    fillColor: AppTheme.card,
                   ),
                   items: Cycle.values
                       .map((c) =>
@@ -208,7 +210,7 @@ class _PastPaperAdminScreenState extends State<PastPaperAdminScreen> {
                             'Aucun sujet pour ${_cycle.label}.\n'
                             'Importez un PDF ou appuyez sur « Saisir ».',
                             textAlign: TextAlign.center,
-                            style: TextStyle(color: Colors.grey.shade600),
+                            style: TextStyle(color: AppTheme.muted),
                           ),
                         ),
                       )
@@ -219,7 +221,7 @@ class _PastPaperAdminScreenState extends State<PastPaperAdminScreen> {
                       ),
           ),
         ],
-      ),
+      )),
     );
   }
 
@@ -244,13 +246,12 @@ class _PastPaperAdminScreenState extends State<PastPaperAdminScreen> {
                     onPressed: () => _openForm(paper: p)),
                 IconButton(
                     visualDensity: VisualDensity.compact,
-                    icon: const Icon(Icons.delete_outline,
-                        color: AppTheme.danger),
+                    icon: Icon(Icons.delete_outline, color: AppTheme.danger),
                     onPressed: () => _confirmDelete(p)),
               ],
             ),
             Text('${p.year}${p.subject != null ? ' · ${p.subject}' : ''}',
-                style: TextStyle(fontSize: 12, color: Colors.grey.shade700)),
+                style: TextStyle(fontSize: 12, color: AppTheme.muted)),
             if (hasFile) ...[
               const SizedBox(height: 8),
               Row(
@@ -374,7 +375,8 @@ class _PastPaperFormScreenState extends State<PastPaperFormScreen> {
     return Scaffold(
       appBar:
           AppBar(title: Text(isEdit ? 'Modifier un sujet' : 'Nouveau sujet')),
-      body: Form(
+      body: PageBody(
+          child: Form(
         key: _formKey,
         child: ListView(
           padding: const EdgeInsets.all(16),
@@ -431,12 +433,11 @@ class _PastPaperFormScreenState extends State<PastPaperFormScreen> {
               const SizedBox(height: 12),
               Row(
                 children: [
-                  const Icon(Icons.attach_file,
-                      size: 18, color: AppTheme.accent),
+                  Icon(Icons.attach_file, size: 18, color: AppTheme.accent),
                   const SizedBox(width: 6),
                   Expanded(
                     child: Text('Document joint : $_fileName',
-                        style: const TextStyle(
+                        style: TextStyle(
                             fontSize: 13,
                             color: AppTheme.accent,
                             fontWeight: FontWeight.w600)),
@@ -471,14 +472,14 @@ class _PastPaperFormScreenState extends State<PastPaperFormScreen> {
                       width: 18,
                       height: 18,
                       child: CircularProgressIndicator(
-                          strokeWidth: 2, color: Colors.white))
+                          strokeWidth: 2, color: AppTheme.onFill))
                   : const Icon(Icons.save_outlined),
               label: Text(_saving ? 'Enregistrement…' : 'Enregistrer'),
               onPressed: _saving ? null : _save,
             ),
           ],
         ),
-      ),
+      )),
     );
   }
 }

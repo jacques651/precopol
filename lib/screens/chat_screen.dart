@@ -10,6 +10,7 @@ import '../data/document_importer.dart';
 import '../data/repositories/knowledge_repository.dart';
 import '../data/repositories/settings_repository.dart';
 import '../theme/app_theme.dart';
+import '../widgets/page_body.dart';
 import 'ai_settings_screen.dart';
 import '../utils/app_logger.dart';
 
@@ -552,7 +553,7 @@ class _ChatScreenState extends State<ChatScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFF2F5F7),
+      backgroundColor: AppTheme.surface,
       appBar: AppBar(
         title: const Text('Assistant IA'),
         actions: [
@@ -574,7 +575,8 @@ class _ChatScreenState extends State<ChatScreen> {
           ),
         ],
       ),
-      body: Column(
+      body: PageBody.narrow(
+          child: Column(
         children: [
           // -------------------------------------------------------------------
           // AVERTISSEMENT
@@ -582,20 +584,20 @@ class _ChatScreenState extends State<ChatScreen> {
 
           Container(
             width: double.infinity,
-            color: Colors.amber.withValues(
+            color: AppTheme.warning.withValues(
               alpha: 0.15,
             ),
             padding: const EdgeInsets.symmetric(
               horizontal: 12,
               vertical: 7,
             ),
-            child: const Text(
+            child: Text(
               'Réponses basées uniquement sur la banque de données '
               'et la pièce jointe. Vérifie toujours les informations '
               'avec les textes officiels.',
               style: TextStyle(
                 fontSize: 11.5,
-                color: Color(0xFF8A6D00),
+                color: AppTheme.warning,
               ),
             ),
           ),
@@ -624,26 +626,26 @@ class _ChatScreenState extends State<ChatScreen> {
           // -------------------------------------------------------------------
 
           if (_busy)
-            const Padding(
-              padding: EdgeInsets.only(
+            Padding(
+              padding: const EdgeInsets.only(
                 bottom: 6,
               ),
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  SizedBox(
+                  const SizedBox(
                     width: 14,
                     height: 14,
                     child: CircularProgressIndicator(
                       strokeWidth: 2,
                     ),
                   ),
-                  SizedBox(width: 8),
+                  const SizedBox(width: 8),
                   Text(
                     'L’assistant réfléchit…',
                     style: TextStyle(
                       fontSize: 12,
-                      color: Colors.grey,
+                      color: AppTheme.muted,
                     ),
                   ),
                 ],
@@ -693,7 +695,7 @@ class _ChatScreenState extends State<ChatScreen> {
                         'Joint : $_attachedName',
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 12,
                           color: AppTheme.accent,
                           fontWeight: FontWeight.w600,
@@ -777,7 +779,7 @@ class _ChatScreenState extends State<ChatScreen> {
                         ),
                         focusedBorder: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(24),
-                          borderSide: const BorderSide(
+                          borderSide: BorderSide(
                             color: AppTheme.accent,
                             width: 1.5,
                           ),
@@ -810,7 +812,7 @@ class _ChatScreenState extends State<ChatScreen> {
             ),
           ),
         ],
-      ),
+      )),
     );
   }
 
@@ -822,10 +824,9 @@ class _ChatScreenState extends State<ChatScreen> {
     final Alignment alignment =
         message.user ? Alignment.centerRight : Alignment.centerLeft;
 
-    final Color background =
-        message.user ? AppTheme.accent : Colors.grey.shade200;
+    final Color background = message.user ? AppTheme.fill : AppTheme.surfaceAlt;
 
-    final Color foreground = message.user ? Colors.white : Colors.black87;
+    final Color foreground = message.user ? AppTheme.onFill : AppTheme.ink;
 
     return Align(
       alignment: alignment,
@@ -866,10 +867,10 @@ class _ChatScreenState extends State<ChatScreen> {
                   border: Border(
                     top: BorderSide(
                       color: message.user
-                          ? Colors.white.withValues(
+                          ? AppTheme.onFill.withValues(
                               alpha: 0.20,
                             )
-                          : Colors.black.withValues(
+                          : AppTheme.ink.withValues(
                               alpha: 0.08,
                             ),
                     ),
@@ -881,10 +882,10 @@ class _ChatScreenState extends State<ChatScreen> {
                     fontSize: 11,
                     fontStyle: FontStyle.italic,
                     color: message.user
-                        ? Colors.white.withValues(
+                        ? AppTheme.onFill.withValues(
                             alpha: 0.85,
                           )
-                        : Colors.grey.shade700,
+                        : AppTheme.muted,
                   ),
                 ),
               ),

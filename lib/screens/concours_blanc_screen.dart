@@ -6,6 +6,7 @@ import '../models/enums.dart';
 import '../models/mock_exam.dart';
 import '../state/app_state.dart';
 import '../theme/app_theme.dart';
+import '../widgets/page_body.dart';
 import 'compose_exam_screen.dart';
 import 'generate_subject_screen.dart';
 import 'saved_subjects_screen.dart';
@@ -33,8 +34,8 @@ class _ConcoursBlancScreenState extends State<ConcoursBlancScreen> {
   Future<void> _load() async {
     final st = context.read<AppState>();
     final cycle = st.cycle ?? Cycle.officier;
-    final e =
-        await _repo.forCycle(cycle, concoursType: st.concoursType?.code ?? 'TOUS');
+    final e = await _repo.forCycle(cycle,
+        concoursType: st.concoursType?.code ?? 'TOUS');
     setState(() {
       _exams = e;
       _loading = false;
@@ -50,9 +51,9 @@ class _ConcoursBlancScreenState extends State<ConcoursBlancScreen> {
     final subjects = bySubject.keys.toList()..sort();
 
     return Scaffold(
-      backgroundColor: const Color(0xFFF2F5F7),
+      backgroundColor: AppTheme.surface,
       appBar: AppBar(
-        title: const Text('Concours blanc'),
+        title: const Text('Examens blancs'),
         actions: [
           IconButton(
             tooltip: 'Mes sujets générés',
@@ -75,13 +76,14 @@ class _ConcoursBlancScreenState extends State<ConcoursBlancScreen> {
           ),
         ],
       ),
-      body: Column(
+      body: PageBody.narrow(
+          child: Column(
         children: [
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
             child: FilledButton.icon(
               style: FilledButton.styleFrom(
-                  backgroundColor: AppTheme.navy,
+                  backgroundColor: AppTheme.fill,
                   minimumSize: const Size.fromHeight(50),
                   shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(14))),
@@ -95,47 +97,47 @@ class _ConcoursBlancScreenState extends State<ConcoursBlancScreen> {
           ),
           Expanded(
             child: _loading
-          ? const Center(child: CircularProgressIndicator())
-          : _exams.isEmpty
-              ? Center(
-                  child: Padding(
-                    padding: const EdgeInsets.all(24),
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Icon(Icons.assignment_outlined,
-                            size: 56, color: Colors.grey.shade400),
-                        const SizedBox(height: 12),
-                        Text(
-                          'Aucune épreuve disponible.\n'
-                          'Génère-en par IA (inspirées des annales) ou importe-en '
-                          'via l\'administration (icône en haut).',
-                          textAlign: TextAlign.center,
-                          style: TextStyle(color: Colors.grey.shade600),
+                ? const Center(child: CircularProgressIndicator())
+                : _exams.isEmpty
+                    ? Center(
+                        child: Padding(
+                          padding: const EdgeInsets.all(24),
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(Icons.assignment_outlined,
+                                  size: 56, color: AppTheme.muted),
+                              const SizedBox(height: 12),
+                              Text(
+                                'Aucune épreuve disponible.\n'
+                                'Génère-en par IA (inspirées des annales) ou importe-en '
+                                'via l\'administration (icône en haut).',
+                                textAlign: TextAlign.center,
+                                style: TextStyle(color: AppTheme.muted),
+                              ),
+                            ],
+                          ),
                         ),
-                      ],
-                    ),
-                  ),
-                )
-              : ListView(
-                  padding: const EdgeInsets.all(16),
-                  children: [
-                    for (final sub in subjects) ...[
-                      Padding(
-                        padding: const EdgeInsets.only(top: 8, bottom: 6),
-                        child: Text(sub,
-                            style: const TextStyle(
-                                fontSize: 16,
-                                fontWeight: FontWeight.w800,
-                                color: AppTheme.navy)),
+                      )
+                    : ListView(
+                        padding: const EdgeInsets.all(16),
+                        children: [
+                          for (final sub in subjects) ...[
+                            Padding(
+                              padding: const EdgeInsets.only(top: 8, bottom: 6),
+                              child: Text(sub,
+                                  style: TextStyle(
+                                      fontSize: 16,
+                                      fontWeight: FontWeight.w800,
+                                      color: AppTheme.primary)),
+                            ),
+                            for (final e in bySubject[sub]!) _card(e),
+                          ],
+                        ],
                       ),
-                      for (final e in bySubject[sub]!) _card(e),
-                    ],
-                  ],
-                ),
           ),
         ],
-      ),
+      )),
     );
   }
 
@@ -143,9 +145,9 @@ class _ConcoursBlancScreenState extends State<ConcoursBlancScreen> {
     return Container(
       margin: const EdgeInsets.only(bottom: 10),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: AppTheme.card,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: Colors.grey.shade200),
+        border: Border.all(color: AppTheme.border),
       ),
       child: InkWell(
         borderRadius: BorderRadius.circular(16),
@@ -159,8 +161,8 @@ class _ConcoursBlancScreenState extends State<ConcoursBlancScreen> {
           padding: const EdgeInsets.all(14),
           child: Row(
             children: [
-              const Icon(Icons.assignment_outlined,
-                  color: AppTheme.navy, size: 30),
+              Icon(Icons.assignment_outlined,
+                  color: AppTheme.primary, size: 30),
               const SizedBox(width: 12),
               Expanded(
                 child: Column(
@@ -171,12 +173,11 @@ class _ConcoursBlancScreenState extends State<ConcoursBlancScreen> {
                             fontWeight: FontWeight.w700, fontSize: 15)),
                     const SizedBox(height: 3),
                     Text('Durée : ${e.durationMins} min',
-                        style: TextStyle(
-                            fontSize: 12, color: Colors.grey.shade600)),
+                        style: TextStyle(fontSize: 12, color: AppTheme.muted)),
                   ],
                 ),
               ),
-              const Icon(Icons.play_arrow, color: AppTheme.accent),
+              Icon(Icons.play_arrow, color: AppTheme.accent),
             ],
           ),
         ),

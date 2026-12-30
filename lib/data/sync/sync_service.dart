@@ -34,7 +34,7 @@ class NoopSyncService implements SyncService {
       state: online ? SyncState.idle : SyncState.offline,
       message: online
           ? 'Synchronisation non configurée (mode local).'
-          : 'Hors ligne — utilisation locale.',
+          : 'Hors ligne · utilisation locale.',
     );
   }
 

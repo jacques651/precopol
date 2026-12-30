@@ -7,7 +7,9 @@ import '../models/content.dart';
 import '../models/enums.dart';
 import '../models/exam.dart';
 import '../state/app_state.dart';
+import '../navigation/shell_nav.dart';
 import '../theme/app_theme.dart';
+import '../widgets/page_body.dart';
 import 'exam_result_screen.dart';
 
 /// Module 3 — simulateur d'examen blanc (deux épreuves + note éliminatoire).
@@ -22,7 +24,7 @@ class ExamScreen extends StatefulWidget {
   State<ExamScreen> createState() => _ExamScreenState();
 }
 
-class _ExamScreenState extends State<ExamScreen> {
+class _ExamScreenState extends State<ExamScreen> with ExerciseInProgress {
   static const int _questionsPerSubject = 5;
 
   final _quiz = QuizRepository();
@@ -140,11 +142,13 @@ class _ExamScreenState extends State<ExamScreen> {
   @override
   Widget build(BuildContext context) {
     if (_loading) {
-      return const Scaffold(body: Center(child: CircularProgressIndicator()));
+      return const Scaffold(
+          body: PageBody.narrow(
+              child: Center(child: CircularProgressIndicator())));
     }
     if (_items.isEmpty) {
       return Scaffold(
-      backgroundColor: const Color(0xFFF2F5F7),
+        backgroundColor: AppTheme.surface,
         appBar: AppBar(title: const Text('Concours blanc')),
         body: const Center(child: Text('Banque de questions insuffisante.')),
       );
@@ -158,24 +162,25 @@ class _ExamScreenState extends State<ExamScreen> {
           preferredSize: const Size.fromHeight(4),
           child: LinearProgressIndicator(
             value: (_index + 1) / _items.length,
-            backgroundColor: Colors.white24,
+            backgroundColor: AppTheme.onFillFaint,
           ),
         ),
       ),
-      body: ListView(
+      body: PageBody.narrow(
+          child: ListView(
         padding: const EdgeInsets.all(16),
         children: [
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
             decoration: BoxDecoration(
-              color: AppTheme.navy.withValues(alpha: 0.08),
+              color: AppTheme.primary.withValues(alpha: 0.08),
               borderRadius: BorderRadius.circular(20),
             ),
             child: Text(
               '${item.subject.title} · coef ${item.subject.coefficient}',
-              style: const TextStyle(
+              style: TextStyle(
                   fontSize: 12,
-                  color: AppTheme.navy,
+                  color: AppTheme.primary,
                   fontWeight: FontWeight.w600),
             ),
           ),
@@ -200,7 +205,7 @@ class _ExamScreenState extends State<ExamScreen> {
                         : null,
                     border: Border.all(
                         color:
-                            selected ? AppTheme.accent : Colors.grey.shade300,
+                            selected ? AppTheme.accent : AppTheme.fieldBorder,
                         width: 1.4),
                     borderRadius: BorderRadius.circular(12),
                   ),
@@ -211,14 +216,11 @@ class _ExamScreenState extends State<ExamScreen> {
             );
           }),
         ],
-      ),
-      bottomNavigationBar: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.all(16),
-          child: FilledButton(
-            onPressed: _selected == null ? null : _next,
-            child: Text(_index + 1 < _items.length ? 'Suivant' : 'Terminer'),
-          ),
+      )),
+      bottomNavigationBar: PageActionBar(
+        child: FilledButton(
+          onPressed: _selected == null ? null : _next,
+          child: Text(_index + 1 < _items.length ? 'Suivant' : 'Terminer'),
         ),
       ),
     );

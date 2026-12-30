@@ -5,14 +5,15 @@ import '../data/repositories/trainer_application_repository.dart';
 import '../models/enums.dart';
 import '../state/app_state.dart';
 import '../theme/app_theme.dart';
+import '../theme/theme_controller.dart';
+import '../widgets/page_body.dart';
 import 'ai_settings_screen.dart';
-import 'join_formation_screen.dart';
+import 'aide_screen.dart';
+import 'chat_screen.dart';
+import 'premium_screen.dart';
 import 'trainer_application_screen.dart';
-import 'knowledge_base_screen.dart';
-import 'progress_screen.dart';
 
-/// Regroupe les fonctions secondaires (registre & paramètres) pour garder
-/// l'accueil épuré : progression, ressources, formation, espace pro, réglages.
+/// Mon compte : assistant, Premium, aide, réglages et espace formateur.
 class OutilsScreen extends StatelessWidget {
   const OutilsScreen({super.key});
 
@@ -20,39 +21,38 @@ class OutilsScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final state = context.watch<AppState>();
     return Scaffold(
-      backgroundColor: const Color(0xFFF2F5F7),
-      appBar: AppBar(title: const Text('Outils de gestion')),
-      body: ListView(
+      backgroundColor: AppTheme.surface,
+      appBar: AppBar(title: const Text('Mon compte')),
+      body: PageBody.narrow(
+          child: ListView(
         padding: const EdgeInsets.all(12),
         children: [
           _tile(
             context,
-            icon: Icons.insights_outlined,
-            color: AppTheme.success,
-            title: 'Ma progression',
-            subtitle: 'Taux de réussite par thème',
-            onTap: () => _push(context, const ProgressScreen()),
+            icon: Icons.smart_toy_outlined,
+            title: 'Assistant',
+            subtitle: 'Poser une question sur le programme',
+            onTap: () => _push(context, const ChatScreen()),
           ),
           _tile(
             context,
-            icon: Icons.menu_book_outlined,
-            color: AppTheme.accent,
-            title: 'Ressources',
-            subtitle: 'Banque de textes et fiches',
-            onTap: () => _push(context, const KnowledgeBaseScreen()),
+            icon: Icons.workspace_premium_outlined,
+            title: 'Premium autonome',
+            subtitle: 'Offres et demande d\'activation',
+            onTap: () => _push(context, const PremiumScreen()),
           ),
           _tile(
             context,
-            icon: Icons.co_present_outlined,
-            color: Colors.indigo,
-            title: 'Formation de formateur',
-            subtitle: 'Rejoindre une formation avec un code',
-            onTap: () => _push(context, const JoinFormationScreen()),
+            icon: Icons.help_outline,
+            title: 'Aide et guide',
+            subtitle: 'Comprendre les parcours, les accès et les règles',
+            onTap: () => _push(context, const AideScreen()),
           ),
+          const Divider(height: 24),
+          const _AppearanceTile(),
           _tile(
             context,
             icon: Icons.tune,
-            color: AppTheme.navy,
             title: 'Mon concours',
             subtitle: 'Type et corps préparés',
             onTap: () => _changeProfile(context, state),
@@ -60,7 +60,6 @@ class OutilsScreen extends StatelessWidget {
           _tile(
             context,
             icon: Icons.settings_outlined,
-            color: Colors.blueGrey,
             title: 'Réglages IA',
             subtitle: 'Modèle et clé de l\'assistant',
             onTap: () => _push(context, const AiSettingsScreen()),
@@ -76,7 +75,7 @@ class OutilsScreen extends StatelessWidget {
             onTap: () => _logout(context, state),
           ),
         ],
-      ),
+      )),
     );
   }
 
@@ -93,7 +92,6 @@ class OutilsScreen extends StatelessWidget {
           return _tile(
             context,
             icon: Icons.login,
-            color: AppTheme.success,
             title: 'Ouvrir mon espace formateur',
             subtitle: 'Accès activé par l’administration',
             onTap: () async {
@@ -112,7 +110,6 @@ class OutilsScreen extends StatelessWidget {
           icon: application?.status == 'PENDING'
               ? Icons.hourglass_top_outlined
               : Icons.school_outlined,
-          color: AppTheme.navy,
           title: application?.status == 'PENDING'
               ? 'Ma demande formateur'
               : 'Devenir formateur',
@@ -128,27 +125,27 @@ class OutilsScreen extends StatelessWidget {
   Widget _tile(
     BuildContext context, {
     required IconData icon,
-    required Color color,
+    Color? color,
     required String title,
     required String subtitle,
     required VoidCallback onTap,
   }) {
     return Card(
       elevation: 0,
-      color: Colors.white,
+      color: AppTheme.card,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(14),
-        side: BorderSide(color: Colors.grey.shade200),
+        side: BorderSide(color: AppTheme.border),
       ),
       margin: const EdgeInsets.symmetric(vertical: 5),
       child: ListTile(
         leading: CircleAvatar(
-          backgroundColor: color.withValues(alpha: 0.12),
-          child: Icon(icon, color: color),
+          backgroundColor: AppTheme.tint,
+          child: Icon(icon, color: color ?? AppTheme.accent),
         ),
         title: Text(title, style: const TextStyle(fontWeight: FontWeight.w700)),
         subtitle: Text(subtitle),
-        trailing: const Icon(Icons.chevron_right, color: Colors.grey),
+        trailing: Icon(Icons.chevron_right, color: AppTheme.muted),
         onTap: onTap,
       ),
     );
@@ -225,7 +222,9 @@ class OutilsScreen extends StatelessWidget {
               onPressed: () => Navigator.pop(context, false),
               child: const Text('Annuler')),
           FilledButton(
-              style: FilledButton.styleFrom(backgroundColor: AppTheme.danger),
+              style: FilledButton.styleFrom(
+                  backgroundBuilder: AppTheme.plainBackground,
+                  backgroundColor: AppTheme.dangerFill),
               onPressed: () => Navigator.pop(context, true),
               child: const Text('Se déconnecter')),
         ],
@@ -236,4 +235,36 @@ class OutilsScreen extends StatelessWidget {
     if (!context.mounted) return;
     await state.logout();
   }
+}
+
+/// Choix du mode clair, sombre ou identique à celui de l'appareil.
+class _AppearanceTile extends StatelessWidget {
+  const _AppearanceTile();
+
+  @override
+  Widget build(BuildContext context) => Card(
+        margin: const EdgeInsets.symmetric(vertical: 5),
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              const Text('Apparence',
+                  style: TextStyle(fontWeight: FontWeight.w700)),
+              const SizedBox(height: 10),
+              SegmentedButton<ThemeMode>(
+                showSelectedIcon: false,
+                segments: const [
+                  ButtonSegment(value: ThemeMode.system, label: Text('Auto')),
+                  ButtonSegment(value: ThemeMode.light, label: Text('Clair')),
+                  ButtonSegment(value: ThemeMode.dark, label: Text('Sombre')),
+                ],
+                selected: {ThemeController.instance.mode},
+                onSelectionChanged: (value) =>
+                    ThemeController.instance.setMode(value.first),
+              ),
+            ],
+          ),
+        ),
+      );
 }

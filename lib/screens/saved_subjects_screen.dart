@@ -6,6 +6,7 @@ import '../models/ai_generated_exam.dart';
 import '../models/mock_exam.dart';
 import '../state/app_state.dart';
 import '../theme/app_theme.dart';
+import '../widgets/page_body.dart';
 import 'compose_exam_screen.dart';
 
 /// Sujets inédits enregistrés par le candidat.
@@ -57,49 +58,52 @@ class _SavedSubjectsScreenState extends State<SavedSubjectsScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFF2F5F7),
+      backgroundColor: AppTheme.surface,
       appBar: AppBar(title: const Text('Mes sujets générés')),
-      body: _loading
-          ? const Center(child: CircularProgressIndicator())
-          : _items.isEmpty
-              ? Center(
-                  child: Padding(
-                    padding: const EdgeInsets.all(24),
-                    child: Text(
-                      'Aucun sujet enregistré. Génère un sujet inédit et '
-                      'appuie sur « Enregistrer ».',
-                      textAlign: TextAlign.center,
-                      style: TextStyle(color: Colors.grey.shade600),
-                    ),
-                  ),
-                )
-              : ListView.builder(
-                  padding: const EdgeInsets.all(12),
-                  itemCount: _items.length,
-                  itemBuilder: (_, i) {
-                    final e = _items[i];
-                    final d = e.createdAt.toIso8601String().substring(0, 16)
-                        .replaceAll('T', ' ');
-                    return Card(
-                      child: ListTile(
-                        leading: const Icon(Icons.auto_awesome,
-                            color: AppTheme.accent),
-                        title: Text(e.title,
-                            style:
-                                const TextStyle(fontWeight: FontWeight.w700)),
-                        subtitle: Text('${e.subject} · $d',
-                            style: TextStyle(
-                                fontSize: 12, color: Colors.grey.shade600)),
-                        trailing: IconButton(
-                          icon: const Icon(Icons.delete_outline,
-                              color: AppTheme.danger),
-                          onPressed: () => _delete(e),
+      body: PageBody(
+          child: _loading
+              ? const Center(child: CircularProgressIndicator())
+              : _items.isEmpty
+                  ? Center(
+                      child: Padding(
+                        padding: const EdgeInsets.all(24),
+                        child: Text(
+                          'Aucun sujet enregistré. Génère un sujet inédit et '
+                          'appuie sur « Enregistrer ».',
+                          textAlign: TextAlign.center,
+                          style: TextStyle(color: AppTheme.muted),
                         ),
-                        onTap: () => _compose(e),
                       ),
-                    );
-                  },
-                ),
+                    )
+                  : ListView.builder(
+                      padding: const EdgeInsets.all(12),
+                      itemCount: _items.length,
+                      itemBuilder: (_, i) {
+                        final e = _items[i];
+                        final d = e.createdAt
+                            .toIso8601String()
+                            .substring(0, 16)
+                            .replaceAll('T', ' ');
+                        return Card(
+                          child: ListTile(
+                            leading: Icon(Icons.auto_awesome,
+                                color: AppTheme.accent),
+                            title: Text(e.title,
+                                style: const TextStyle(
+                                    fontWeight: FontWeight.w700)),
+                            subtitle: Text('${e.subject} · $d',
+                                style: TextStyle(
+                                    fontSize: 12, color: AppTheme.muted)),
+                            trailing: IconButton(
+                              icon: Icon(Icons.delete_outline,
+                                  color: AppTheme.danger),
+                              onPressed: () => _delete(e),
+                            ),
+                            onTap: () => _compose(e),
+                          ),
+                        );
+                      },
+                    )),
     );
   }
 }

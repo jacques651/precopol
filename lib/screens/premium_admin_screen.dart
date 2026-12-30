@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../data/repositories/premium_repository.dart';
 import '../theme/app_theme.dart';
+import '../widgets/page_body.dart';
 
 class PremiumAdminScreen extends StatefulWidget {
   const PremiumAdminScreen({super.key});
@@ -86,42 +87,43 @@ class _PremiumAdminScreenState extends State<PremiumAdminScreen> {
           onPressed: _create,
           icon: const Icon(Icons.add),
           label: const Text('Nouvelle offre')),
-      body: _loading
-          ? const Center(child: CircularProgressIndicator())
-          : ListView(
-              padding: const EdgeInsets.fromLTRB(16, 16, 16, 96),
-              children: [
-                  const Text('Demandes en attente',
-                      style: TextStyle(
-                          fontSize: 18,
-                          fontWeight: FontWeight.w800,
-                          color: AppTheme.navy)),
-                  for (final r in _pending)
-                    Card(
-                        child: ListTile(
-                            title:
-                                Text('${r['user_name']} · ${r['plan_name']}'),
-                            trailing: Wrap(children: [
-                              IconButton(
-                                  onPressed: () => _review(r, false),
-                                  icon: const Icon(Icons.close,
-                                      color: AppTheme.danger)),
-                              IconButton(
-                                  onPressed: () => _review(r, true),
-                                  icon: const Icon(Icons.check,
-                                      color: AppTheme.success))
-                            ]))),
-                  const SizedBox(height: 16),
-                  const Text('Offres',
-                      style: TextStyle(
-                          fontSize: 18,
-                          fontWeight: FontWeight.w800,
-                          color: AppTheme.navy)),
-                  for (final p in _plans)
-                    Card(
-                        child: ListTile(
-                            title: Text(p.name),
-                            subtitle: Text(
-                                '${p.durationDays} jours · ${p.price.toStringAsFixed(0)} F')))
-                ]));
+      body: PageBody(
+          child: _loading
+              ? const Center(child: CircularProgressIndicator())
+              : ListView(
+                  padding: const EdgeInsets.fromLTRB(16, 16, 16, 96),
+                  children: [
+                      Text('Demandes en attente',
+                          style: TextStyle(
+                              fontSize: 18,
+                              fontWeight: FontWeight.w800,
+                              color: AppTheme.primary)),
+                      for (final r in _pending)
+                        Card(
+                            child: ListTile(
+                                title: Text(
+                                    '${r['user_name']} · ${r['plan_name']}'),
+                                trailing: Wrap(children: [
+                                  IconButton(
+                                      onPressed: () => _review(r, false),
+                                      icon: Icon(Icons.close,
+                                          color: AppTheme.danger)),
+                                  IconButton(
+                                      onPressed: () => _review(r, true),
+                                      icon: Icon(Icons.check,
+                                          color: AppTheme.success))
+                                ]))),
+                      const SizedBox(height: 16),
+                      Text('Offres',
+                          style: TextStyle(
+                              fontSize: 18,
+                              fontWeight: FontWeight.w800,
+                              color: AppTheme.primary)),
+                      for (final p in _plans)
+                        Card(
+                            child: ListTile(
+                                title: Text(p.name),
+                                subtitle: Text(
+                                    '${p.durationDays} jours · ${p.price.toStringAsFixed(0)} F')))
+                    ])));
 }

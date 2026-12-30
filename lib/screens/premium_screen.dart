@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 
 import '../data/repositories/premium_repository.dart';
 import '../state/app_state.dart';
+import '../widgets/page_body.dart';
 
 class PremiumScreen extends StatefulWidget {
   const PremiumScreen({super.key});
@@ -47,37 +48,40 @@ class _PremiumScreenState extends State<PremiumScreen> {
   @override
   Widget build(BuildContext context) => Scaffold(
         appBar: AppBar(title: const Text('Premium autonome')),
-        body: _loading
-            ? const Center(child: CircularProgressIndicator())
-            : ListView(padding: const EdgeInsets.all(16), children: [
-                Card(
-                    child: Padding(
-                        padding: const EdgeInsets.all(16),
-                        child: Text(
-                            _subscription?.isActive == true
-                                ? 'Premium actif jusqu’au ${_subscription!.expiresAt}'
-                                : _subscription?.status == 'PENDING'
-                                    ? 'Votre demande Premium est en attente de validation.'
-                                    : 'Premium améliore l’autoformation. Il ne donne pas accès aux formations encadrées.',
-                            style:
-                                const TextStyle(fontWeight: FontWeight.w600)))),
-                const SizedBox(height: 16),
-                for (final plan in _plans)
-                  Card(
-                      child: ListTile(
-                          title: Text(plan.name,
-                              style:
-                                  const TextStyle(fontWeight: FontWeight.w800)),
-                          subtitle: Text(
-                              '${plan.durationDays} jours · ${plan.benefits ?? 'Accès autonome enrichi'}'),
-                          trailing: FilledButton(
-                              onPressed: _subscription?.status == 'PENDING'
-                                  ? null
-                                  : () => _request(plan),
-                              child:
-                                  Text('${plan.price.toStringAsFixed(0)} F')))),
-                if (_plans.isEmpty)
-                  const Text('Aucune offre Premium active pour le moment.'),
-              ]),
+        body: PageBody.narrow(
+            child: _loading
+                ? const Center(child: CircularProgressIndicator())
+                : ListView(padding: const EdgeInsets.all(16), children: [
+                    Card(
+                        child: Padding(
+                            padding: const EdgeInsets.all(16),
+                            child: Text(
+                                _subscription?.isActive == true
+                                    ? 'Premium actif jusqu’au ${_subscription!.expiresAt}'
+                                    : _subscription?.status == 'PENDING'
+                                        ? 'Votre demande Premium est en attente de validation.'
+                                        : 'Premium améliore l’autoformation. Il ne donne pas accès aux formations encadrées.',
+                                style: const TextStyle(
+                                    fontWeight: FontWeight.w600)))),
+                    const SizedBox(height: 16),
+                    for (final plan in _plans)
+                      Card(
+                          child: ListTile(
+                              title: Text(plan.name,
+                                  style: const TextStyle(
+                                      fontWeight: FontWeight.w800)),
+                              subtitle: Text(
+                                  '${plan.durationDays} jours · ${plan.benefits ?? 'Accès autonome enrichi'}'),
+                              trailing: FilledButton(
+                                  style: FilledButton.styleFrom(
+                                      minimumSize: const Size(96, 44)),
+                                  onPressed: _subscription?.status == 'PENDING'
+                                      ? null
+                                      : () => _request(plan),
+                                  child: Text(
+                                      '${plan.price.toStringAsFixed(0)} F')))),
+                    if (_plans.isEmpty)
+                      const Text('Aucune offre Premium active pour le moment.'),
+                  ])),
       );
 }

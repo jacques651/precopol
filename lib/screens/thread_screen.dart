@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 import '../data/forum_service.dart';
 import '../state/app_state.dart';
 import '../theme/app_theme.dart';
+import '../widgets/page_body.dart';
 
 /// Détail d'un sujet du forum : message initial + réponses.
 class ThreadScreen extends StatefulWidget {
@@ -10,7 +11,10 @@ class ThreadScreen extends StatefulWidget {
   final ForumService service;
   final Map<String, String> cfg;
   const ThreadScreen(
-      {super.key, required this.post, required this.service, required this.cfg});
+      {super.key,
+      required this.post,
+      required this.service,
+      required this.cfg});
 
   @override
   State<ThreadScreen> createState() => _ThreadScreenState();
@@ -58,15 +62,15 @@ class _ThreadScreenState extends State<ThreadScreen> {
     if (body.isEmpty || _sending) return;
     setState(() => _sending = true);
     try {
-   final name = (widget.cfg['name'] ?? '').isNotEmpty
-    ? widget.cfg['name']!
-    : (context.read<AppState>().user?.name ?? 'Candidat');
+      final name = (widget.cfg['name'] ?? '').isNotEmpty
+          ? widget.cfg['name']!
+          : (context.read<AppState>().user?.name ?? 'Candidat');
 
-await widget.service.addReply(
-  threadId: _postId,
-  author: name,
-  body: body,
-);
+      await widget.service.addReply(
+        threadId: _postId,
+        author: name,
+        body: body,
+      );
       _reply.clear();
       await _load();
     } catch (e) {
@@ -88,40 +92,41 @@ await widget.service.addReply(
   Widget build(BuildContext context) {
     final p = widget.post;
     return Scaffold(
-      backgroundColor: const Color(0xFFF2F5F7),
+      backgroundColor: AppTheme.surface,
       appBar: AppBar(title: const Text('Sujet')),
-      body: Column(
+      body: PageBody.narrow(
+          child: Column(
         children: [
           Expanded(
             child: ListView(
               padding: const EdgeInsets.all(16),
               children: [
                 Text('${p['title']}',
-                    style: const TextStyle(
+                    style: TextStyle(
                         fontSize: 18,
                         fontWeight: FontWeight.w800,
-                        color: AppTheme.navy)),
+                        color: AppTheme.primary)),
                 const SizedBox(height: 6),
                 Text('${p['author'] ?? 'Candidat'} · ${_when(p['created_at'])}',
-                    style: TextStyle(fontSize: 12, color: Colors.grey.shade600)),
+                    style: TextStyle(fontSize: 12, color: AppTheme.muted)),
                 const SizedBox(height: 12),
                 Text('${p['body']}', style: const TextStyle(height: 1.4)),
                 const Divider(height: 28),
                 Text('Réponses (${_replies.length})',
-                    style: const TextStyle(
+                    style: TextStyle(
                         fontWeight: FontWeight.w700, color: AppTheme.accent)),
                 const SizedBox(height: 8),
                 if (_loading)
                   const Center(child: CircularProgressIndicator())
                 else if (_replies.isEmpty)
                   Text('Aucune réponse pour l\'instant.',
-                      style: TextStyle(color: Colors.grey.shade600))
+                      style: TextStyle(color: AppTheme.muted))
                 else
                   ..._replies.map((r) => Container(
                         margin: const EdgeInsets.only(bottom: 10),
                         padding: const EdgeInsets.all(12),
                         decoration: BoxDecoration(
-                          color: Colors.grey.shade100,
+                          color: AppTheme.surfaceAlt,
                           borderRadius: BorderRadius.circular(12),
                         ),
                         child: Column(
@@ -133,7 +138,7 @@ await widget.service.addReply(
                             Text(
                                 '${r['author'] ?? 'Candidat'} · ${_when(r['created_at'])}',
                                 style: TextStyle(
-                                    fontSize: 11, color: Colors.grey.shade500)),
+                                    fontSize: 11, color: AppTheme.muted)),
                           ],
                         ),
                       )),
@@ -171,7 +176,7 @@ await widget.service.addReply(
             ),
           ),
         ],
-      ),
+      )),
     );
   }
 }
