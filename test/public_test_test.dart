@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:police_concours_bf/config/public_test.dart';
 import 'package:police_concours_bf/navigation/app_sections.dart';
-import 'package:police_concours_bf/screens/identification_screen.dart';
+import 'package:police_concours_bf/screens/discover_screen.dart';
 import 'package:police_concours_bf/screens/welcome_screen.dart';
 import 'package:police_concours_bf/state/app_state.dart';
 import 'package:provider/provider.dart';
@@ -31,9 +31,21 @@ void main() {
   });
 
   testWidgets('l\'accès réservé disparaît en test public', (tester) async {
-    await show(tester, const IdentificationScreen());
+    await show(tester, const DiscoverScreen());
     expect(find.text('Accès Formateur / Administrateur'),
         kPublicTest ? findsNothing : findsOneWidget);
+  });
+
+  testWidgets('la page de démarrage propose une question d\'essai',
+      (tester) async {
+    await show(tester, const DiscoverScreen());
+    expect(find.text('Commencer gratuitement'), findsOneWidget);
+    await tester.tap(find.text('Le procureur du Faso'));
+    await tester.pump();
+    expect(find.textContaining('Bonne réponse'), findsOneWidget);
+    await tester.tap(find.text('Continuer l\'entraînement'));
+    await tester.pumpAndSettle();
+    expect(find.text('Créer mon parcours'), findsOneWidget);
   });
 
   testWidgets('l\'écran d\'accès n\'affiche aucun code', (tester) async {

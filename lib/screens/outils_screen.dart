@@ -241,6 +241,8 @@ class OutilsScreen extends StatelessWidget {
     if (ok != true) return;
     await Future<void>.delayed(const Duration(milliseconds: 350));
     if (!context.mounted) return;
+    // Sinon « Mon compte » resterait affiché par-dessus la page de démarrage.
+    Navigator.of(context).popUntil((route) => route.isFirst);
     await state.logout();
   }
 }

@@ -3,7 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:police_concours_bf/app.dart';
 import 'package:police_concours_bf/screens/admin_home_screen.dart';
 import 'package:police_concours_bf/screens/formateur_home_screen.dart';
-import 'package:police_concours_bf/screens/identification_screen.dart';
+import 'package:police_concours_bf/screens/discover_screen.dart';
 import 'package:police_concours_bf/state/app_state.dart';
 import 'package:provider/provider.dart';
 
@@ -51,14 +51,14 @@ void main() {
   }
 
   testWidgets(
-    'affiche l\'ecran d\'identification au demarrage sans profil',
+    'affiche la page de decouverte au demarrage sans profil',
     (WidgetTester tester) async {
       await pumpApp(
         tester,
         TestAppState(),
       );
 
-      expect(find.byType(IdentificationScreen), findsOneWidget);
+      expect(find.byType(DiscoverScreen), findsOneWidget);
 
       await disposeApp(tester);
     },
