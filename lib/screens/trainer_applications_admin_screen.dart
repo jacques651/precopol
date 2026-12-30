@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../data/account_service.dart';
 import '../data/repositories/trainer_application_repository.dart';
 import '../theme/app_theme.dart';
 import '../widgets/page_body.dart';
@@ -19,6 +20,7 @@ class _TrainerApplicationsAdminScreenState
   List<TrainerApplication> _applications = [];
   bool _loading = true;
   String? _processingId;
+  String? _error;
 
   @override
   void initState() {
@@ -27,12 +29,21 @@ class _TrainerApplicationsAdminScreenState
   }
 
   Future<void> _load() async {
-    final applications = await _repository.pending();
-    if (!mounted) return;
-    setState(() {
-      _applications = applications;
-      _loading = false;
-    });
+    try {
+      final applications = await _repository.pending();
+      if (!mounted) return;
+      setState(() {
+        _applications = applications;
+        _error = null;
+        _loading = false;
+      });
+    } on AccountException catch (error) {
+      if (!mounted) return;
+      setState(() {
+        _error = error.message;
+        _loading = false;
+      });
+    }
   }
 
   Future<void> _confirmReview(
@@ -64,13 +75,16 @@ class _TrainerApplicationsAdminScreenState
 
   Future<void> _review(TrainerApplication application, bool approved) async {
     setState(() => _processingId = application.id);
-    await _repository.review(application, approved);
+    var message =
+        approved ? 'Demande formateur validée.' : 'Demande formateur refusée.';
+    try {
+      await _repository.review(application, approved);
+    } on AccountException catch (error) {
+      message = error.message;
+    }
     if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-      content: Text(approved
-          ? 'Demande formateur validée.'
-          : 'Demande formateur refusée.'),
-    ));
+    ScaffoldMessenger.of(context)
+        .showSnackBar(SnackBar(content: Text(message)));
     await _load();
     if (mounted) setState(() => _processingId = null);
   }
@@ -82,9 +96,9 @@ class _TrainerApplicationsAdminScreenState
         body: PageBody(
             child: _loading
                 ? const Center(child: CircularProgressIndicator())
-                : _applications.isEmpty
+                : _error != null || _applications.isEmpty
                     ? Center(
-                        child: Text('Aucune demande en attente.',
+                        child: Text(_error ?? 'Aucune demande en attente.',
                             style: TextStyle(color: AppTheme.muted)),
                       )
                     : ListView.separated(

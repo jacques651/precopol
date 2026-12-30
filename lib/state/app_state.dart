@@ -1,7 +1,11 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 
+import '../data/account_service.dart';
 import '../data/repositories/settings_repository.dart';
 import '../data/repositories/user_repository.dart';
+import '../models/account.dart';
 import '../models/app_user.dart';
 import '../models/enums.dart';
 import '../utils/app_logger.dart';
@@ -23,6 +27,16 @@ class AppState extends ChangeNotifier {
   final UserRepository _users = UserRepository();
   final SettingsRepository _settings = SettingsRepository();
 
+  /// Compte auquel appartient le profil de l'appareil.
+  static const _kAccountId = 'account_id';
+
+  /// Profil modifié sans réseau, à envoyer au serveur.
+  static const _kProfileDirty = 'account_profile_dirty';
+
+  AccountService? get _service => AccountService.instance;
+
+  Account? _account;
+
   AppUser? _user;
 
   UserRole _role = UserRole.candidat;
@@ -36,6 +50,12 @@ class AppState extends ChangeNotifier {
   // ============================================================
 
   AppUser? get user => _user;
+
+  /// Compte en ligne, ou null si la personne utilise l'application sans compte.
+  Account? get account => _account;
+
+  /// Un serveur est configuré : les droits viennent du compte, plus des codes.
+  bool get hasServer => _service != null;
 
   UserRole get role => _role;
 
@@ -116,6 +136,11 @@ class AppState extends ChangeNotifier {
       if (_role == UserRole.formateur && _formateurName.isEmpty) {
         _formateurName = (await _settings.formateurName() ?? '').trim();
       }
+
+      if (hasServer) {
+        _account = await _service!.cached();
+        if (!_canUse(_role)) _role = UserRole.candidat;
+      }
     } catch (error, stackTrace) {
       logRecoverableError('app_state', error, stackTrace);
       // En cas d'échec, on repart sur un état sûr.
@@ -126,6 +151,102 @@ class AppState extends ChangeNotifier {
       _loading = false;
       notifyListeners();
     }
+  }
+
+  // ============================================================
+  // COMPTE EN LIGNE
+  // ============================================================
+
+  /// Avec un serveur, seul le rôle du compte ouvre un espace réservé.
+  bool _canUse(UserRole space) =>
+      !hasServer ||
+      space == UserRole.candidat ||
+      _account?.role == UserRole.admin ||
+      _account?.role == space;
+
+  /// Relit le compte sur le serveur. Sans réseau, rien ne change.
+  Future<void> refreshAccount() async {
+    final service = _service;
+    final id = _account?.id;
+    if (service == null || id == null) return;
+    try {
+      var fresh = await service.refresh();
+      final user = _user;
+      if (fresh != null &&
+          user?.id == fresh.id &&
+          await _settings.get(_kProfileDirty) == '1') {
+        fresh = await service.updateProfile(
+          name: user!.name,
+          cycle: user.cycle,
+          concoursType: user.concoursType,
+        );
+        await _settings.remove(_kProfileDirty);
+      }
+      // Déconnexion ou changement de compte pendant l'attente.
+      if (_account?.id != id) return;
+      if (fresh == null) {
+        _account = null;
+        await _leaveClosedSpace();
+        notifyListeners();
+      } else {
+        await useAccount(fresh);
+      }
+    } on AccountException {
+      // Hors ligne : le dernier compte connu reste utilisé.
+    } catch (error, stackTrace) {
+      logRecoverableError('app_state', error, stackTrace);
+    }
+  }
+
+  /// Rattache l'appareil au compte qui vient d'être ouvert ou relu.
+  Future<void> useAccount(Account account) async {
+    _user = await _users.adopt(
+      account,
+      previousAccountId: await _settings.get(_kAccountId),
+    );
+    await _settings.set(_kAccountId, account.id);
+    _account = account;
+    await _leaveClosedSpace();
+    notifyListeners();
+  }
+
+  Future<void> _leaveClosedSpace() async {
+    if (_canUse(_role)) return;
+    _role = UserRole.candidat;
+    await _settings.set(SettingsRepository.kUserRole, _role.code);
+  }
+
+  Future<void> _pushProfile() async {
+    final service = _service;
+    final user = _user;
+    final account = _account;
+    if (service == null || user == null || account == null) return;
+    await _settings.set(_kProfileDirty, '1');
+    try {
+      final updated = await service.updateProfile(
+        name: user.name,
+        cycle: user.cycle,
+        concoursType: user.concoursType,
+      );
+      // Un changement plus récent sera envoyé par son propre appel.
+      if (!identical(_user, user) || _account?.id != account.id) return;
+      _account = updated;
+      await _settings.remove(_kProfileDirty);
+    } on AccountException {
+      // Sera renvoyé au prochain démarrage avec Internet.
+    } catch (error, stackTrace) {
+      logRecoverableError('app_state', error, stackTrace);
+    }
+  }
+
+  /// Supprime le compte sur le serveur, puis ses données sur l'appareil.
+  Future<void> deleteAccount() async {
+    final id = _account?.id;
+    if (id == null) return;
+    await _service!.deleteAccount();
+    await _users.erase(id);
+    _account = null;
+    await logout();
   }
 
   // ============================================================
@@ -142,6 +263,7 @@ class AppState extends ChangeNotifier {
       cycle,
       type,
     );
+    unawaited(_pushProfile());
 
     notifyListeners();
   }
@@ -171,6 +293,7 @@ class AppState extends ChangeNotifier {
       SettingsRepository.kUserRole,
       UserRole.candidat.code,
     );
+    unawaited(_pushProfile());
 
     notifyListeners();
   }
@@ -182,12 +305,18 @@ class AppState extends ChangeNotifier {
   /// Active l'espace Formateur.
   ///
   /// Le profil candidat reste intact.
-  Future<void> enterFormateur({
+  ///
+  /// Renvoie false si le compte n'en a pas le droit.
+  Future<bool> enterFormateur({
     String name = '',
     String code = '',
   }) async {
-    final cleanName = name.trim();
-    final cleanCode = code.trim();
+    if (!_canUse(UserRole.formateur)) await refreshAccount();
+    if (!_canUse(UserRole.formateur)) return false;
+
+    final account = _account;
+    final cleanName = (account?.trainerName ?? name).trim();
+    final cleanCode = (account?.id ?? code).trim();
 
     _role = UserRole.formateur;
 
@@ -220,12 +349,16 @@ class AppState extends ChangeNotifier {
     }
 
     notifyListeners();
+    return true;
   }
 
   /// Active l'espace Administrateur.
   ///
   /// Le profil candidat et le nom du formateur sont conservés.
-  Future<void> enterAdmin() async {
+  ///
+  /// Renvoie false si le compte n'en a pas le droit.
+  Future<bool> enterAdmin() async {
+    if (!_canUse(UserRole.admin)) return false;
     _role = UserRole.admin;
 
     await _settings.set(
@@ -234,6 +367,7 @@ class AppState extends ChangeNotifier {
     );
 
     notifyListeners();
+    return true;
   }
 
   // ============================================================
@@ -288,6 +422,11 @@ class AppState extends ChangeNotifier {
   /// UserRepository.clear() est conçu pour ne supprimer que
   /// l'identité utilisateur.
   Future<void> logout() async {
+    if (_account != null) await _service?.signOut();
+    _account = null;
+    await _settings.remove(_kAccountId);
+    await _settings.remove(_kProfileDirty);
+
     await _users.clear();
 
     _user = null;

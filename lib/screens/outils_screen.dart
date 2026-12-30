@@ -2,12 +2,14 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../config/public_test.dart';
+import '../data/account_service.dart';
 import '../data/repositories/trainer_application_repository.dart';
 import '../models/enums.dart';
 import '../state/app_state.dart';
 import '../theme/app_theme.dart';
 import '../theme/theme_controller.dart';
 import '../widgets/page_body.dart';
+import 'account_screen.dart';
 import 'ai_settings_screen.dart';
 import 'aide_screen.dart';
 import 'chat_screen.dart';
@@ -29,6 +31,7 @@ class OutilsScreen extends StatelessWidget {
           child: ListView(
         padding: const EdgeInsets.all(12),
         children: [
+          if (state.hasServer) ..._account(context, state),
           _tile(
             context,
             icon: Icons.smart_toy_outlined,
@@ -82,14 +85,105 @@ class OutilsScreen extends StatelessWidget {
             subtitle: 'Changer d\'identité / de profil',
             onTap: () => _logout(context, state),
           ),
+          if (state.account != null && state.account!.role != UserRole.admin)
+            _tile(
+              context,
+              icon: Icons.delete_outline,
+              color: AppTheme.danger,
+              title: 'Supprimer mon compte',
+              subtitle: 'Effacer définitivement le compte et ses résultats',
+              onTap: () => _deleteAccount(context, state),
+            ),
         ],
       )),
     );
   }
 
+  List<Widget> _account(BuildContext context, AppState state) {
+    final account = state.account;
+    if (account == null) {
+      return [
+        _tile(
+          context,
+          icon: Icons.person_add_alt_outlined,
+          title: 'Créer un compte',
+          subtitle: 'Garder votre profil et demander un accès formateur',
+          onTap: () => _push(context, const AccountScreen(create: true)),
+        ),
+        _tile(
+          context,
+          icon: Icons.login,
+          title: 'Se connecter',
+          subtitle: 'J\'ai déjà un compte',
+          onTap: () => _push(context, const AccountScreen()),
+        ),
+        const Divider(height: 24),
+      ];
+    }
+    return [
+      Card(
+        margin: const EdgeInsets.symmetric(vertical: 5),
+        child: ListTile(
+          leading: CircleAvatar(
+            backgroundColor: AppTheme.tint,
+            child: Icon(Icons.verified_user_outlined, color: AppTheme.accent),
+          ),
+          title: Text(account.name,
+              style: const TextStyle(fontWeight: FontWeight.w700)),
+          subtitle: Text('${account.email} · ${account.role.label}'),
+        ),
+      ),
+      if (!kPublicTest && account.role == UserRole.admin)
+        _tile(
+          context,
+          icon: Icons.admin_panel_settings_outlined,
+          title: 'Ouvrir l\'espace administrateur',
+          subtitle: 'Demandes, contenus et accès',
+          onTap: () => _openSpace(context, state.enterAdmin),
+        ),
+      const Divider(height: 24),
+    ];
+  }
+
+  Future<void> _openSpace(
+      BuildContext context, Future<bool> Function() enter) async {
+    final opened = await enter();
+    if (!context.mounted) return;
+    if (opened) {
+      Navigator.of(context).popUntil((route) => route.isFirst);
+    } else {
+      _notify(context, 'Votre compte n\'a pas accès à cet espace.');
+    }
+  }
+
+  void _notify(BuildContext context, String message) =>
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(message)));
+
   Widget _trainerEntry(BuildContext context, AppState state) {
     final user = state.user;
     if (user == null) return const SizedBox.shrink();
+    if (state.hasServer) {
+      return state.account?.role == UserRole.formateur
+          ? _tile(
+              context,
+              icon: Icons.login,
+              title: 'Ouvrir mon espace formateur',
+              subtitle: 'Accès activé par l’administration',
+              onTap: () => _openSpace(context, state.enterFormateur),
+            )
+          : _tile(
+              context,
+              icon: Icons.school_outlined,
+              title: 'Devenir formateur',
+              subtitle: 'Déposer ou suivre ma demande',
+              onTap: () => _push(
+                  context,
+                  state.account == null
+                      ? const AccountScreen(create: true)
+                      : const TrainerApplicationScreen()),
+            );
+    }
     return FutureBuilder<TrainerApplication?>(
       future: TrainerApplicationRepository().latest(user.id),
       builder: (context, snapshot) {
@@ -244,6 +338,39 @@ class OutilsScreen extends StatelessWidget {
     // Sinon « Mon compte » resterait affiché par-dessus la page de démarrage.
     Navigator.of(context).popUntil((route) => route.isFirst);
     await state.logout();
+  }
+}
+
+/// Demande confirmation, car la suppression est définitive.
+Future<void> _deleteAccount(BuildContext context, AppState state) async {
+  final ok = await showDialog<bool>(
+    context: context,
+    builder: (context) => AlertDialog(
+      title: const Text('Supprimer mon compte'),
+      content: const Text(
+          'Votre compte, votre profil et vos résultats sur cet appareil '
+          'seront effacés définitivement. Cette action est irréversible.'),
+      actions: [
+        TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Annuler')),
+        FilledButton(
+            style: FilledButton.styleFrom(
+                backgroundBuilder: AppTheme.plainBackground,
+                backgroundColor: AppTheme.dangerFill),
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('Supprimer')),
+      ],
+    ),
+  );
+  if (ok != true || !context.mounted) return;
+  final navigator = Navigator.of(context);
+  final messenger = ScaffoldMessenger.of(context);
+  try {
+    await state.deleteAccount();
+    navigator.popUntil((route) => route.isFirst);
+  } on AccountException catch (error) {
+    messenger.showSnackBar(SnackBar(content: Text(error.message)));
   }
 }
 

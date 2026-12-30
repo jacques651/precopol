@@ -1,0 +1,362 @@
+import 'dart:async';
+import 'dart:convert';
+
+import 'package:http/http.dart' as http;
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:supabase/supabase.dart';
+
+import '../config/server_config.dart';
+import '../models/account.dart';
+import '../models/enums.dart';
+import '../utils/app_logger.dart';
+
+/// Erreur à afficher telle quelle à l'utilisateur.
+class AccountException implements Exception {
+  const AccountException(this.message, {this.offline = false});
+
+  final String message;
+
+  /// Le serveur n'a pas pu être joint : l'action peut être retentée.
+  final bool offline;
+
+  @override
+  String toString() => message;
+}
+
+/// Comptes en ligne et droits d'accès.
+abstract class AccountService {
+  /// Null tant qu'aucun serveur n'est configuré : tout reste sur l'appareil.
+  static AccountService? instance = ServerConfig.isConfigured
+      ? SupabaseAccountService(ServerConfig.url, ServerConfig.publicKey)
+      : null;
+
+  /// Dernier compte connu, sans réseau. Null si personne n'est connecté.
+  Future<Account?> cached();
+
+  /// Relit le compte sur le serveur. Null si la session n'est plus valable.
+  Future<Account?> refresh();
+
+  /// Null si l'adresse doit d'abord être confirmée par un code.
+  Future<Account?> signUp({
+    required String email,
+    required String password,
+    required String name,
+    required Cycle cycle,
+    required ConcoursType concoursType,
+  });
+  Future<Account> confirmEmail({required String email, required String code});
+  Future<Account> signIn({required String email, required String password});
+  Future<void> sendResetCode(String email);
+  Future<Account> resetPassword({
+    required String email,
+    required String code,
+    required String password,
+  });
+  Future<Account> updateProfile({
+    required String name,
+    required Cycle cycle,
+    required ConcoursType concoursType,
+  });
+  Future<void> signOut();
+  Future<void> deleteAccount();
+
+  Future<void> requestTrainerAccess(String displayName);
+  Future<TrainerRequest?> latestTrainerRequest();
+  Future<List<TrainerRequest>> pendingTrainerRequests();
+  Future<void> reviewTrainerRequest(String id, {required bool approved});
+  Future<List<Account>> trainers();
+  Future<void> revokeTrainer(String userId);
+}
+
+class SupabaseAccountService implements AccountService {
+  SupabaseAccountService(String url, String publicKey, {http.Client? client})
+      : _client = SupabaseClient(
+          url,
+          publicKey,
+          httpClient: client,
+          // Les codes reçus par e-mail sont saisis dans l'application : pas de
+          // lien à ouvrir, donc pas de PKCE.
+          authOptions:
+              const AuthClientOptions(authFlowType: AuthFlowType.implicit),
+        ) {
+    _client.auth.onAuthStateChange.listen(
+      (state) => _pendingSave = _pendingSave
+          .then((_) => _saveSession(state.event, state.session))
+          .catchError((Object error, StackTrace stackTrace) =>
+              logRecoverableError('account_service', error, stackTrace)),
+      // Coupure réseau pendant le renouvellement : la session est gardée.
+      onError: (Object error) {},
+    );
+  }
+
+  static const _sessionKey = 'compte_session';
+  static const _accountKey = 'compte_profil';
+  static const _timeout = Duration(seconds: 20);
+
+  final SupabaseClient _client;
+  Future<void> _pendingSave = Future<void>.value();
+
+  Future<void> _saveSession(AuthChangeEvent event, Session? session) async {
+    final prefs = await SharedPreferences.getInstance();
+    if (session != null) {
+      await prefs.setString(_sessionKey, jsonEncode(session.toJson()));
+    } else if (event == AuthChangeEvent.signedOut) {
+      await prefs.remove(_sessionKey);
+      await prefs.remove(_accountKey);
+    }
+  }
+
+  @override
+  Future<Account?> cached() async {
+    final prefs = await SharedPreferences.getInstance();
+    final raw = prefs.getString(_accountKey);
+    if (raw == null || !prefs.containsKey(_sessionKey)) return null;
+    try {
+      return Account.fromMap(jsonDecode(raw) as Map<String, dynamic>);
+    } catch (error, stackTrace) {
+      logRecoverableError('account_service', error, stackTrace);
+      return null;
+    }
+  }
+
+  @override
+  Future<Account?> refresh() async {
+    if (_client.auth.currentSession == null) {
+      final prefs = await SharedPreferences.getInstance();
+      final raw = prefs.getString(_sessionKey);
+      if (raw == null) return null;
+      try {
+        await _run(() => _client.auth.recoverSession(raw));
+      } on AccountException catch (error) {
+        if (error.offline) rethrow;
+        await _forget();
+        return null;
+      }
+    }
+    final account = await _fetchAccount();
+    // Compte supprimé entre-temps.
+    if (account == null) await signOut();
+    return account;
+  }
+
+  /// Oublie la session de cet appareil.
+  Future<void> _forget() async {
+    await _pendingSave;
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.remove(_sessionKey);
+    await prefs.remove(_accountKey);
+  }
+
+  Future<Account> _loadAccount() async {
+    final account = await _fetchAccount();
+    if (account == null) {
+      throw const AccountException('Ce compte n\'existe plus.');
+    }
+    return account;
+  }
+
+  Future<Account?> _fetchAccount() async {
+    final user = _client.auth.currentUser;
+    if (user == null) return null;
+    final row = await _run(() =>
+        _client.from('profiles').select().eq('id', user.id).maybeSingle());
+    if (row == null) return null;
+    final account = Account.fromMap(row, email: user.email);
+    await _pendingSave;
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(_accountKey, jsonEncode(account.toMap()));
+    return account;
+  }
+
+  @override
+  Future<Account?> signUp({
+    required String email,
+    required String password,
+    required String name,
+    required Cycle cycle,
+    required ConcoursType concoursType,
+  }) async {
+    final response = await _run(() => _client.auth.signUp(
+          email: email.trim(),
+          password: password,
+          data: {
+            'name': name.trim(),
+            'cycle': cycle.code,
+            'concours_type': concoursType.code,
+          },
+        ));
+    return response.session == null ? null : _loadAccount();
+  }
+
+  @override
+  Future<Account> confirmEmail({
+    required String email,
+    required String code,
+  }) async {
+    await _run(() => _client.auth.verifyOTP(
+        email: email.trim(), token: code.trim(), type: OtpType.signup));
+    return _loadAccount();
+  }
+
+  @override
+  Future<Account> signIn({
+    required String email,
+    required String password,
+  }) async {
+    await _run(() => _client.auth
+        .signInWithPassword(email: email.trim(), password: password));
+    return _loadAccount();
+  }
+
+  @override
+  Future<void> sendResetCode(String email) =>
+      _run(() => _client.auth.resetPasswordForEmail(email.trim()));
+
+  @override
+  Future<Account> resetPassword({
+    required String email,
+    required String code,
+    required String password,
+  }) async {
+    await _run(() => _client.auth.verifyOTP(
+        email: email.trim(), token: code.trim(), type: OtpType.recovery));
+    await _run(
+        () => _client.auth.updateUser(UserAttributes(password: password)));
+    return _loadAccount();
+  }
+
+  @override
+  Future<Account> updateProfile({
+    required String name,
+    required Cycle cycle,
+    required ConcoursType concoursType,
+  }) async {
+    final id = _client.auth.currentUser?.id;
+    if (id == null) {
+      throw const AccountException('Reconnectez-vous.', offline: true);
+    }
+    await _run(() => _client.from('profiles').update({
+          'name': name.trim(),
+          'cycle': cycle.code,
+          'concours_type': concoursType.code,
+        }).eq('id', id));
+    return _loadAccount();
+  }
+
+  @override
+  Future<void> signOut() async {
+    try {
+      await _run(() => _client.auth.signOut());
+    } on AccountException {
+      // Hors ligne : la session de cet appareil est tout de même effacée.
+    }
+    await _forget();
+  }
+
+  @override
+  Future<void> deleteAccount() async {
+    await _run(() => _client.rpc<void>('delete_my_account'));
+    await signOut();
+  }
+
+  @override
+  Future<void> requestTrainerAccess(String displayName) => _run(() => _client
+      .from('trainer_applications')
+      .insert({'display_name': displayName.trim()}));
+
+  @override
+  Future<TrainerRequest?> latestTrainerRequest() async {
+    final id = _client.auth.currentUser?.id;
+    if (id == null) return null;
+    final row = await _run(() => _client
+        .from('trainer_applications')
+        .select()
+        .eq('user_id', id)
+        .order('requested_at', ascending: false)
+        .limit(1)
+        .maybeSingle());
+    return row == null ? null : TrainerRequest.fromMap(row);
+  }
+
+  @override
+  Future<List<TrainerRequest>> pendingTrainerRequests() async {
+    final rows = await _run(() => _client
+        .from('trainer_applications')
+        .select('*, profiles!trainer_applications_user_id_fkey(name)')
+        .eq('status', 'PENDING')
+        .order('requested_at', ascending: true));
+    return [
+      for (final row in rows)
+        TrainerRequest.fromMap({
+          ...row,
+          'candidate_name': (row['profiles'] as Map?)?['name'],
+        }),
+    ];
+  }
+
+  @override
+  Future<void> reviewTrainerRequest(String id, {required bool approved}) =>
+      _run(() => _client.rpc<void>('review_trainer_application',
+          params: {'application_id': id, 'approved': approved}));
+
+  @override
+  Future<List<Account>> trainers() async {
+    final rows = await _run(() => _client
+        .from('profiles')
+        .select()
+        .eq('role', UserRole.formateur.code)
+        .order('trainer_name', ascending: true));
+    return rows.map(Account.fromMap).toList();
+  }
+
+  @override
+  Future<void> revokeTrainer(String userId) => _run(() =>
+      _client.rpc<void>('revoke_trainer', params: {'target_user': userId}));
+
+  /// Traduit les erreurs du serveur en messages clairs.
+  Future<T> _run<T>(Future<T> Function() action) async {
+    try {
+      // `async` transforme aussi les requêtes de lecture en vrai Future.
+      return await Future<T>(() async => await action()).timeout(_timeout);
+    } on AuthRetryableFetchException {
+      throw _offline;
+    } on AuthException catch (error) {
+      throw AccountException(_authMessage(error));
+    } on PostgrestException catch (error) {
+      throw AccountException(switch (error.code) {
+        '23505' => 'Votre demande est déjà en attente.',
+        '42501' => 'Vous n\'avez pas l\'autorisation de faire cette action.',
+        // Messages en français écrits dans nos propres fonctions.
+        'P0001' || 'P0002' => error.message,
+        _ => 'Le serveur a refusé la demande. Réessayez plus tard.',
+      });
+    } on http.ClientException {
+      throw _offline;
+    } on TimeoutException {
+      throw _offline;
+    }
+  }
+
+  static const _offline = AccountException(
+      'Serveur injoignable. Vérifiez votre connexion Internet.',
+      offline: true);
+
+  static String _authMessage(AuthException error) => switch (error.code) {
+        'invalid_credentials' => 'Adresse e-mail ou mot de passe incorrect.',
+        'user_already_exists' ||
+        'email_exists' =>
+          'Un compte existe déjà avec cette adresse. Connectez-vous.',
+        'weak_password' => 'Mot de passe trop simple. Choisissez-en un autre.',
+        'same_password' => 'Choisissez un mot de passe différent de l\'ancien.',
+        'email_not_confirmed' => 'Cette adresse n\'est pas encore confirmée.',
+        'email_address_invalid' ||
+        'validation_failed' =>
+          'Adresse e-mail incorrecte.',
+        'otp_expired' => 'Code incorrect ou expiré.',
+        'over_request_rate_limit' ||
+        'over_email_send_rate_limit' =>
+          'Trop d\'essais. Patientez quelques minutes.',
+        'user_banned' => 'Ce compte est suspendu.',
+        _ => 'Connexion impossible. Réessayez plus tard.',
+      };
+}
