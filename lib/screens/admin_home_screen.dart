@@ -2128,37 +2128,41 @@ Structure des concours :
           const Divider(height: 1),
           ...items.map(
             (SettingsItem item) {
-              return ListTile(
-                leading: Icon(
-                  item.icon,
-                  color: AppTheme.navy,
-                  size: 20,
-                ),
-                title: Text(
-                  item.title,
-                  style: const TextStyle(
-                    fontSize: 14,
-                    fontWeight: FontWeight.w500,
+              // Material : support requis pour l'effet au toucher du ListTile.
+              return Material(
+                type: MaterialType.transparency,
+                child: ListTile(
+                  leading: Icon(
+                    item.icon,
+                    color: AppTheme.navy,
+                    size: 20,
                   ),
-                ),
-                subtitle: item.subtitle != null
-                    ? Text(
-                        item.subtitle!,
-                        style: TextStyle(
-                          fontSize: 12,
-                          color: Colors.grey.shade600,
-                        ),
-                      )
-                    : null,
-                trailing: item.onTap != null
-                    ? const Icon(
-                        Icons.chevron_right,
-                        color: Colors.grey,
-                      )
-                    : null,
-                onTap: item.onTap,
-                contentPadding: const EdgeInsets.symmetric(
-                  horizontal: 16,
+                  title: Text(
+                    item.title,
+                    style: const TextStyle(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w500,
+                    ),
+                  ),
+                  subtitle: item.subtitle != null
+                      ? Text(
+                          item.subtitle!,
+                          style: TextStyle(
+                            fontSize: 12,
+                            color: Colors.grey.shade600,
+                          ),
+                        )
+                      : null,
+                  trailing: item.onTap != null
+                      ? const Icon(
+                          Icons.chevron_right,
+                          color: Colors.grey,
+                        )
+                      : null,
+                  onTap: item.onTap,
+                  contentPadding: const EdgeInsets.symmetric(
+                    horizontal: 16,
+                  ),
                 ),
               );
             },
