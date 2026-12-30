@@ -7,6 +7,7 @@ import '../data/repositories/settings_repository.dart';
 import '../models/enums.dart';
 import '../state/app_state.dart';
 import '../theme/app_theme.dart';
+import '../widgets/page_body.dart';
 import 'forum_settings_screen.dart';
 import 'thread_screen.dart';
 
@@ -118,7 +119,7 @@ class _ForumScreenState extends State<ForumScreen> {
           FilledButton(
             onPressed: () => Navigator.pop(context, true),
             style: FilledButton.styleFrom(
-              backgroundColor: AppTheme.accent,
+              backgroundColor: AppTheme.fill,
             ),
             child: const Text('Publier'),
           ),
@@ -132,7 +133,7 @@ class _ForumScreenState extends State<ForumScreen> {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
           content: Text('Veuillez remplir tous les champs'),
-          backgroundColor: Colors.orange,
+          backgroundColor: AppTheme.warningFill,
         ),
       );
       return;
@@ -146,7 +147,6 @@ class _ForumScreenState extends State<ForumScreen> {
         : (appState.user?.name ?? 'Candidat');
 
     try {
-
       // Utiliser la méthode addThread()
       await _service!.addThread(
         author: name,
@@ -161,7 +161,7 @@ class _ForumScreenState extends State<ForumScreen> {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
           content: Text('✅ Sujet publié avec succès !'),
-          backgroundColor: AppTheme.success,
+          backgroundColor: AppTheme.successFill,
         ),
       );
     } catch (e) {
@@ -169,7 +169,7 @@ class _ForumScreenState extends State<ForumScreen> {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text('Erreur : $e'),
-          backgroundColor: Colors.red.shade400,
+          backgroundColor: AppTheme.dangerFill,
         ),
       );
     }
@@ -181,20 +181,20 @@ class _ForumScreenState extends State<ForumScreen> {
       backgroundColor: AppTheme.surface,
       appBar: AppBar(
         elevation: 0,
-        backgroundColor: AppTheme.navy,
-        foregroundColor: Colors.white,
+        backgroundColor: AppTheme.frame,
+        foregroundColor: AppTheme.onFill,
         title: const Text(
-          'Forum d\'entraide',
+          'Forum général',
           style: TextStyle(
             fontSize: 20,
             fontWeight: FontWeight.bold,
-            color: Colors.white,
+            color: AppTheme.onFill,
           ),
         ),
         actions: [
           IconButton(
             tooltip: 'Réglages',
-            icon: const Icon(Icons.settings_outlined, color: Colors.white),
+            icon: const Icon(Icons.settings_outlined, color: AppTheme.onFill),
             onPressed: _openSettings,
           ),
         ],
@@ -205,15 +205,15 @@ class _ForumScreenState extends State<ForumScreen> {
               onPressed: _newThread,
               icon: const Icon(Icons.add),
               label: const Text('Nouveau sujet'),
-              backgroundColor: AppTheme.accent,
+              backgroundColor: AppTheme.fill,
             ),
-      body: _buildBody(),
+      body: PageBody.narrow(child: _buildBody()),
     );
   }
 
   Widget _buildBody() {
     if (_loading) {
-      return const Center(
+      return Center(
         child: CircularProgressIndicator(
           valueColor: AlwaysStoppedAnimation<Color>(AppTheme.accent),
         ),
@@ -230,13 +230,13 @@ class _ForumScreenState extends State<ForumScreen> {
               Container(
                 padding: const EdgeInsets.all(20),
                 decoration: BoxDecoration(
-                  color: AppTheme.navy.withValues(alpha: 0.05),
+                  color: AppTheme.primary.withValues(alpha: 0.05),
                   shape: BoxShape.circle,
                 ),
                 child: Icon(
                   Icons.forum_outlined,
                   size: 56,
-                  color: Colors.grey.shade400,
+                  color: AppTheme.muted,
                 ),
               ),
               const SizedBox(height: 16),
@@ -245,7 +245,7 @@ class _ForumScreenState extends State<ForumScreen> {
                 'Renseigne l\'URL et la clé Supabase dans les réglages.',
                 textAlign: TextAlign.center,
                 style: TextStyle(
-                  color: Colors.grey.shade600,
+                  color: AppTheme.muted,
                   fontSize: 14,
                 ),
               ),
@@ -255,7 +255,7 @@ class _ForumScreenState extends State<ForumScreen> {
                 icon: const Icon(Icons.settings_outlined),
                 label: const Text('Configurer'),
                 style: FilledButton.styleFrom(
-                  backgroundColor: AppTheme.accent,
+                  backgroundColor: AppTheme.fill,
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(12),
                   ),
@@ -274,7 +274,7 @@ class _ForumScreenState extends State<ForumScreen> {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const Icon(
+              Icon(
                 Icons.error_outline,
                 color: AppTheme.danger,
                 size: 48,
@@ -284,7 +284,7 @@ class _ForumScreenState extends State<ForumScreen> {
                 'Erreur de connexion :\n$_error',
                 textAlign: TextAlign.center,
                 style: TextStyle(
-                  color: Colors.grey.shade700,
+                  color: AppTheme.muted,
                   fontSize: 14,
                 ),
               ),
@@ -318,7 +318,7 @@ class _ForumScreenState extends State<ForumScreen> {
                   Icon(
                     Icons.forum_outlined,
                     size: 64,
-                    color: Colors.grey.shade300,
+                    color: AppTheme.muted,
                   ),
                   const SizedBox(height: 12),
                   Text(
@@ -326,14 +326,14 @@ class _ForumScreenState extends State<ForumScreen> {
                     style: TextStyle(
                       fontSize: 18,
                       fontWeight: FontWeight.bold,
-                      color: Colors.grey.shade600,
+                      color: AppTheme.muted,
                     ),
                   ),
                   const SizedBox(height: 4),
                   Text(
                     'Sois le premier à publier !',
                     style: TextStyle(
-                      color: Colors.grey.shade500,
+                      color: AppTheme.muted,
                     ),
                   ),
                 ],
@@ -377,21 +377,21 @@ class _ForumScreenState extends State<ForumScreen> {
         leading: Container(
           padding: const EdgeInsets.all(10),
           decoration: BoxDecoration(
-            color: AppTheme.navy.withValues(alpha: 0.08),
+            color: AppTheme.primary.withValues(alpha: 0.08),
             borderRadius: BorderRadius.circular(12),
           ),
-          child: const Icon(
+          child: Icon(
             Icons.forum_outlined,
-            color: AppTheme.navy,
+            color: AppTheme.primary,
             size: 24,
           ),
         ),
         title: Text(
           title,
-          style: const TextStyle(
+          style: TextStyle(
             fontWeight: FontWeight.w700,
             fontSize: 16,
-            color: AppTheme.navy,
+            color: AppTheme.primary,
           ),
         ),
         subtitle: Column(
@@ -404,7 +404,7 @@ class _ForumScreenState extends State<ForumScreen> {
               overflow: TextOverflow.ellipsis,
               style: TextStyle(
                 fontSize: 13,
-                color: Colors.grey.shade700,
+                color: AppTheme.muted,
               ),
             ),
             const SizedBox(height: 6),
@@ -413,28 +413,28 @@ class _ForumScreenState extends State<ForumScreen> {
                 Icon(
                   Icons.person_outline,
                   size: 12,
-                  color: Colors.grey.shade500,
+                  color: AppTheme.muted,
                 ),
                 const SizedBox(width: 4),
                 Text(
                   author,
                   style: TextStyle(
                     fontSize: 11,
-                    color: Colors.grey.shade500,
+                    color: AppTheme.muted,
                   ),
                 ),
                 const SizedBox(width: 12),
                 Icon(
                   Icons.access_time,
                   size: 12,
-                  color: Colors.grey.shade500,
+                  color: AppTheme.muted,
                 ),
                 const SizedBox(width: 4),
                 Text(
                   when,
                   style: TextStyle(
                     fontSize: 11,
-                    color: Colors.grey.shade500,
+                    color: AppTheme.muted,
                   ),
                 ),
               ],
@@ -442,9 +442,9 @@ class _ForumScreenState extends State<ForumScreen> {
           ],
         ),
         isThreeLine: true,
-        trailing: const Icon(
+        trailing: Icon(
           Icons.chevron_right,
-          color: Colors.grey,
+          color: AppTheme.muted,
           size: 20,
         ),
         onTap: () => Navigator.push(

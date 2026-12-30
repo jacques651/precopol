@@ -7,6 +7,7 @@ import '../models/enums.dart';
 import '../models/participant.dart';
 import '../state/app_state.dart';
 import '../theme/app_theme.dart';
+import '../widgets/page_body.dart';
 
 /// Gestion (CRUD) des participants d'un formateur.
 class ParticipantsScreen extends StatefulWidget {
@@ -106,14 +107,15 @@ class _ParticipantsScreenState extends State<ParticipantsScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFF2F5F7),
+      backgroundColor: AppTheme.surface,
       appBar: AppBar(title: const Text('Participants')),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () => _edit(),
         icon: const Icon(Icons.person_add_alt),
         label: const Text('Ajouter'),
       ),
-      body: Column(
+      body: PageBody(
+          child: Column(
         children: [
           Padding(
             padding: const EdgeInsets.all(12),
@@ -140,7 +142,7 @@ class _ParticipantsScreenState extends State<ParticipantsScreen> {
                                 ? 'Aucun participant.\nAppuie sur « Ajouter ».'
                                 : 'Aucun résultat.',
                             textAlign: TextAlign.center,
-                            style: TextStyle(color: Colors.grey.shade600),
+                            style: TextStyle(color: AppTheme.muted),
                           ),
                         ),
                       )
@@ -151,7 +153,7 @@ class _ParticipantsScreenState extends State<ParticipantsScreen> {
                       ),
           ),
         ],
-      ),
+      )),
     );
   }
 
@@ -164,11 +166,11 @@ class _ParticipantsScreenState extends State<ParticipantsScreen> {
     return Card(
       child: ListTile(
         leading: CircleAvatar(
-          backgroundColor: AppTheme.navy.withValues(alpha: 0.1),
+          backgroundColor: AppTheme.primary.withValues(alpha: 0.1),
           child: Text(
             p.name.isNotEmpty ? p.name[0].toUpperCase() : '?',
-            style: const TextStyle(
-                color: AppTheme.navy, fontWeight: FontWeight.w700),
+            style:
+                TextStyle(color: AppTheme.primary, fontWeight: FontWeight.w700),
           ),
         ),
         title: Row(
@@ -183,7 +185,7 @@ class _ParticipantsScreenState extends State<ParticipantsScreen> {
                   color: AppTheme.success.withValues(alpha: 0.15),
                   borderRadius: BorderRadius.circular(20),
                 ),
-                child: const Text('Admis',
+                child: Text('Admis',
                     style: TextStyle(
                         fontSize: 11,
                         color: AppTheme.success,
@@ -318,7 +320,7 @@ class _ParticipantFormState extends State<_ParticipantForm> {
                   width: 40,
                   height: 4,
                   decoration: BoxDecoration(
-                    color: Colors.grey.shade300,
+                    color: AppTheme.border,
                     borderRadius: BorderRadius.circular(4),
                   ),
                 ),
@@ -411,7 +413,7 @@ class _ParticipantFormState extends State<_ParticipantForm> {
                         width: 18,
                         height: 18,
                         child: CircularProgressIndicator(
-                            strokeWidth: 2, color: Colors.white))
+                            strokeWidth: 2, color: AppTheme.onFill))
                     : const Icon(Icons.save_outlined),
                 label: Text(_saving ? 'Enregistrement…' : 'Enregistrer'),
                 onPressed: _saving ? null : _save,

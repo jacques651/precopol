@@ -9,6 +9,7 @@ import '../models/enums.dart';
 import '../models/participant.dart';
 import '../state/app_state.dart';
 import '../theme/app_theme.dart';
+import '../widgets/page_body.dart';
 
 /// Demande d'accès à une session. Le compte candidat reste permanent et libre.
 class JoinFormationScreen extends StatefulWidget {
@@ -152,23 +153,24 @@ class _JoinFormationScreenState extends State<JoinFormationScreen> {
     return Scaffold(
       appBar: AppBar(title: const Text('Formation encadrée')),
       backgroundColor: AppTheme.surface,
-      body: _loading
-          ? const Center(child: CircularProgressIndicator())
-          : ListView(
-              padding: const EdgeInsets.all(16),
-              children: [
-                _intro(),
-                const SizedBox(height: 18),
-                if (_hasRequest) _requestCard() else _codeForm(),
-              ],
-            ),
+      body: PageBody.narrow(
+          child: _loading
+              ? const Center(child: CircularProgressIndicator())
+              : ListView(
+                  padding: const EdgeInsets.all(16),
+                  children: [
+                    _intro(),
+                    const SizedBox(height: 18),
+                    if (_hasRequest) _requestCard() else _codeForm(),
+                  ],
+                )),
     );
   }
 
   Widget _intro() => Container(
         padding: const EdgeInsets.all(16),
         decoration: BoxDecoration(
-          color: AppTheme.navy.withValues(alpha: 0.07),
+          color: AppTheme.primary.withValues(alpha: 0.07),
           borderRadius: BorderRadius.circular(20),
         ),
         child: const Text(
@@ -184,15 +186,14 @@ class _JoinFormationScreenState extends State<JoinFormationScreen> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(_label,
-                  style: const TextStyle(
+                  style: TextStyle(
                       fontSize: 17,
                       fontWeight: FontWeight.w800,
-                      color: AppTheme.navy)),
+                      color: AppTheme.primary)),
               const SizedBox(height: 12),
               Text(_name ?? 'Session'),
-              Text('Code : ${_code ?? '—'}',
-                  style:
-                      TextStyle(color: AppTheme.ink.withValues(alpha: 0.65))),
+              Text('Code : ${_code ?? '·'}',
+                  style: TextStyle(color: AppTheme.muted)),
               const SizedBox(height: 18),
               OutlinedButton.icon(
                 onPressed: _busy ? null : _cancel,

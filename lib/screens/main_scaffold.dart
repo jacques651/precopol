@@ -1,67 +1,82 @@
 import 'package:flutter/material.dart';
 
-import '../theme/app_theme.dart';
+import '../navigation/app_sections.dart';
+import '../navigation/shell_nav.dart';
+import '../widgets/app_shell.dart';
 import '../widgets/offline_banner.dart';
 import 'accueil_tab.dart';
-import 'bibliotheque_tab.dart';
-import 'community_hub_screen.dart';
+import 'section_hub_screen.dart';
 import 'training_hub_screen.dart';
 
-/// Shell principal PRECO-PN pour le candidat.
-class MainScaffold extends StatefulWidget {
+/// Espace candidat.
+class MainScaffold extends StatelessWidget {
   const MainScaffold({super.key});
 
   @override
-  State<MainScaffold> createState() => _MainScaffoldState();
+  Widget build(BuildContext context) => SectionScaffold(
+        sections: candidateSections,
+        pages: const [
+          AccueilTab(),
+          SectionHubScreen(
+            section: 1,
+            tagline: 'Cours, fiches et annales de votre concours',
+          ),
+          SectionHubScreen(
+            section: 2,
+            tagline: 'Quiz, examens blancs et exercices sur mesure',
+          ),
+          TrainingHubScreen(),
+          SectionHubScreen(
+            section: 4,
+            tagline: 'Entraide ouverte à tous et groupes privés de session',
+          ),
+        ],
+      );
 }
 
-class _MainScaffoldState extends State<MainScaffold> {
-  int _index = 0;
+/// Affiche la rubrique choisie. Les onglets du bas ne servent que si le menu
+/// latéral n'est pas affiché.
+class SectionScaffold extends StatelessWidget {
+  const SectionScaffold({
+    super.key,
+    required this.sections,
+    required this.pages,
+  }) : assert(sections.length == pages.length);
 
-  final List<Widget> _tabs = const <Widget>[
-    AccueilTab(),
-    BibliothequeTab(),
-    TrainingHubScreen(),
-    CommunityHubScreen(),
-  ];
+  final List<NavSection> sections;
+  final List<Widget> pages;
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      body: IndexedStack(index: _index, children: _tabs),
-      bottomNavigationBar: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: <Widget>[
-          const OfflineBanner(),
-          NavigationBar(
-            selectedIndex: _index,
-            onDestinationSelected: (i) => setState(() => _index = i),
-            indicatorColor: AppTheme.accent.withValues(alpha: 0.16),
-            destinations: const <NavigationDestination>[
-              NavigationDestination(
-                icon: Icon(Icons.dashboard_outlined),
-                selectedIcon: Icon(Icons.dashboard),
-                label: 'Parcours',
-              ),
-              NavigationDestination(
-                icon: Icon(Icons.menu_book_outlined),
-                selectedIcon: Icon(Icons.menu_book),
-                label: 'Autoform.',
-              ),
-              NavigationDestination(
-                icon: Icon(Icons.school_outlined),
-                selectedIcon: Icon(Icons.school),
-                label: 'Formation',
-              ),
-              NavigationDestination(
-                icon: Icon(Icons.forum_outlined),
-                selectedIcon: Icon(Icons.forum),
-                label: 'Communauté',
-              ),
-            ],
-          ),
-        ],
-      ),
+    final nav = ShellNav.instance;
+    final sidebar = ShellScope.hasSidebarOf(context);
+    return ListenableBuilder(
+      listenable: nav,
+      builder: (context, _) {
+        final index = nav.tab < pages.length ? nav.tab : 0;
+        return Scaffold(
+          body: IndexedStack(index: index, children: pages),
+          bottomNavigationBar: sidebar
+              ? null
+              : Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const OfflineBanner(),
+                    NavigationBar(
+                      selectedIndex: index,
+                      onDestinationSelected: nav.selectSection,
+                      destinations: [
+                        for (final section in sections)
+                          NavigationDestination(
+                            icon: Icon(section.icon),
+                            label: section.label,
+                          ),
+                      ],
+                    ),
+                  ],
+                ),
+        );
+      },
     );
   }
 }

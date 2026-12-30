@@ -15,6 +15,7 @@ import '../models/mock_exam.dart';
 import '../models/past_paper.dart';
 import '../state/app_state.dart';
 import '../theme/app_theme.dart';
+import '../widgets/page_body.dart';
 import 'compose_exam_screen.dart';
 
 const _kMatieres = ['Matière Professionnelle', 'Culture Générale de la Police'];
@@ -168,7 +169,7 @@ class _GenerateSubjectScreenState extends State<GenerateSubjectScreen> {
         setState(() {
           _title = g['title']?.trim().isNotEmpty == true
               ? g['title']!
-              : 'Sujet inédit — $_matiere';
+              : 'Sujet inédit · $_matiere';
           _statement = g['statement'] ?? '';
           _correction = g['correction'] ?? '';
           _subjectLabel = _matiere;
@@ -270,16 +271,17 @@ class _GenerateSubjectScreenState extends State<GenerateSubjectScreen> {
   Widget build(BuildContext context) {
     final hasResult = _statement != null;
     return Scaffold(
-      backgroundColor: const Color(0xFFF2F5F7),
+      backgroundColor: AppTheme.surface,
       appBar: AppBar(title: const Text('Générer un sujet inédit')),
-      body: ListView(
+      body: PageBody.narrow(
+          child: ListView(
         padding: const EdgeInsets.all(16),
         children: [
           Text(
             'L\'IA crée un sujet original : le contenu est fondé sur les textes '
             'de la banque de données, et la forme s\'inspire des anciens sujets '
             'et corrigés. Chaque sujet est enregistré dans « Mes sujets ».',
-            style: TextStyle(fontSize: 13, color: Colors.grey.shade700),
+            style: TextStyle(fontSize: 13, color: AppTheme.muted),
           ),
           const SizedBox(height: 16),
           SwitchListTile(
@@ -323,7 +325,7 @@ class _GenerateSubjectScreenState extends State<GenerateSubjectScreen> {
                     width: 18,
                     height: 18,
                     child: CircularProgressIndicator(
-                        strokeWidth: 2, color: Colors.white))
+                        strokeWidth: 2, color: AppTheme.onFill))
                 : const Icon(Icons.auto_awesome),
             label: Text(_busy ? 'Génération en cours…' : 'Générer'),
             onPressed: _busy ? null : _generate,
@@ -331,18 +333,17 @@ class _GenerateSubjectScreenState extends State<GenerateSubjectScreen> {
           if (hasResult) ...[
             const Divider(height: 32),
             Text(_title ?? '',
-                style: const TextStyle(
+                style: TextStyle(
                     fontSize: 17,
                     fontWeight: FontWeight.w800,
-                    color: AppTheme.navy)),
+                    color: AppTheme.primary)),
             const SizedBox(height: 4),
             Row(
               children: [
-                Icon(Icons.bookmark, size: 14, color: Colors.grey.shade500),
+                Icon(Icons.bookmark, size: 14, color: AppTheme.muted),
                 const SizedBox(width: 4),
                 Text('Enregistré dans « Mes sujets »',
-                    style:
-                        TextStyle(fontSize: 12, color: Colors.grey.shade500)),
+                    style: TextStyle(fontSize: 12, color: AppTheme.muted)),
               ],
             ),
             const SizedBox(height: 12),
@@ -356,17 +357,17 @@ class _GenerateSubjectScreenState extends State<GenerateSubjectScreen> {
             const SizedBox(height: 6),
             Text(
               'Le corrigé n\'est visible qu\'à la fin du temps imparti.',
-              style: TextStyle(fontSize: 12, color: Colors.grey.shade600),
+              style: TextStyle(fontSize: 12, color: AppTheme.muted),
             ),
             const SizedBox(height: 16),
-            const Text('Énoncé',
+            Text('Énoncé',
                 style: TextStyle(
                     fontWeight: FontWeight.w700, color: AppTheme.accent)),
             const SizedBox(height: 6),
             SelectableText(_statement ?? '',
                 style: const TextStyle(fontSize: 14, height: 1.5)),
             const SizedBox(height: 18),
-            const Text('Affiner avec l\'IA',
+            Text('Affiner avec l\'IA',
                 style: TextStyle(
                     fontWeight: FontWeight.w700, color: AppTheme.accent)),
             const SizedBox(height: 6),
@@ -397,7 +398,7 @@ class _GenerateSubjectScreenState extends State<GenerateSubjectScreen> {
                           width: 16,
                           height: 16,
                           child: CircularProgressIndicator(
-                              strokeWidth: 2, color: Colors.white))
+                              strokeWidth: 2, color: AppTheme.onFill))
                       : const Icon(Icons.send),
                 ),
               ],
@@ -405,7 +406,7 @@ class _GenerateSubjectScreenState extends State<GenerateSubjectScreen> {
             const SizedBox(height: 20),
           ],
         ],
-      ),
+      )),
     );
   }
 }

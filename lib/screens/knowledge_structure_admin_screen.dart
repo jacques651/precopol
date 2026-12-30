@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../data/repositories/knowledge_taxonomy_repository.dart';
 import '../models/knowledge_taxonomy.dart';
 import '../theme/app_theme.dart';
+import '../widgets/page_body.dart';
 import 'knowledge_admin_screen.dart';
 
 /// Administration de la structure : pôles, dossiers et accès à l'import.
@@ -90,29 +91,30 @@ class _KnowledgeStructureAdminScreenState
           icon: const Icon(Icons.create_new_folder_outlined),
           label: const Text('Nouveau pôle'),
         ),
-        body: _loading
-            ? const Center(child: CircularProgressIndicator())
-            : ListView(
-                padding: const EdgeInsets.fromLTRB(16, 16, 16, 96),
-                children: [
-                  const Text('Pôles et dossiers',
-                      style: TextStyle(
-                          fontSize: 22,
-                          fontWeight: FontWeight.w800,
-                          color: AppTheme.navy)),
-                  const SizedBox(height: 6),
-                  const Text(
-                      'Créez ou renommez les pôles, puis ajoutez des dossiers et importez leurs documents.'),
-                  const SizedBox(height: 18),
-                  for (final section in _sections) _sectionCard(section),
-                ],
-              ),
+        body: PageBody(
+            child: _loading
+                ? const Center(child: CircularProgressIndicator())
+                : ListView(
+                    padding: const EdgeInsets.fromLTRB(16, 16, 16, 96),
+                    children: [
+                      Text('Pôles et dossiers',
+                          style: TextStyle(
+                              fontSize: 22,
+                              fontWeight: FontWeight.w800,
+                              color: AppTheme.primary)),
+                      const SizedBox(height: 6),
+                      const Text(
+                          'Créez ou renommez les pôles, puis ajoutez des dossiers et importez leurs documents.'),
+                      const SizedBox(height: 18),
+                      for (final section in _sections) _sectionCard(section),
+                    ],
+                  )),
       );
 
   Widget _sectionCard(KnowledgeSection section) => Card(
         margin: const EdgeInsets.only(bottom: 12),
         child: ExpansionTile(
-          leading: const Icon(Icons.folder_copy_outlined, color: AppTheme.navy),
+          leading: Icon(Icons.folder_copy_outlined, color: AppTheme.primary),
           title: Text(section.name,
               style: const TextStyle(fontWeight: FontWeight.w800)),
           subtitle: Text('${section.folders.length} dossier(s)'),
@@ -146,8 +148,7 @@ class _KnowledgeStructureAdminScreenState
                       'Aucun dossier. Utilisez le menu pour en créer un.')),
             for (final folder in section.folders)
               ListTile(
-                leading:
-                    const Icon(Icons.folder_outlined, color: AppTheme.accent),
+                leading: Icon(Icons.folder_outlined, color: AppTheme.accent),
                 title: Text(folder.label),
                 trailing: PopupMenuButton<String>(
                   onSelected: (action) {

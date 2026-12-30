@@ -6,6 +6,7 @@ import 'data/app_database.dart';
 import 'data/database_setup.dart';
 import 'data/repositories/formateur_code_repository.dart';
 import 'state/app_state.dart';
+import 'theme/theme_controller.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -29,6 +30,7 @@ Future<void> main() async {
   // Charge la session locale. Toujours appelé, même si l'initialisation a
   // échoué : sinon l'application resterait bloquée sur le chargement.
   await appState.load();
+  await ThemeController.instance.load();
 
   runApp(
     ChangeNotifierProvider<AppState>.value(

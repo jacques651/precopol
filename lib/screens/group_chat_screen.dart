@@ -12,6 +12,7 @@ import '../data/repositories/settings_repository.dart';
 import '../models/enums.dart';
 import '../state/app_state.dart';
 import '../theme/app_theme.dart';
+import '../widgets/page_body.dart';
 
 /// Discussion de groupe (type WhatsApp).
 class GroupChatScreen extends StatefulWidget {
@@ -250,8 +251,8 @@ class _GroupChatScreenState extends State<GroupChatScreen> {
               ),
             ...members.map((m) => ListTile(
                   leading: const CircleAvatar(
-                    backgroundColor: AppTheme.navy,
-                    child: Icon(Icons.person, color: Colors.white),
+                    backgroundColor: AppTheme.fill,
+                    child: Icon(Icons.person, color: AppTheme.onFill),
                   ),
                   title: Text('${m['member_name']}'),
                   subtitle: Text('${m['cycle'] ?? ''}'),
@@ -303,14 +304,15 @@ class _GroupChatScreenState extends State<GroupChatScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFF2F5F7),
+      backgroundColor: AppTheme.surface,
       appBar: AppBar(
         title: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(widget.groupName, style: const TextStyle(fontSize: 17)),
             Text('Code : ${widget.inviteCode}',
-                style: const TextStyle(fontSize: 11, color: Colors.white70)),
+                style:
+                    const TextStyle(fontSize: 11, color: AppTheme.onFillMuted)),
           ],
         ),
         actions: [
@@ -336,7 +338,8 @@ class _GroupChatScreenState extends State<GroupChatScreen> {
           ),
         ],
       ),
-      body: Column(
+      body: PageBody.narrow(
+          child: Column(
         children: [
           Expanded(
             child: _firstLoad
@@ -344,7 +347,7 @@ class _GroupChatScreenState extends State<GroupChatScreen> {
                 : _messages.isEmpty
                     ? Center(
                         child: Text('Aucun message. Lance la discussion !',
-                            style: TextStyle(color: Colors.grey.shade600)))
+                            style: TextStyle(color: AppTheme.muted)))
                     : ListView.builder(
                         controller: _scroll,
                         padding: const EdgeInsets.all(12),
@@ -383,7 +386,7 @@ class _GroupChatScreenState extends State<GroupChatScreen> {
             ),
           ),
         ],
-      ),
+      )),
     );
   }
 
@@ -397,7 +400,7 @@ class _GroupChatScreenState extends State<GroupChatScreen> {
         constraints:
             BoxConstraints(maxWidth: MediaQuery.of(context).size.width * 0.78),
         decoration: BoxDecoration(
-          color: mine ? AppTheme.accent : Colors.grey.shade200,
+          color: mine ? AppTheme.fill : AppTheme.surfaceAlt,
           borderRadius: BorderRadius.circular(14),
         ),
         child: Column(
@@ -405,15 +408,16 @@ class _GroupChatScreenState extends State<GroupChatScreen> {
           children: [
             if (!mine)
               Text('${m['author'] ?? 'Candidat'}',
-                  style: const TextStyle(
+                  style: TextStyle(
                       fontSize: 11,
                       fontWeight: FontWeight.w700,
-                      color: AppTheme.navy)),
+                      color: AppTheme.primary)),
             Text('${m['body']}',
-                style: TextStyle(color: mine ? Colors.white : Colors.black87)),
+                style: TextStyle(color: mine ? AppTheme.onFill : AppTheme.ink)),
             const SizedBox(height: 2),
             Text(_time(m['created_at']),
-                style: const TextStyle(fontSize: 10, color: Colors.white70)),
+                style:
+                    const TextStyle(fontSize: 10, color: AppTheme.onFillMuted)),
           ],
         ),
       ),

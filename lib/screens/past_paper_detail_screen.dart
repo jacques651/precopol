@@ -4,6 +4,7 @@ import 'package:share_plus/share_plus.dart';
 
 import '../models/past_paper.dart';
 import '../theme/app_theme.dart';
+import '../widgets/page_body.dart';
 
 /// Détail d'un ancien sujet : document joint (Voir/Télécharger) + énoncé/corrigé.
 class PastPaperDetailScreen extends StatelessWidget {
@@ -29,16 +30,17 @@ class PastPaperDetailScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final hasFile = (paper.filePath ?? '').isNotEmpty;
     return Scaffold(
-      backgroundColor: const Color(0xFFF2F5F7),
+      backgroundColor: AppTheme.surface,
       appBar: AppBar(title: Text('Session ${paper.year}')),
-      body: ListView(
+      body: PageBody.narrow(
+          child: ListView(
         padding: const EdgeInsets.all(16),
         children: [
           Text(paper.title,
-              style: const TextStyle(
+              style: TextStyle(
                   fontSize: 18,
                   fontWeight: FontWeight.w800,
-                  color: AppTheme.navy)),
+                  color: AppTheme.primary)),
           const SizedBox(height: 6),
           Wrap(
             spacing: 8,
@@ -56,8 +58,8 @@ class PastPaperDetailScreen extends StatelessWidget {
             if (paper.fileName != null)
               Row(
                 children: [
-                  const Icon(Icons.picture_as_pdf_outlined,
-                      size: 18, color: AppTheme.navy),
+                  Icon(Icons.picture_as_pdf_outlined,
+                      size: 18, color: AppTheme.primary),
                   const SizedBox(width: 6),
                   Expanded(
                     child: Text(paper.fileName!,
@@ -101,10 +103,9 @@ class PastPaperDetailScreen extends StatelessWidget {
             Container(
               padding: const EdgeInsets.all(14),
               decoration: BoxDecoration(
-                color: AppTheme.navy.withValues(alpha: 0.04),
+                color: AppTheme.primary.withValues(alpha: 0.04),
                 borderRadius: BorderRadius.circular(12),
-                border:
-                    Border.all(color: AppTheme.navy.withValues(alpha: 0.12)),
+                border: Border.all(color: AppTheme.border),
               ),
               child: SelectableText(paper.correction,
                   style: const TextStyle(fontSize: 14, height: 1.5)),
@@ -112,18 +113,18 @@ class PastPaperDetailScreen extends StatelessWidget {
           ],
           const SizedBox(height: 20),
         ],
-      ),
+      )),
     );
   }
 
   Widget _sectionTitle(String t) => Text(t,
-      style: const TextStyle(
+      style: TextStyle(
           fontSize: 15, fontWeight: FontWeight.w700, color: AppTheme.accent));
 
   Widget _chip(String t) => Chip(
         label: Text(t, style: const TextStyle(fontSize: 12)),
         visualDensity: VisualDensity.compact,
-        backgroundColor: AppTheme.navy.withValues(alpha: 0.06),
-        side: BorderSide(color: AppTheme.navy.withValues(alpha: 0.15)),
+        backgroundColor: AppTheme.primary.withValues(alpha: 0.06),
+        side: BorderSide(color: AppTheme.border),
       );
 }

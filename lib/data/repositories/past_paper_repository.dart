@@ -36,7 +36,8 @@ class PastPaperRepository {
 
   Future<void> update(PastPaper p) async {
     final db = await AppDatabase.instance.database;
-    await db.update('past_papers', p.toMap(), where: 'id = ?', whereArgs: [p.id]);
+    await db
+        .update('past_papers', p.toMap(), where: 'id = ?', whereArgs: [p.id]);
   }
 
   Future<void> delete(int id) async {

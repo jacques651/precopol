@@ -1,0 +1,134 @@
+import 'package:flutter/material.dart';
+
+import '../models/enums.dart';
+
+/// Une fonction de l'application, présente à un seul endroit du menu.
+class NavItem {
+  const NavItem({
+    required this.id,
+    required this.icon,
+    required this.label,
+    required this.subtitle,
+    required this.builder,
+  });
+
+  final String id;
+  final IconData icon;
+  final String label;
+  final String subtitle;
+  final WidgetBuilder builder;
+}
+
+/// Une rubrique du menu : un onglet sur téléphone, un groupe sur ordinateur.
+class NavSection {
+  const NavSection({
+    required this.id,
+    required this.icon,
+    required this.label,
+    this.items = const <NavItem>[],
+  });
+
+  final String id;
+  final IconData icon;
+  final String label;
+  final List<NavItem> items;
+}
+
+/// Position dans le menu, partagée entre le menu latéral et les onglets.
+class ShellNav extends ChangeNotifier {
+  ShellNav._();
+  static final ShellNav instance = ShellNav._();
+
+  final GlobalKey<NavigatorState> navigatorKey = GlobalKey<NavigatorState>();
+
+  UserRole? _role;
+  int _tab = 0;
+  NavItem? _openItem;
+  int _token = 0;
+  int _exercises = 0;
+
+  int get tab => _tab;
+
+  /// Fonction ouverte par-dessus la rubrique, s'il y en a une.
+  NavItem? get openItem => _openItem;
+
+  /// Revient à la première rubrique quand on change d'espace ou de compte.
+  /// Appelé pendant la construction : ne notifie pas.
+  void syncRole(UserRole? role) {
+    if (_role == role) return;
+    _role = role;
+    _tab = 0;
+    _openItem = null;
+    _token++;
+  }
+
+  void beginExercise() => _exercises++;
+  void endExercise() => _exercises--;
+
+  Future<void> selectSection(int index) async {
+    if (!await _leaveCurrent()) return;
+    _token++;
+    _tab = index;
+    _openItem = null;
+    notifyListeners();
+  }
+
+  Future<void> open(NavItem item, {required int section}) async {
+    if (!await _leaveCurrent()) return;
+    final navigator = navigatorKey.currentState;
+    if (navigator == null) return;
+    final token = ++_token;
+    _tab = section;
+    _openItem = item;
+    notifyListeners();
+    await navigator.push(MaterialPageRoute<void>(builder: item.builder));
+    if (token == _token) _openItem = null;
+    // Même remplacée, la page fermée peut avoir changé des données affichées.
+    notifyListeners();
+  }
+
+  /// Ferme les pages ouvertes. Demande d'abord confirmation si une épreuve
+  /// est en cours, car ses réponses seraient perdues.
+  Future<bool> _leaveCurrent() async {
+    final navigator = navigatorKey.currentState;
+    if (navigator == null) return true;
+    if (_exercises > 0) {
+      final leave = await showDialog<bool>(
+        context: navigator.context,
+        builder: (context) => AlertDialog(
+          title: const Text('Quitter l\'épreuve en cours ?'),
+          content: const Text('Vos réponses non terminées seront perdues.'),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context, false),
+              child: const Text('Continuer l\'épreuve'),
+            ),
+            TextButton(
+              onPressed: () => Navigator.pop(context, true),
+              child: const Text('Quitter'),
+            ),
+          ],
+        ),
+      );
+      if (leave != true) return false;
+    }
+    navigator.popUntil((route) => route.isFirst);
+    return true;
+  }
+}
+
+/// À ajouter à l'état d'un écran d'épreuve : le menu demandera confirmation
+/// avant de le quitter.
+mixin ExerciseInProgress<T extends StatefulWidget> on State<T> {
+  @override
+  void initState() {
+    super.initState();
+    ShellNav.instance.beginExercise();
+  }
+
+  @override
+  void dispose() {
+    ShellNav.instance.endExercise();
+    super.dispose();
+  }
+}

@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import '../theme/app_theme.dart';
+import '../widgets/page_body.dart';
 
 import '../data/repositories/settings_repository.dart';
 
@@ -53,55 +55,57 @@ class _ForumSettingsScreenState extends State<ForumSettingsScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFF2F5F7),
+      backgroundColor: AppTheme.surface,
       appBar: AppBar(title: const Text('Réglages du forum')),
-      body: _loading
-          ? const Center(child: CircularProgressIndicator())
-          : ListView(
-              padding: const EdgeInsets.all(16),
-              children: [
-                Text(
-                  'Renseigne les informations de ton projet Supabase '
-                  '(Project Settings → API).',
-                  style: TextStyle(fontSize: 13, color: Colors.grey.shade700),
-                ),
-                const SizedBox(height: 16),
-                TextField(
-                  controller: _url,
-                  decoration: const InputDecoration(
-                      labelText: 'URL du projet',
-                      hintText: 'https://xxxx.supabase.co',
-                      border: OutlineInputBorder()),
-                ),
-                const SizedBox(height: 14),
-                TextField(
-                  controller: _key,
-                  obscureText: _obscure,
-                  decoration: InputDecoration(
-                    labelText: 'Clé anon (public)',
-                    border: const OutlineInputBorder(),
-                    suffixIcon: IconButton(
-                      icon: Icon(
-                          _obscure ? Icons.visibility : Icons.visibility_off),
-                      onPressed: () => setState(() => _obscure = !_obscure),
+      body: PageBody.narrow(
+          child: _loading
+              ? const Center(child: CircularProgressIndicator())
+              : ListView(
+                  padding: const EdgeInsets.all(16),
+                  children: [
+                    Text(
+                      'Renseigne les informations de ton projet Supabase '
+                      '(Project Settings → API).',
+                      style: TextStyle(fontSize: 13, color: AppTheme.muted),
                     ),
-                  ),
-                ),
-                const SizedBox(height: 14),
-                TextField(
-                  controller: _name,
-                  decoration: const InputDecoration(
-                      labelText: 'Ton pseudo (affiché sur le forum)',
-                      border: OutlineInputBorder()),
-                ),
-                const SizedBox(height: 20),
-                FilledButton.icon(
-                  icon: const Icon(Icons.save_outlined),
-                  label: const Text('Enregistrer'),
-                  onPressed: _save,
-                ),
-              ],
-            ),
+                    const SizedBox(height: 16),
+                    TextField(
+                      controller: _url,
+                      decoration: const InputDecoration(
+                          labelText: 'URL du projet',
+                          hintText: 'https://xxxx.supabase.co',
+                          border: OutlineInputBorder()),
+                    ),
+                    const SizedBox(height: 14),
+                    TextField(
+                      controller: _key,
+                      obscureText: _obscure,
+                      decoration: InputDecoration(
+                        labelText: 'Clé anon (public)',
+                        border: const OutlineInputBorder(),
+                        suffixIcon: IconButton(
+                          icon: Icon(_obscure
+                              ? Icons.visibility
+                              : Icons.visibility_off),
+                          onPressed: () => setState(() => _obscure = !_obscure),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 14),
+                    TextField(
+                      controller: _name,
+                      decoration: const InputDecoration(
+                          labelText: 'Ton pseudo (affiché sur le forum)',
+                          border: OutlineInputBorder()),
+                    ),
+                    const SizedBox(height: 20),
+                    FilledButton.icon(
+                      icon: const Icon(Icons.save_outlined),
+                      label: const Text('Enregistrer'),
+                      onPressed: _save,
+                    ),
+                  ],
+                )),
     );
   }
 }

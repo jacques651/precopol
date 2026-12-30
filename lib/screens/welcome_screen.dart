@@ -6,6 +6,7 @@ import '../data/repositories/settings_repository.dart';
 import '../models/enums.dart';
 import '../state/app_state.dart';
 import '../theme/app_theme.dart';
+import '../widgets/page_body.dart';
 
 /// Écran de lancement : choix du profil (Candidat, Formateur, Administrateur).
 /// Le Candidat accède sans code ; le Formateur et l'Administrateur saisissent
@@ -112,9 +113,12 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppTheme.navy,
+      backgroundColor: AppTheme.frame,
       body: SafeArea(
-        child: _selected == null ? _profilePicker() : _profileForm(),
+        child: PageBody(
+          maxWidth: 560,
+          child: _selected == null ? _profilePicker() : _profileForm(),
+        ),
       ),
     );
   }
@@ -132,15 +136,15 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
             child: Container(
               padding: const EdgeInsets.all(10),
               decoration: BoxDecoration(
-                color: Colors.white,
+                color: AppTheme.onFill,
                 shape: BoxShape.circle,
                 border: Border.all(
-                  color: Colors.white.withValues(alpha: 0.20),
+                  color: AppTheme.onFill.withValues(alpha: 0.20),
                   width: 3,
                 ),
                 boxShadow: [
                   BoxShadow(
-                    color: Colors.black.withValues(alpha: 0.14),
+                    color: AppTheme.shadow,
                     blurRadius: 22,
                     offset: const Offset(0, 10),
                   ),
@@ -159,7 +163,7 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
             'PRECO-PN',
             textAlign: TextAlign.center,
             style: TextStyle(
-              color: Colors.white,
+              color: AppTheme.onFill,
               fontSize: 28,
               fontWeight: FontWeight.w800,
               letterSpacing: 0.2,
@@ -170,7 +174,7 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
             'Choisis ton profil pour continuer',
             textAlign: TextAlign.center,
             style: TextStyle(
-              color: Colors.white.withValues(alpha: 0.86),
+              color: AppTheme.onFill.withValues(alpha: 0.86),
               fontSize: 15,
               fontWeight: FontWeight.w500,
             ),
@@ -180,7 +184,7 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
             role: UserRole.candidat,
             icon: Icons.school,
             title: 'Candidat',
-            subtitle: 'Préparer le concours — accès libre, sans code',
+            subtitle: 'Préparer le concours · accès libre, sans code',
             badge: 'Sans code',
           ),
           const SizedBox(height: 14),
@@ -189,7 +193,7 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
             icon: Icons.admin_panel_settings,
             title: 'Administrateur',
             subtitle:
-                'Valider les demandes et piloter la plateforme — code requis',
+                'Valider les demandes et piloter la plateforme · code requis',
             badge: 'Code requis',
           ),
         ],
@@ -205,7 +209,7 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
     required String badge,
   }) {
     return Material(
-      color: Colors.white,
+      color: AppTheme.card,
       borderRadius: BorderRadius.circular(16),
       child: InkWell(
         borderRadius: BorderRadius.circular(16),
@@ -216,30 +220,32 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
             children: [
               CircleAvatar(
                 radius: 26,
-                backgroundColor: AppTheme.navy.withValues(alpha: 0.10),
-                child: Icon(icon, color: AppTheme.navy, size: 28),
+                backgroundColor: AppTheme.primary.withValues(alpha: 0.10),
+                child: Icon(icon, color: AppTheme.primary, size: 28),
               ),
               const SizedBox(width: 14),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Row(
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 4,
+                      crossAxisAlignment: WrapCrossAlignment.center,
                       children: [
                         Text(title,
-                            style: const TextStyle(
+                            style: TextStyle(
                                 fontSize: 18,
                                 fontWeight: FontWeight.w800,
-                                color: AppTheme.navy)),
-                        const SizedBox(width: 8),
+                                color: AppTheme.primary)),
                         Container(
                           padding: const EdgeInsets.symmetric(
                               horizontal: 8, vertical: 2),
                           decoration: BoxDecoration(
                             color: (role == UserRole.candidat
-                                    ? AppTheme.success
-                                    : AppTheme.accent)
-                                .withValues(alpha: 0.14),
+                                    ? AppTheme.successFill
+                                    : AppTheme.fill)
+                                .withValues(alpha: 0.10),
                             borderRadius: BorderRadius.circular(20),
                           ),
                           child: Text(badge,
@@ -254,12 +260,12 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
                     ),
                     const SizedBox(height: 4),
                     Text(subtitle,
-                        style: TextStyle(
-                            fontSize: 12.5, color: Colors.grey.shade700)),
+                        style:
+                            TextStyle(fontSize: 12.5, color: AppTheme.muted)),
                   ],
                 ),
               ),
-              const Icon(Icons.chevron_right, color: Colors.grey),
+              Icon(Icons.chevron_right, color: AppTheme.muted),
             ],
           ),
         ),
@@ -281,9 +287,10 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
           child: TextButton.icon(
             onPressed:
                 _checking ? null : () => setState(() => _selected = null),
-            icon: const Icon(Icons.arrow_back, color: Colors.white70, size: 20),
-            label:
-                const Text('Retour', style: TextStyle(color: Colors.white70)),
+            icon: const Icon(Icons.arrow_back,
+                color: AppTheme.onFillMuted, size: 20),
+            label: const Text('Retour',
+                style: TextStyle(color: AppTheme.onFillMuted)),
           ),
         ),
         Expanded(
@@ -296,7 +303,7 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
                 Text(role.label,
                     textAlign: TextAlign.center,
                     style: const TextStyle(
-                        color: Colors.white,
+                        color: AppTheme.onFill,
                         fontSize: 22,
                         fontWeight: FontWeight.w800)),
                 const SizedBox(height: 18),
@@ -313,10 +320,11 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
             width: double.infinity,
             child: FilledButton(
               style: FilledButton.styleFrom(
-                backgroundColor: Colors.white,
-                foregroundColor: AppTheme.navy,
+                backgroundBuilder: AppTheme.plainBackground,
+                backgroundColor: AppTheme.onFill,
+                foregroundColor: AppTheme.frame,
                 minimumSize: const Size.fromHeight(54),
-                disabledBackgroundColor: Colors.white38,
+                disabledBackgroundColor: AppTheme.onFillFaint,
               ),
               onPressed: (_checking || !canSubmit)
                   ? null
@@ -355,15 +363,16 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
         const Text(
           'Aucun code n’est requis. Choisissez simplement le concours préparé.',
           textAlign: TextAlign.center,
-          style: TextStyle(color: Colors.white70, height: 1.5, fontSize: 13),
+          style:
+              TextStyle(color: AppTheme.onFillMuted, height: 1.5, fontSize: 13),
         ),
         const SizedBox(height: 18),
         DropdownButtonFormField<ConcoursType>(
           initialValue: _type,
-          dropdownColor: AppTheme.navy,
-          style:
-              const TextStyle(color: Colors.white, fontWeight: FontWeight.w700),
-          iconEnabledColor: Colors.white,
+          dropdownColor: AppTheme.frame,
+          style: const TextStyle(
+              color: AppTheme.onFill, fontWeight: FontWeight.w700),
+          iconEnabledColor: AppTheme.onFill,
           decoration: _darkInput('Type de concours'),
           items: ConcoursType.values
               .map((item) =>
@@ -374,10 +383,10 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
         const SizedBox(height: 12),
         DropdownButtonFormField<Cycle>(
           initialValue: _cycle,
-          dropdownColor: AppTheme.navy,
-          style:
-              const TextStyle(color: Colors.white, fontWeight: FontWeight.w700),
-          iconEnabledColor: Colors.white,
+          dropdownColor: AppTheme.frame,
+          style: const TextStyle(
+              color: AppTheme.onFill, fontWeight: FontWeight.w700),
+          iconEnabledColor: AppTheme.onFill,
           decoration: _darkInput('Corps préparé'),
           items: _type.corps
               .map((item) =>
@@ -392,18 +401,19 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
           'L\'espace Formateur nécessite un abonnement dédié. Saisis le code '
           'd\'accès qui t\'a été remis par l\'administrateur.',
           textAlign: TextAlign.center,
-          style: TextStyle(color: Colors.white70, height: 1.5, fontSize: 13),
+          style:
+              TextStyle(color: AppTheme.onFillMuted, height: 1.5, fontSize: 13),
         ),
         const SizedBox(height: 16),
         TextField(
           controller: _nameC,
-          style: const TextStyle(color: Colors.white),
+          style: const TextStyle(color: AppTheme.onFill),
           decoration: _darkInput('Nom du formateur / centre'),
         ),
         const SizedBox(height: 12),
         TextField(
           controller: _codeC,
-          style: const TextStyle(color: Colors.white),
+          style: const TextStyle(color: AppTheme.onFill),
           textCapitalization: TextCapitalization.characters,
           decoration: _darkInput('Code d\'accès formateur'),
           onChanged: (_) => setState(() {}),
@@ -419,12 +429,13 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
           'Espace réservé à l\'administration de la plateforme : création et '
           'gestion des codes d\'accès formateurs.',
           textAlign: TextAlign.center,
-          style: TextStyle(color: Colors.white70, height: 1.5, fontSize: 13),
+          style:
+              TextStyle(color: AppTheme.onFillMuted, height: 1.5, fontSize: 13),
         ),
         const SizedBox(height: 16),
         TextField(
           controller: _codeC,
-          style: const TextStyle(color: Colors.white),
+          style: const TextStyle(color: AppTheme.onFill),
           textCapitalization: TextCapitalization.characters,
           decoration: _darkInput('Code administrateur'),
           onChanged: (_) => setState(() {}),
@@ -436,20 +447,20 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
 
   Widget _hint(String t) => Text(t,
       textAlign: TextAlign.center,
-      style: const TextStyle(color: Colors.white54, fontSize: 12));
+      style: const TextStyle(color: AppTheme.onFillMuted, fontSize: 12));
 
   InputDecoration _darkInput(String label) => InputDecoration(
         labelText: label,
-        labelStyle: const TextStyle(color: Colors.white70),
+        labelStyle: const TextStyle(color: AppTheme.onFillMuted),
         filled: true,
-        fillColor: Colors.white.withValues(alpha: 0.08),
+        fillColor: AppTheme.onFill.withValues(alpha: 0.08),
         enabledBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(12),
-          borderSide: const BorderSide(color: Colors.white38),
+          borderSide: const BorderSide(color: AppTheme.onFillFaint),
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(12),
-          borderSide: const BorderSide(color: Colors.white),
+          borderSide: const BorderSide(color: AppTheme.onFill),
         ),
       );
 

@@ -7,8 +7,7 @@ import '../app_database.dart';
 ///
 /// Chaque code est créé par l'administrateur.
 class FormateurCodeRepository {
-  static const _chars =
-      'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+  static const _chars = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
 
   final _rnd = Random.secure();
 
@@ -50,8 +49,7 @@ class FormateurCodeRepository {
       return;
     }
 
-    final now =
-        DateTime.now().toIso8601String();
+    final now = DateTime.now().toIso8601String();
 
     for (final c in defaultCodes) {
       await db.insert(
@@ -69,9 +67,7 @@ class FormateurCodeRepository {
   String _randomBlock(int n) {
     return List.generate(
       n,
-      (_) => _chars[
-        _rnd.nextInt(_chars.length)
-      ],
+      (_) => _chars[_rnd.nextInt(_chars.length)],
     ).join();
   }
 
@@ -83,8 +79,7 @@ class FormateurCodeRepository {
     String code = '';
 
     for (var i = 0; i < 30; i++) {
-      code =
-          'FORM-${_randomBlock(4)}-${_randomBlock(4)}';
+      code = 'FORM-${_randomBlock(4)}-${_randomBlock(4)}';
 
       final exists = await db.query(
         'formateur_codes',
@@ -103,8 +98,7 @@ class FormateurCodeRepository {
       code: code,
       label: label,
       active: true,
-      createdAt:
-          DateTime.now().toIso8601String(),
+      createdAt: DateTime.now().toIso8601String(),
     );
 
     await db.insert(
@@ -118,8 +112,7 @@ class FormateurCodeRepository {
   Future<bool> isValid(String input) async {
     final db = await AppDatabase.instance.database;
 
-    final code =
-        input.trim().toUpperCase();
+    final code = input.trim().toUpperCase();
 
     if (code.isEmpty) {
       return false;
@@ -152,8 +145,7 @@ class FormateurCodeRepository {
       'formateur_codes',
       {
         'used_by': usedBy.trim(),
-        'used_at':
-            DateTime.now().toIso8601String(),
+        'used_at': DateTime.now().toIso8601String(),
       },
       where: 'UPPER(code) = ?',
       whereArgs: [

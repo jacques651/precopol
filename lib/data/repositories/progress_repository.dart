@@ -16,7 +16,8 @@ class ProgressRepository {
   }) async {
     final db = await AppDatabase.instance.database;
     final existing = await db.query('user_progress',
-        where: 'user_id = ? AND category_id = ?', whereArgs: [userId, categoryId]);
+        where: 'user_id = ? AND category_id = ?',
+        whereArgs: [userId, categoryId]);
 
     if (existing.isEmpty) {
       final rate = answered == 0 ? 0.0 : correct / answered * 100;

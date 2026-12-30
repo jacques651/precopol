@@ -82,34 +82,19 @@ class MockExam {
     final draftValue = m['is_draft'];
 
     return MockExam(
-      id: m['id'] is int
-          ? m['id'] as int
-          : int.tryParse('${m['id']}'),
-
+      id: m['id'] is int ? m['id'] as int : int.tryParse('${m['id']}'),
       cycle: ((m['cycle'] as String?) ?? 'OFFICIER').trim(),
-
       subject: (m['subject'] as String?)?.trim(),
-
       rubrique: (m['rubrique'] as String?)?.trim(),
-
       title: ((m['title'] as String?) ?? '').trim(),
-
       durationMins: durationValue is int
           ? durationValue
           : int.tryParse('$durationValue') ?? 120,
-
       statement: (m['statement'] as String?) ?? '',
-
       correction: (m['correction'] as String?) ?? '',
-
       filePath: (m['file_path'] as String?)?.trim(),
-
       fileName: (m['file_name'] as String?)?.trim(),
-
-      isDraft: draftValue == 1 ||
-          draftValue == true ||
-          draftValue == '1',
-
+      isDraft: draftValue == 1 || draftValue == true || draftValue == '1',
       concoursType: normalizeConcoursType(
         m['concours_type'] as String?,
       ),
@@ -141,8 +126,7 @@ class MockExam {
     }
 
     if (includeCreatedAt) {
-      map['created_at'] =
-          DateTime.now().toIso8601String();
+      map['created_at'] = DateTime.now().toIso8601String();
     }
 
     return map;

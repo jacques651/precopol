@@ -9,6 +9,7 @@ import '../models/participant.dart';
 import '../models/payment.dart';
 import '../state/app_state.dart';
 import '../theme/app_theme.dart';
+import '../widgets/page_body.dart';
 
 /// Gestion des paiements et de l'accès aux formations.
 class PaymentsScreen extends StatefulWidget {
@@ -120,95 +121,99 @@ class _PaymentsScreenState extends State<PaymentsScreen> {
         icon: const Icon(Icons.add),
         label: const Text('Nouveau'),
       ),
-      body: _loading
-          ? const Center(child: CircularProgressIndicator())
-          : Column(
-              children: [
-                Container(
-                  margin: const EdgeInsets.all(12),
-                  padding: const EdgeInsets.all(18),
-                  decoration: BoxDecoration(
-                    gradient: const LinearGradient(
-                      begin: Alignment.topLeft,
-                      end: Alignment.bottomRight,
-                      colors: AppTheme.financeGradient,
-                    ),
-                    borderRadius: BorderRadius.circular(24),
-                    boxShadow: [
-                      BoxShadow(
-                        color: AppTheme.navy.withValues(alpha: 0.16),
-                        blurRadius: 24,
-                        offset: const Offset(0, 10),
-                      ),
-                    ],
-                  ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      const Text(
-                        'Paiements et accès formation',
-                        style: TextStyle(
-                          color: Colors.white,
-                          fontSize: 17,
-                          fontWeight: FontWeight.w800,
+      body: PageBody(
+          child: _loading
+              ? const Center(child: CircularProgressIndicator())
+              : Column(
+                  children: [
+                    Container(
+                      margin: const EdgeInsets.all(12),
+                      padding: const EdgeInsets.all(18),
+                      decoration: BoxDecoration(
+                        gradient: const LinearGradient(
+                          begin: Alignment.topLeft,
+                          end: Alignment.bottomRight,
+                          colors: AppTheme.heroGradient,
                         ),
-                      ),
-                      const SizedBox(height: 4),
-                      Text(
-                        'Le statut du règlement active ou suspend automatiquement l’accès du participant.',
-                        style: TextStyle(
-                          color: Colors.white.withValues(alpha: 0.82),
-                          fontSize: 12,
-                          height: 1.35,
-                        ),
-                      ),
-                      const SizedBox(height: 16),
-                      Row(
-                        children: [
-                          _stat('${_paid.toStringAsFixed(0)} F', 'Encaissé'),
-                          _stat('${remaining.toStringAsFixed(0)} F', 'Reste dû'),
-                          _stat('${_total.toStringAsFixed(0)} F', 'Attendu'),
+                        borderRadius: BorderRadius.circular(24),
+                        boxShadow: [
+                          BoxShadow(
+                            color: AppTheme.shadow,
+                            blurRadius: 24,
+                            offset: const Offset(0, 10),
+                          ),
                         ],
                       ),
-                      const SizedBox(height: 14),
-                      ClipRRect(
-                        borderRadius: BorderRadius.circular(999),
-                        child: LinearProgressIndicator(
-                          value: progress,
-                          minHeight: 8,
-                          backgroundColor:
-                              Colors.white.withValues(alpha: 0.14),
-                          valueColor: const AlwaysStoppedAnimation<Color>(
-                            Color(0xFF86EFAC),
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                Expanded(
-                  child: _list.isEmpty
-                      ? Center(
-                          child: Padding(
-                            padding: const EdgeInsets.all(24),
-                            child: Text(
-                              'Aucun paiement enregistré.\nAppuie sur « Nouveau ».',
-                              textAlign: TextAlign.center,
-                              style: TextStyle(color: Colors.grey.shade600),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const Text(
+                            'Paiements et accès formation',
+                            style: TextStyle(
+                              color: AppTheme.onFill,
+                              fontSize: 17,
+                              fontWeight: FontWeight.w800,
                             ),
                           ),
-                        )
-                      : ListView.builder(
-                          padding: const EdgeInsets.fromLTRB(12, 0, 12, 90),
-                          itemCount: _list.length,
-                          itemBuilder: (_, i) {
-                            final p = _list[i];
-                            return _paymentCard(p);
-                          },
-                        ),
-                ),
-              ],
-            ),
+                          const SizedBox(height: 4),
+                          Text(
+                            'Le statut du règlement active ou suspend automatiquement l’accès du participant.',
+                            style: TextStyle(
+                              color: AppTheme.onFill.withValues(alpha: 0.82),
+                              fontSize: 12,
+                              height: 1.35,
+                            ),
+                          ),
+                          const SizedBox(height: 16),
+                          Row(
+                            children: [
+                              _stat(
+                                  '${_paid.toStringAsFixed(0)} F', 'Encaissé'),
+                              _stat('${remaining.toStringAsFixed(0)} F',
+                                  'Reste dû'),
+                              _stat(
+                                  '${_total.toStringAsFixed(0)} F', 'Attendu'),
+                            ],
+                          ),
+                          const SizedBox(height: 14),
+                          ClipRRect(
+                            borderRadius: BorderRadius.circular(999),
+                            child: LinearProgressIndicator(
+                              value: progress,
+                              minHeight: 8,
+                              backgroundColor:
+                                  AppTheme.onFill.withValues(alpha: 0.14),
+                              valueColor: const AlwaysStoppedAnimation<Color>(
+                                AppTheme.frameAccent,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    Expanded(
+                      child: _list.isEmpty
+                          ? Center(
+                              child: Padding(
+                                padding: const EdgeInsets.all(24),
+                                child: Text(
+                                  'Aucun paiement enregistré.\nAppuie sur « Nouveau ».',
+                                  textAlign: TextAlign.center,
+                                  style: TextStyle(color: AppTheme.muted),
+                                ),
+                              ),
+                            )
+                          : ListView.builder(
+                              padding: const EdgeInsets.fromLTRB(12, 0, 12, 90),
+                              itemCount: _list.length,
+                              itemBuilder: (_, i) {
+                                final p = _list[i];
+                                return _paymentCard(p);
+                              },
+                            ),
+                    ),
+                  ],
+                )),
     );
   }
 
@@ -218,11 +223,12 @@ class _PaymentsScreenState extends State<PaymentsScreen> {
           children: [
             Text(value,
                 style: const TextStyle(
-                    color: Colors.white,
+                    color: AppTheme.onFill,
                     fontSize: 18,
                     fontWeight: FontWeight.w800)),
             Text(label,
-                style: const TextStyle(color: Colors.white70, fontSize: 12)),
+                style:
+                    const TextStyle(color: AppTheme.onFillMuted, fontSize: 12)),
           ],
         ),
       );
@@ -255,7 +261,7 @@ class _PaymentsScreenState extends State<PaymentsScreen> {
                 end: Alignment.bottomRight,
                 colors: [
                   color.withValues(alpha: 0.15),
-                  Colors.white,
+                  AppTheme.card,
                 ],
               ),
               borderRadius: BorderRadius.circular(22),
@@ -276,17 +282,12 @@ class _PaymentsScreenState extends State<PaymentsScreen> {
                   width: 50,
                   height: 50,
                   decoration: BoxDecoration(
-                    gradient: LinearGradient(
-                      colors: [
-                        color,
-                        color.withValues(alpha: 0.72),
-                      ],
-                    ),
+                    color: color.withValues(alpha: 0.12),
                     borderRadius: BorderRadius.circular(16),
                   ),
-                  child: const Icon(
+                  child: Icon(
                     Icons.payments_outlined,
-                    color: Colors.white,
+                    color: color,
                   ),
                 ),
                 const SizedBox(width: 14),
@@ -296,7 +297,7 @@ class _PaymentsScreenState extends State<PaymentsScreen> {
                     children: [
                       Text(
                         p.participantName,
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontWeight: FontWeight.w800,
                           fontSize: 15,
                           color: AppTheme.ink,
@@ -307,7 +308,7 @@ class _PaymentsScreenState extends State<PaymentsScreen> {
                         Text(
                           subtitle,
                           style: TextStyle(
-                            color: Colors.grey.shade700,
+                            color: AppTheme.muted,
                             fontSize: 12,
                           ),
                         ),
@@ -324,7 +325,7 @@ class _PaymentsScreenState extends State<PaymentsScreen> {
                           _miniBadge(
                             label:
                                 'Attendu ${p.expectedAmount.toStringAsFixed(0)} F',
-                            color: AppTheme.navy,
+                            color: AppTheme.primary,
                           ),
                           if (remaining > 0)
                             _miniBadge(
@@ -361,7 +362,7 @@ class _PaymentsScreenState extends State<PaymentsScreen> {
                     const SizedBox(height: 10),
                     Text(
                       '${p.amount.toStringAsFixed(0)} F',
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontWeight: FontWeight.w800,
                         color: AppTheme.ink,
                       ),
@@ -577,10 +578,11 @@ class _PaymentFormState extends State<_PaymentForm> {
     final state = context.read<AppState>();
     final formateurCode =
         state.isAdmin ? null : await _settings.currentFormateurCode();
-    final selectedFormation = _formations.cast<Map<String, dynamic>?>().firstWhere(
-          (formation) => formation?['id'].toString() == _formationId,
-          orElse: () => null,
-        );
+    final selectedFormation =
+        _formations.cast<Map<String, dynamic>?>().firstWhere(
+              (formation) => formation?['id'].toString() == _formationId,
+              orElse: () => null,
+            );
     final formationFee =
         (selectedFormation?['fee_amount'] as num?)?.toDouble() ?? 0;
     final formationName = (selectedFormation?['name'] ?? '').toString();
@@ -643,9 +645,8 @@ class _PaymentFormState extends State<_PaymentForm> {
       formateurCode: formateurCode ?? base?.formateurCode,
       method: _method,
       status: _status,
-      period: _period.text.trim().isNotEmpty
-          ? _period.text.trim()
-          : formationName,
+      period:
+          _period.text.trim().isNotEmpty ? _period.text.trim() : formationName,
       note: _note.text.trim(),
       paidAt:
           paid > 0 ? (base?.paidAt ?? DateTime.now().toIso8601String()) : null,
@@ -683,7 +684,7 @@ class _PaymentFormState extends State<_PaymentForm> {
                   width: 40,
                   height: 4,
                   decoration: BoxDecoration(
-                    color: Colors.grey.shade300,
+                    color: AppTheme.border,
                     borderRadius: BorderRadius.circular(4),
                   ),
                 ),
@@ -702,21 +703,21 @@ class _PaymentFormState extends State<_PaymentForm> {
                     color: AppTheme.accent.withValues(alpha: 0.12),
                   ),
                 ),
-                child: const Row(
+                child: Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Icon(
                       Icons.verified_user_outlined,
                       color: AppTheme.accent,
                     ),
-                    SizedBox(width: 10),
+                    const SizedBox(width: 10),
                     Expanded(
                       child: Text(
                         'Le statut du paiement pilote désormais l’accès à la formation liée. '
                         'Un paiement “Dû” suspend l’accès, un paiement “Partiel” ou “Payé” l’active.',
                         style: TextStyle(
                           fontSize: 12,
-                          color: AppTheme.navy,
+                          color: AppTheme.primary,
                           fontWeight: FontWeight.w600,
                           height: 1.35,
                         ),
@@ -735,7 +736,7 @@ class _PaymentFormState extends State<_PaymentForm> {
                       border: OutlineInputBorder()),
                   items: [
                     const DropdownMenuItem(
-                        value: null, child: Text('— Saisir manuellement —')),
+                        value: null, child: Text('Saisir manuellement')),
                     ..._people.map((p) =>
                         DropdownMenuItem(value: p.id, child: Text(p.name))),
                   ],
@@ -768,8 +769,8 @@ class _PaymentFormState extends State<_PaymentForm> {
                   items: _formations.map((formation) {
                     final fee =
                         (formation['fee_amount'] as num?)?.toDouble() ?? 0;
-                    final access = (formation['access_status'] ?? 'active')
-                        .toString();
+                    final access =
+                        (formation['access_status'] ?? 'active').toString();
                     return DropdownMenuItem(
                       value: formation['id'].toString(),
                       child: Text(
@@ -869,7 +870,7 @@ class _PaymentFormState extends State<_PaymentForm> {
                         width: 18,
                         height: 18,
                         child: CircularProgressIndicator(
-                            strokeWidth: 2, color: Colors.white))
+                            strokeWidth: 2, color: AppTheme.onFill))
                     : const Icon(Icons.save_outlined),
                 label: Text(_saving ? 'Enregistrement…' : 'Enregistrer'),
                 onPressed: _saving ? null : _save,

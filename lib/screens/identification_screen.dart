@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import '../models/enums.dart';
 import '../state/app_state.dart';
 import '../theme/app_theme.dart';
+import '../widgets/page_body.dart';
 import 'welcome_screen.dart';
 
 /// Configuration compacte du profil candidat et de son parcours.
@@ -46,10 +47,11 @@ class _IdentificationScreenState extends State<IdentificationScreen> {
   @override
   Widget build(BuildContext context) => Scaffold(
         backgroundColor: AppTheme.surface,
-        body: SafeArea(
-            child: ListView(
-                padding: const EdgeInsets.fromLTRB(16, 18, 16, 28),
-                children: [
+        body: PageBody.narrow(
+            child: SafeArea(
+                child: ListView(
+                    padding: const EdgeInsets.fromLTRB(16, 18, 16, 28),
+                    children: [
               _intro(),
               const SizedBox(height: 18),
               _section('1', 'Votre identité', Icons.person_outline, [
@@ -111,7 +113,7 @@ class _IdentificationScreenState extends State<IdentificationScreen> {
                           width: 18,
                           height: 18,
                           child: CircularProgressIndicator(
-                              strokeWidth: 2, color: Colors.white))
+                              strokeWidth: 2, color: AppTheme.onFill))
                       : const Icon(Icons.arrow_forward),
                   label: Text(_busy ? 'Création...' : 'Créer mon parcours')),
               const SizedBox(height: 8),
@@ -124,7 +126,7 @@ class _IdentificationScreenState extends State<IdentificationScreen> {
                               builder: (_) => const WelcomeScreen())),
                   icon: const Icon(Icons.admin_panel_settings_outlined),
                   label: const Text('Accès Formateur / Administrateur')),
-            ])),
+            ]))),
       );
 
   Widget _intro() => Row(children: [
@@ -133,18 +135,19 @@ class _IdentificationScreenState extends State<IdentificationScreen> {
             height: 52,
             padding: const EdgeInsets.all(5),
             decoration: BoxDecoration(
-                color: Colors.white, borderRadius: BorderRadius.circular(16)),
+                color: AppTheme.onFill,
+                borderRadius: BorderRadius.circular(16)),
             child: Image.asset('assets/images/preco_pn_logo.jpeg')),
         const SizedBox(width: 12),
-        const Expanded(
+        Expanded(
             child:
                 Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Text('Créer votre parcours',
               style: TextStyle(
                   fontSize: 21,
                   fontWeight: FontWeight.w800,
-                  color: AppTheme.navy)),
-          SizedBox(height: 2),
+                  color: AppTheme.primary)),
+          const SizedBox(height: 2),
           Text('Compte gratuit et permanent',
               style: TextStyle(color: AppTheme.ink))
         ]))
@@ -154,26 +157,27 @@ class _IdentificationScreenState extends State<IdentificationScreen> {
       Container(
           padding: const EdgeInsets.all(14),
           decoration: BoxDecoration(
-              color: Colors.white,
+              color: AppTheme.card,
               borderRadius: BorderRadius.circular(20),
-              border: Border.all(color: AppTheme.navy.withValues(alpha: .08))),
+              border: Border.all(color: AppTheme.border)),
           child:
               Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Row(children: [
               CircleAvatar(
                   radius: 14,
-                  backgroundColor: AppTheme.navy,
+                  backgroundColor: AppTheme.fill,
                   child: Text(number,
                       style: const TextStyle(
-                          color: Colors.white, fontWeight: FontWeight.w800))),
+                          color: AppTheme.onFill,
+                          fontWeight: FontWeight.w800))),
               const SizedBox(width: 9),
               Icon(icon, color: AppTheme.accent),
               const SizedBox(width: 7),
               Text(title,
-                  style: const TextStyle(
+                  style: TextStyle(
                       fontWeight: FontWeight.w800,
                       fontSize: 16,
-                      color: AppTheme.navy))
+                      color: AppTheme.primary))
             ]),
             const SizedBox(height: 13),
             ...children
@@ -187,14 +191,14 @@ class _IdentificationScreenState extends State<IdentificationScreen> {
   Widget _summary() => Container(
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
       decoration: BoxDecoration(
-          color: AppTheme.navy.withValues(alpha: .07),
+          color: AppTheme.primary.withValues(alpha: .07),
           borderRadius: BorderRadius.circular(16)),
       child: Row(children: [
-        const Icon(Icons.auto_awesome_outlined, color: AppTheme.accent),
+        Icon(Icons.auto_awesome_outlined, color: AppTheme.accent),
         const SizedBox(width: 10),
         Expanded(
             child: Text('${_type.short} · ${_cycle.label}',
-                style: const TextStyle(
-                    fontWeight: FontWeight.w700, color: AppTheme.navy)))
+                style: TextStyle(
+                    fontWeight: FontWeight.w700, color: AppTheme.primary)))
       ]));
 }

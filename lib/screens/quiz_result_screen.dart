@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../theme/app_theme.dart';
+import '../widgets/page_body.dart';
 
 /// Écran de fin de série QCM.
 class QuizResultScreen extends StatelessWidget {
@@ -22,9 +23,10 @@ class QuizResultScreen extends StatelessWidget {
     final passed = rate >= 50;
     final color = passed ? AppTheme.success : AppTheme.danger;
     return Scaffold(
-      backgroundColor: const Color(0xFFF2F5F7),
+      backgroundColor: AppTheme.surface,
       appBar: AppBar(title: const Text('Résultat')),
-      body: Padding(
+      body: PageBody.narrow(
+          child: Padding(
         padding: const EdgeInsets.all(24),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -40,11 +42,11 @@ class QuizResultScreen extends StatelessWidget {
             const SizedBox(height: 4),
             Text('$correct bonnes réponses sur $total',
                 textAlign: TextAlign.center,
-                style: TextStyle(fontSize: 16, color: Colors.grey.shade700)),
+                style: TextStyle(fontSize: 16, color: AppTheme.muted)),
             const SizedBox(height: 8),
             Text(categoryName,
                 textAlign: TextAlign.center,
-                style: TextStyle(color: Colors.grey.shade500)),
+                style: TextStyle(color: AppTheme.muted)),
             const Spacer(),
             FilledButton(
               onPressed: () => Navigator.popUntil(context, (r) => r.isFirst),
@@ -52,7 +54,7 @@ class QuizResultScreen extends StatelessWidget {
             ),
           ],
         ),
-      ),
+      )),
     );
   }
 }

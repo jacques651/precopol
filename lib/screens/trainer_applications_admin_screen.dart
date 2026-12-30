@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../data/repositories/trainer_application_repository.dart';
 import '../theme/app_theme.dart';
+import '../widgets/page_body.dart';
 
 /// File de validation des demandes d'accès formateur.
 class TrainerApplicationsAdminScreen extends StatefulWidget {
@@ -76,97 +77,102 @@ class _TrainerApplicationsAdminScreenState
 
   @override
   Widget build(BuildContext context) => Scaffold(
-        backgroundColor: const Color(0xFFF2F5F7),
+        backgroundColor: AppTheme.surface,
         appBar: AppBar(title: const Text('Demandes formateur')),
-        body: _loading
-            ? const Center(child: CircularProgressIndicator())
-            : _applications.isEmpty
-                ? const Center(
-                    child: Text('Aucune demande en attente.',
-                        style: TextStyle(color: Colors.black54)),
-                  )
-                : ListView.separated(
-                    padding: const EdgeInsets.all(16),
-                    itemCount: _applications.length + 1,
-                    separatorBuilder: (_, __) => const SizedBox(height: 10),
-                    itemBuilder: (context, index) {
-                      if (index == 0) {
-                        return Container(
-                          padding: const EdgeInsets.all(16),
-                          decoration: BoxDecoration(
-                            color: const Color(0xFFE8F0FA),
-                            borderRadius: BorderRadius.circular(14),
-                          ),
-                          child: const Row(children: [
-                            Icon(Icons.info_outline, color: AppTheme.navy),
-                            SizedBox(width: 10),
-                            Expanded(
-                                child: Text(
-                              'Valider une demande active l’espace personnel du formateur. Il y créera ensuite ses sessions et traitera les demandes de candidats.',
-                              style:
-                                  TextStyle(color: AppTheme.navy, height: 1.35),
-                            )),
-                          ]),
-                        );
-                      }
-                      final application = _applications[index - 1];
-                      final processing = _processingId == application.id;
-                      return Card(
-                        elevation: 0,
-                        child: Padding(
-                          padding: const EdgeInsets.all(16),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Row(children: [
-                                const CircleAvatar(
-                                  backgroundColor: Color(0xFFE8F0FA),
-                                  child: Icon(Icons.person_outline,
-                                      color: AppTheme.navy),
-                                ),
-                                const SizedBox(width: 12),
-                                Expanded(
-                                  child: Text(application.name,
-                                      style: const TextStyle(
-                                          fontSize: 17,
-                                          fontWeight: FontWeight.w800)),
-                                ),
-                              ]),
-                              const SizedBox(height: 6),
-                              Text(
-                                application.candidateName?.trim().isNotEmpty ==
-                                        true
-                                    ? 'Candidat : ${application.candidateName}'
-                                    : 'Candidat : profil ${application.userId}',
-                                style: const TextStyle(color: Colors.black54),
+        body: PageBody(
+            child: _loading
+                ? const Center(child: CircularProgressIndicator())
+                : _applications.isEmpty
+                    ? Center(
+                        child: Text('Aucune demande en attente.',
+                            style: TextStyle(color: AppTheme.muted)),
+                      )
+                    : ListView.separated(
+                        padding: const EdgeInsets.all(16),
+                        itemCount: _applications.length + 1,
+                        separatorBuilder: (_, __) => const SizedBox(height: 10),
+                        itemBuilder: (context, index) {
+                          if (index == 0) {
+                            return Container(
+                              padding: const EdgeInsets.all(16),
+                              decoration: BoxDecoration(
+                                color: AppTheme.surfaceAlt,
+                                borderRadius: BorderRadius.circular(14),
                               ),
-                              const SizedBox(height: 14),
-                              Row(children: [
-                                Expanded(
-                                  child: OutlinedButton(
-                                    onPressed: processing
-                                        ? null
-                                        : () =>
-                                            _confirmReview(application, false),
-                                    child: const Text('Refuser'),
-                                  ),
-                                ),
+                              child: Row(children: [
+                                Icon(Icons.info_outline,
+                                    color: AppTheme.primary),
                                 const SizedBox(width: 10),
                                 Expanded(
-                                  child: FilledButton(
-                                    onPressed: processing
-                                        ? null
-                                        : () =>
-                                            _confirmReview(application, true),
-                                    child: Text(processing ? '...' : 'Valider'),
-                                  ),
-                                ),
+                                    child: Text(
+                                  'Valider une demande active l’espace personnel du formateur. Il y créera ensuite ses sessions et traitera les demandes de candidats.',
+                                  style: TextStyle(
+                                      color: AppTheme.primary, height: 1.35),
+                                )),
                               ]),
-                            ],
-                          ),
-                        ),
-                      );
-                    },
-                  ),
+                            );
+                          }
+                          final application = _applications[index - 1];
+                          final processing = _processingId == application.id;
+                          return Card(
+                            elevation: 0,
+                            child: Padding(
+                              padding: const EdgeInsets.all(16),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Row(children: [
+                                    CircleAvatar(
+                                      backgroundColor: AppTheme.surfaceAlt,
+                                      child: Icon(Icons.person_outline,
+                                          color: AppTheme.primary),
+                                    ),
+                                    const SizedBox(width: 12),
+                                    Expanded(
+                                      child: Text(application.name,
+                                          style: const TextStyle(
+                                              fontSize: 17,
+                                              fontWeight: FontWeight.w800)),
+                                    ),
+                                  ]),
+                                  const SizedBox(height: 6),
+                                  Text(
+                                    application.candidateName
+                                                ?.trim()
+                                                .isNotEmpty ==
+                                            true
+                                        ? 'Candidat : ${application.candidateName}'
+                                        : 'Candidat : profil ${application.userId}',
+                                    style: TextStyle(color: AppTheme.muted),
+                                  ),
+                                  const SizedBox(height: 14),
+                                  Row(children: [
+                                    Expanded(
+                                      child: OutlinedButton(
+                                        onPressed: processing
+                                            ? null
+                                            : () => _confirmReview(
+                                                application, false),
+                                        child: const Text('Refuser'),
+                                      ),
+                                    ),
+                                    const SizedBox(width: 10),
+                                    Expanded(
+                                      child: FilledButton(
+                                        onPressed: processing
+                                            ? null
+                                            : () => _confirmReview(
+                                                application, true),
+                                        child: Text(
+                                            processing ? '...' : 'Valider'),
+                                      ),
+                                    ),
+                                  ]),
+                                ],
+                              ),
+                            ),
+                          );
+                        },
+                      )),
       );
 }

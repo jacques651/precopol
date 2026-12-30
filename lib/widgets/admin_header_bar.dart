@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 
 import '../theme/app_theme.dart';
+import 'app_shell.dart';
+import 'theme_mode_button.dart';
 
 /// Barre d'application de l'administration et de ses demandes en attente.
 class AdminHeaderBar extends StatelessWidget implements PreferredSizeWidget {
@@ -23,15 +25,15 @@ class AdminHeaderBar extends StatelessWidget implements PreferredSizeWidget {
   @override
   Widget build(BuildContext context) => AppBar(
         elevation: 0,
-        backgroundColor: AppTheme.navy,
-        foregroundColor: Colors.white,
+        backgroundColor: AppTheme.frame,
+        foregroundColor: AppTheme.onFill,
         toolbarHeight: 64,
         title: Row(
           children: [
             Container(
               padding: const EdgeInsets.all(8),
               decoration: BoxDecoration(
-                color: Colors.white.withValues(alpha: 0.18),
+                color: AppTheme.onFill.withValues(alpha: 0.18),
                 borderRadius: BorderRadius.circular(10),
               ),
               child: const Icon(Icons.admin_panel_settings, size: 22),
@@ -45,7 +47,7 @@ class AdminHeaderBar extends StatelessWidget implements PreferredSizeWidget {
                         TextStyle(fontSize: 17, fontWeight: FontWeight.bold)),
                 Text('Gestion de la plateforme',
                     style: TextStyle(
-                        color: Colors.white.withValues(alpha: 0.72),
+                        color: AppTheme.onFill.withValues(alpha: 0.72),
                         fontSize: 11)),
               ],
             ),
@@ -69,11 +71,11 @@ class AdminHeaderBar extends StatelessWidget implements PreferredSizeWidget {
                       padding: const EdgeInsets.symmetric(horizontal: 4),
                       alignment: Alignment.center,
                       decoration: const BoxDecoration(
-                          color: AppTheme.danger, shape: BoxShape.circle),
+                          color: AppTheme.dangerFill, shape: BoxShape.circle),
                       child: Text(
                           pendingRequests > 9 ? '9+' : '$pendingRequests',
                           style: const TextStyle(
-                              color: Colors.white,
+                              color: AppTheme.onFill,
                               fontSize: 9,
                               fontWeight: FontWeight.w800)),
                     ),
@@ -86,10 +88,11 @@ class AdminHeaderBar extends StatelessWidget implements PreferredSizeWidget {
             onPressed: onRefresh,
             icon: const Icon(Icons.refresh_outlined),
           ),
+          if (!ShellScope.hasSidebarOf(context)) const ThemeModeButton(),
           IconButton(
             tooltip: 'Quitter',
             onPressed: onLogout,
-            icon: Icon(Icons.logout, color: Colors.red.shade400),
+            icon: const Icon(Icons.logout),
           ),
         ],
       );

@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../data/repositories/quiz_repository.dart';
 import '../models/content.dart';
 import '../theme/app_theme.dart';
+import '../widgets/page_body.dart';
 import 'ai_generate_screen.dart';
 
 const _difficultyLabels = {1: 'Facile', 2: 'Moyen', 3: 'Difficile'};
@@ -93,7 +94,7 @@ class _QuizAdminScreenState extends State<QuizAdminScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFF2F5F7),
+      backgroundColor: AppTheme.surface,
       appBar: AppBar(
         title: const Text('Gérer les QCM'),
         actions: [
@@ -131,12 +132,13 @@ class _QuizAdminScreenState extends State<QuizAdminScreen> {
               icon: const Icon(Icons.add),
               label: const Text('Ajouter'),
             ),
-      body: Column(
+      body: PageBody(
+          child: Column(
         children: [
           Container(
             width: double.infinity,
             padding: const EdgeInsets.all(16),
-            color: AppTheme.navy.withValues(alpha: 0.04),
+            color: AppTheme.primary.withValues(alpha: 0.04),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -152,7 +154,7 @@ class _QuizAdminScreenState extends State<QuizAdminScreen> {
                         borderRadius: BorderRadius.circular(12)),
                     isDense: true,
                     filled: true,
-                    fillColor: Colors.white,
+                    fillColor: AppTheme.card,
                   ),
                   items: _categories
                       .map((c) =>
@@ -178,7 +180,7 @@ class _QuizAdminScreenState extends State<QuizAdminScreen> {
                             'Aucune question dans ce thème.\n'
                             'Appuyez sur « Ajouter ».',
                             textAlign: TextAlign.center,
-                            style: TextStyle(color: Colors.grey.shade600),
+                            style: TextStyle(color: AppTheme.muted),
                           ),
                         ),
                       )
@@ -189,7 +191,7 @@ class _QuizAdminScreenState extends State<QuizAdminScreen> {
                       ),
           ),
         ],
-      ),
+      )),
     );
   }
 
@@ -216,34 +218,30 @@ class _QuizAdminScreenState extends State<QuizAdminScreen> {
                     onPressed: () => _openForm(question: q)),
                 IconButton(
                     visualDensity: VisualDensity.compact,
-                    icon: const Icon(Icons.delete_outline,
-                        color: AppTheme.danger),
+                    icon: Icon(Icons.delete_outline, color: AppTheme.danger),
                     onPressed: () => _confirmDelete(q)),
               ],
             ),
             const SizedBox(height: 4),
             Row(
               children: [
-                const Icon(Icons.check_circle,
-                    size: 15, color: AppTheme.success),
+                Icon(Icons.check_circle, size: 15, color: AppTheme.success),
                 const SizedBox(width: 4),
                 Expanded(
                   child: Text(correct.text,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                          fontSize: 12, color: AppTheme.success)),
+                      style: TextStyle(fontSize: 12, color: AppTheme.success)),
                 ),
                 Container(
                   padding:
                       const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
                   decoration: BoxDecoration(
-                    color: AppTheme.navy.withValues(alpha: 0.07),
+                    color: AppTheme.primary.withValues(alpha: 0.07),
                     borderRadius: BorderRadius.circular(20),
                   ),
-                  child: Text(_difficultyLabels[q.difficulty] ?? '—',
-                      style:
-                          const TextStyle(fontSize: 11, color: AppTheme.navy)),
+                  child: Text(_difficultyLabels[q.difficulty] ?? '·',
+                      style: TextStyle(fontSize: 11, color: AppTheme.primary)),
                 ),
               ],
             ),
@@ -256,13 +254,13 @@ class _QuizAdminScreenState extends State<QuizAdminScreen> {
                       padding: const EdgeInsets.symmetric(
                           horizontal: 8, vertical: 2),
                       decoration: BoxDecoration(
-                        color: Colors.orange.withValues(alpha: 0.15),
+                        color: AppTheme.warning.withValues(alpha: 0.15),
                         borderRadius: BorderRadius.circular(20),
                       ),
-                      child: const Text('Brouillon (IA)',
+                      child: Text('Brouillon (IA)',
                           style: TextStyle(
                               fontSize: 11,
-                              color: Color(0xFFB26A00),
+                              color: AppTheme.warning,
                               fontWeight: FontWeight.w600)),
                     ),
                     const Spacer(),
@@ -392,7 +390,8 @@ class _QuizQuestionFormScreenState extends State<QuizQuestionFormScreen> {
     return Scaffold(
       appBar: AppBar(
           title: Text(isEdit ? 'Modifier la question' : 'Nouvelle question')),
-      body: Form(
+      body: PageBody(
+          child: Form(
         key: _formKey,
         child: ListView(
           padding: const EdgeInsets.all(16),
@@ -475,14 +474,14 @@ class _QuizQuestionFormScreenState extends State<QuizQuestionFormScreen> {
                       width: 18,
                       height: 18,
                       child: CircularProgressIndicator(
-                          strokeWidth: 2, color: Colors.white))
+                          strokeWidth: 2, color: AppTheme.onFill))
                   : const Icon(Icons.save_outlined),
               label: Text(_saving ? 'Enregistrement…' : 'Enregistrer'),
               onPressed: _saving ? null : _save,
             ),
           ],
         ),
-      ),
+      )),
     );
   }
 
@@ -498,8 +497,7 @@ class _QuizQuestionFormScreenState extends State<QuizQuestionFormScreen> {
               _correctIndex == i
                   ? Icons.radio_button_checked
                   : Icons.radio_button_off,
-              color:
-                  _correctIndex == i ? AppTheme.accent : Colors.grey.shade500,
+              color: _correctIndex == i ? AppTheme.accent : AppTheme.muted,
             ),
           ),
           Expanded(

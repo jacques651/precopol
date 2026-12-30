@@ -8,6 +8,7 @@ import '../models/enums.dart';
 import '../models/participant.dart';
 import '../state/app_state.dart';
 import '../theme/app_theme.dart';
+import '../widgets/page_body.dart';
 
 /// Liste des admis : participants marqués comme reçus au concours.
 class AdmisScreen extends StatefulWidget {
@@ -91,14 +92,14 @@ class _AdmisScreenState extends State<AdmisScreen> {
       context: context,
       builder: (dialogContext) {
         return AlertDialog(
-          title: const Row(
+          title: Row(
             children: [
               Icon(
                 Icons.emoji_events_outlined,
                 color: AppTheme.success,
               ),
-              SizedBox(width: 8),
-              Text('Mention / rang'),
+              const SizedBox(width: 8),
+              const Text('Mention / rang'),
             ],
           ),
           content: TextField(
@@ -123,7 +124,7 @@ class _AdmisScreenState extends State<AdmisScreen> {
               icon: const Icon(Icons.save_outlined),
               label: const Text('Enregistrer'),
               style: FilledButton.styleFrom(
-                backgroundColor: AppTheme.navy,
+                backgroundColor: AppTheme.fill,
               ),
             ),
           ],
@@ -173,14 +174,14 @@ class _AdmisScreenState extends State<AdmisScreen> {
       context: context,
       builder: (dialogContext) {
         return AlertDialog(
-          title: const Row(
+          title: Row(
             children: [
               Icon(
                 Icons.remove_circle_outline,
-                color: Colors.red,
+                color: AppTheme.danger,
               ),
-              SizedBox(width: 8),
-              Text('Retirer des admis'),
+              const SizedBox(width: 8),
+              const Text('Retirer des admis'),
             ],
           ),
           content: Text(
@@ -194,7 +195,8 @@ class _AdmisScreenState extends State<AdmisScreen> {
             FilledButton(
               onPressed: () => Navigator.pop(dialogContext, true),
               style: FilledButton.styleFrom(
-                backgroundColor: Colors.red,
+                backgroundBuilder: AppTheme.plainBackground,
+                backgroundColor: AppTheme.dangerFill,
               ),
               child: const Text('Retirer'),
             ),
@@ -245,7 +247,7 @@ class _AdmisScreenState extends State<AdmisScreen> {
       ..showSnackBar(
         SnackBar(
           content: Text(message),
-          backgroundColor: isError ? Colors.red : AppTheme.navy,
+          backgroundColor: isError ? AppTheme.dangerFill : AppTheme.fill,
           behavior: SnackBarBehavior.floating,
           margin: const EdgeInsets.all(12),
           shape: RoundedRectangleBorder(
@@ -262,7 +264,7 @@ class _AdmisScreenState extends State<AdmisScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFF2F5F7),
+      backgroundColor: AppTheme.surface,
       appBar: AppBar(
         title: const Text('Liste des admis'),
         actions: [
@@ -273,13 +275,14 @@ class _AdmisScreenState extends State<AdmisScreen> {
           ),
         ],
       ),
-      body: _loading
-          ? const Center(
-              child: CircularProgressIndicator(),
-            )
-          : _list.isEmpty
-              ? _buildEmptyState()
-              : _buildAdmisList(),
+      body: PageBody(
+          child: _loading
+              ? const Center(
+                  child: CircularProgressIndicator(),
+                )
+              : _list.isEmpty
+                  ? _buildEmptyState()
+                  : _buildAdmisList()),
     );
   }
 
@@ -307,13 +310,13 @@ class _AdmisScreenState extends State<AdmisScreen> {
               ),
             ),
             const SizedBox(height: 20),
-            const Text(
+            Text(
               'Aucun admis pour le moment',
               textAlign: TextAlign.center,
               style: TextStyle(
                 fontSize: 18,
                 fontWeight: FontWeight.w700,
-                color: AppTheme.navy,
+                color: AppTheme.primary,
               ),
             ),
             const SizedBox(height: 8),
@@ -322,7 +325,7 @@ class _AdmisScreenState extends State<AdmisScreen> {
               'depuis l’écran Participants.',
               textAlign: TextAlign.center,
               style: TextStyle(
-                color: Colors.grey.shade600,
+                color: AppTheme.muted,
                 height: 1.4,
               ),
             ),
@@ -332,7 +335,7 @@ class _AdmisScreenState extends State<AdmisScreen> {
               icon: const Icon(Icons.refresh),
               label: const Text('Actualiser'),
               style: OutlinedButton.styleFrom(
-                foregroundColor: AppTheme.navy,
+                foregroundColor: AppTheme.primary,
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(12),
                 ),
@@ -401,7 +404,7 @@ class _AdmisScreenState extends State<AdmisScreen> {
               color: AppTheme.success.withValues(alpha: 0.12),
               shape: BoxShape.circle,
             ),
-            child: const Icon(
+            child: Icon(
               Icons.emoji_events,
               color: AppTheme.success,
               size: 20,
@@ -414,7 +417,7 @@ class _AdmisScreenState extends State<AdmisScreen> {
               children: [
                 Text(
                   '${_list.length} admis',
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontWeight: FontWeight.w700,
                     color: AppTheme.success,
                     fontSize: 15,
@@ -426,7 +429,7 @@ class _AdmisScreenState extends State<AdmisScreen> {
                       : 'Participant reçu au concours',
                   style: TextStyle(
                     fontSize: 11,
-                    color: Colors.grey.shade600,
+                    color: AppTheme.muted,
                   ),
                 ),
               ],
@@ -467,10 +470,10 @@ class _AdmisScreenState extends State<AdmisScreen> {
         ),
         title: Text(
           p.name,
-          style: const TextStyle(
+          style: TextStyle(
             fontWeight: FontWeight.w700,
             fontSize: 15,
-            color: AppTheme.navy,
+            color: AppTheme.primary,
           ),
         ),
         subtitle: sub.isEmpty
@@ -481,7 +484,7 @@ class _AdmisScreenState extends State<AdmisScreen> {
                   sub,
                   style: TextStyle(
                     fontSize: 12,
-                    color: Colors.grey.shade600,
+                    color: AppTheme.muted,
                   ),
                 ),
               ),
@@ -502,8 +505,8 @@ class _AdmisScreenState extends State<AdmisScreen> {
                     break;
                 }
               },
-              itemBuilder: (_) => const [
-                PopupMenuItem<String>(
+              itemBuilder: (_) => [
+                const PopupMenuItem<String>(
                   value: 'rank',
                   child: Row(
                     children: [
@@ -523,10 +526,10 @@ class _AdmisScreenState extends State<AdmisScreen> {
                       Icon(
                         Icons.remove_circle_outline,
                         size: 18,
-                        color: Colors.red,
+                        color: AppTheme.danger,
                       ),
-                      SizedBox(width: 8),
-                      Text('Retirer des admis'),
+                      const SizedBox(width: 8),
+                      const Text('Retirer des admis'),
                     ],
                   ),
                 ),
@@ -556,7 +559,7 @@ class _AdmisScreenState extends State<AdmisScreen> {
       child: Stack(
         alignment: Alignment.center,
         children: [
-          const Icon(
+          Icon(
             Icons.emoji_events,
             color: AppTheme.success,
             size: 24,
@@ -569,13 +572,13 @@ class _AdmisScreenState extends State<AdmisScreen> {
                 vertical: 1,
               ),
               decoration: BoxDecoration(
-                color: AppTheme.navy,
+                color: AppTheme.fill,
                 borderRadius: BorderRadius.circular(6),
               ),
               child: Text(
                 '$position',
                 style: const TextStyle(
-                  color: Colors.white,
+                  color: AppTheme.onFill,
                   fontSize: 8,
                   fontWeight: FontWeight.bold,
                 ),
@@ -597,19 +600,19 @@ class _AdmisScreenState extends State<AdmisScreen> {
         vertical: 4,
       ),
       decoration: BoxDecoration(
-        color: AppTheme.navy.withValues(alpha: 0.08),
+        color: AppTheme.primary.withValues(alpha: 0.08),
         borderRadius: BorderRadius.circular(20),
         border: Border.all(
-          color: AppTheme.navy.withValues(alpha: 0.10),
+          color: AppTheme.border,
         ),
       ),
       child: Text(
         rank,
         overflow: TextOverflow.ellipsis,
-        style: const TextStyle(
+        style: TextStyle(
           fontSize: 11,
           fontWeight: FontWeight.w700,
-          color: AppTheme.navy,
+          color: AppTheme.primary,
         ),
       ),
     );

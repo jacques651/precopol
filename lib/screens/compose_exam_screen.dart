@@ -4,7 +4,9 @@ import 'package:flutter/material.dart';
 import 'package:open_filex/open_filex.dart';
 
 import '../models/mock_exam.dart';
+import '../navigation/shell_nav.dart';
 import '../theme/app_theme.dart';
+import '../widgets/page_body.dart';
 
 /// Passage d'une épreuve : minuteur + composition.
 ///
@@ -22,7 +24,8 @@ class ComposeExamScreen extends StatefulWidget {
   State<ComposeExamScreen> createState() => _ComposeExamScreenState();
 }
 
-class _ComposeExamScreenState extends State<ComposeExamScreen> {
+class _ComposeExamScreenState extends State<ComposeExamScreen>
+    with ExerciseInProgress {
   final TextEditingController _answer = TextEditingController();
 
   Timer? _timer;
@@ -192,18 +195,16 @@ class _ComposeExamScreenState extends State<ComposeExamScreen> {
                       Icon(
                         Icons.timer_outlined,
                         size: 18,
-                        color: lowTime
-                            ? Colors.orangeAccent
-                            : Colors.white,
+                        color:
+                            lowTime ? AppTheme.frameWarning : AppTheme.onFill,
                       ),
                       const SizedBox(width: 4),
                       Text(
                         _clock,
                         style: TextStyle(
                           fontWeight: FontWeight.w700,
-                          color: lowTime
-                              ? Colors.orangeAccent
-                              : Colors.white,
+                          color:
+                              lowTime ? AppTheme.frameWarning : AppTheme.onFill,
                         ),
                       ),
                     ],
@@ -212,24 +213,21 @@ class _ComposeExamScreenState extends State<ComposeExamScreen> {
               ),
           ],
         ),
-        body: ListView(
+        body: PageBody.narrow(
+            child: ListView(
           padding: const EdgeInsets.all(16),
           children: [
             Text(
               e.title,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 17,
                 fontWeight: FontWeight.w800,
-                color: AppTheme.navy,
+                color: AppTheme.primary,
               ),
             ),
-
             const SizedBox(height: 8),
-
             _sectionTitle('Énoncé'),
-
             const SizedBox(height: 6),
-
             SelectableText(
               e.statement,
               style: const TextStyle(
@@ -237,19 +235,15 @@ class _ComposeExamScreenState extends State<ComposeExamScreen> {
                 height: 1.5,
               ),
             ),
-
             if ((e.filePath ?? '').isNotEmpty) ...[
               const SizedBox(height: 10),
-
               OutlinedButton.icon(
                 icon: const Icon(Icons.visibility_outlined),
                 label: const Text('Voir le sujet (PDF)'),
                 onPressed: _openFile,
               ),
             ],
-
             const Divider(height: 28),
-
             if (!_finished) ...[
               // ============================================================
               // COMPOSITION EN COURS
@@ -295,16 +289,14 @@ class _ComposeExamScreenState extends State<ComposeExamScreen> {
                 width: double.infinity,
                 padding: const EdgeInsets.all(14),
                 decoration: BoxDecoration(
-                  color: Colors.grey.withValues(alpha: 0.06),
+                  color: AppTheme.muted.withValues(alpha: 0.06),
                   borderRadius: BorderRadius.circular(12),
                   border: Border.all(
-                    color: Colors.grey.withValues(alpha: 0.20),
+                    color: AppTheme.border.withValues(alpha: 0.20),
                   ),
                 ),
                 child: SelectableText(
-                  _answer.text.trim().isEmpty
-                      ? '(vide)'
-                      : _answer.text,
+                  _answer.text.trim().isEmpty ? '(vide)' : _answer.text,
                   style: const TextStyle(
                     fontSize: 14,
                     height: 1.5,
@@ -327,10 +319,10 @@ class _ComposeExamScreenState extends State<ComposeExamScreen> {
                   width: double.infinity,
                   padding: const EdgeInsets.all(14),
                   decoration: BoxDecoration(
-                    color: AppTheme.navy.withValues(alpha: 0.04),
+                    color: AppTheme.primary.withValues(alpha: 0.04),
                     borderRadius: BorderRadius.circular(12),
                     border: Border.all(
-                      color: AppTheme.navy.withValues(alpha: 0.12),
+                      color: AppTheme.border,
                     ),
                   ),
                   child: SelectableText(
@@ -353,28 +345,26 @@ class _ComposeExamScreenState extends State<ComposeExamScreen> {
                   width: double.infinity,
                   padding: const EdgeInsets.all(14),
                   decoration: BoxDecoration(
-                    color: Colors.orange.withValues(alpha: 0.08),
+                    color: AppTheme.warning.withValues(alpha: 0.08),
                     borderRadius: BorderRadius.circular(12),
                     border: Border.all(
-                      color: Colors.orange.withValues(alpha: 0.40),
+                      color: AppTheme.warning.withValues(alpha: 0.40),
                     ),
                   ),
                   child: Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Icon(
+                      Icon(
                         Icons.lock_clock,
-                        color: Color(0xFFB26A00),
+                        color: AppTheme.warning,
                       ),
-
                       const SizedBox(width: 10),
-
                       Expanded(
                         child: Text(
                           'Corrigé verrouillé. Il sera visible à la fin '
-                          'du temps imparti — $_clock restant.',
-                          style: const TextStyle(
-                            color: Color(0xFFB26A00),
+                          'du temps imparti · $_clock restant.',
+                          style: TextStyle(
+                            color: AppTheme.warning,
                             fontWeight: FontWeight.w600,
                             height: 1.4,
                           ),
@@ -403,9 +393,7 @@ class _ComposeExamScreenState extends State<ComposeExamScreen> {
                         ? 'Corrigé affiché'
                         : 'Voir le corrigé (verrouillé)',
                   ),
-                  onPressed: _corrigeUnlocked
-                      ? () {}
-                      : null,
+                  onPressed: _corrigeUnlocked ? () {} : null,
                 ),
               ),
 
@@ -425,10 +413,9 @@ class _ComposeExamScreenState extends State<ComposeExamScreen> {
                 ),
               ),
             ],
-
             const SizedBox(height: 20),
           ],
-        ),
+        )),
       ),
     );
   }
@@ -437,7 +424,7 @@ class _ComposeExamScreenState extends State<ComposeExamScreen> {
   Widget _sectionTitle(String text) {
     return Text(
       text,
-      style: const TextStyle(
+      style: TextStyle(
         fontSize: 15,
         fontWeight: FontWeight.w700,
         color: AppTheme.accent,

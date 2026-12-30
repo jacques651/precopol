@@ -6,6 +6,7 @@ import '../models/content.dart';
 import '../models/enums.dart';
 import '../state/app_state.dart';
 import '../theme/app_theme.dart';
+import '../widgets/page_body.dart';
 
 /// Fiches de révision (offline).
 class FlashcardsScreen extends StatefulWidget {
@@ -38,52 +39,54 @@ class _FlashcardsScreenState extends State<FlashcardsScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFF2F5F7),
+      backgroundColor: AppTheme.surface,
       appBar: AppBar(title: const Text('Fiches de révision')),
-      body: _loading
-          ? const Center(child: CircularProgressIndicator())
-          : _cards.isEmpty
-              ? const Center(child: Text('Aucune fiche disponible.'))
-              : ListView.builder(
-                  padding: const EdgeInsets.all(16),
-                  itemCount: _cards.length,
-                  itemBuilder: (_, i) {
-                    final c = _cards[i];
-                    return Card(
-                      child: Padding(
-                        padding: const EdgeInsets.all(16),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(c.title,
-                                style: const TextStyle(
-                                    fontWeight: FontWeight.w700, fontSize: 16)),
-                            const SizedBox(height: 8),
-                            Text(c.content,
-                                style: const TextStyle(height: 1.4)),
-                            if (c.articleRef != null) ...[
-                              const SizedBox(height: 10),
-                              Row(
-                                children: [
-                                  const Icon(Icons.gavel,
-                                      size: 15, color: AppTheme.accent),
-                                  const SizedBox(width: 6),
-                                  Expanded(
-                                    child: Text(c.articleRef!,
-                                        style: const TextStyle(
-                                            fontSize: 12,
-                                            color: AppTheme.accent,
-                                            fontStyle: FontStyle.italic)),
+      body: PageBody.narrow(
+          child: _loading
+              ? const Center(child: CircularProgressIndicator())
+              : _cards.isEmpty
+                  ? const Center(child: Text('Aucune fiche disponible.'))
+                  : ListView.builder(
+                      padding: const EdgeInsets.all(16),
+                      itemCount: _cards.length,
+                      itemBuilder: (_, i) {
+                        final c = _cards[i];
+                        return Card(
+                          child: Padding(
+                            padding: const EdgeInsets.all(16),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(c.title,
+                                    style: const TextStyle(
+                                        fontWeight: FontWeight.w700,
+                                        fontSize: 16)),
+                                const SizedBox(height: 8),
+                                Text(c.content,
+                                    style: const TextStyle(height: 1.4)),
+                                if (c.articleRef != null) ...[
+                                  const SizedBox(height: 10),
+                                  Row(
+                                    children: [
+                                      Icon(Icons.gavel,
+                                          size: 15, color: AppTheme.accent),
+                                      const SizedBox(width: 6),
+                                      Expanded(
+                                        child: Text(c.articleRef!,
+                                            style: TextStyle(
+                                                fontSize: 12,
+                                                color: AppTheme.accent,
+                                                fontStyle: FontStyle.italic)),
+                                      ),
+                                    ],
                                   ),
                                 ],
-                              ),
-                            ],
-                          ],
-                        ),
-                      ),
-                    );
-                  },
-                ),
+                              ],
+                            ),
+                          ),
+                        );
+                      },
+                    )),
     );
   }
 }

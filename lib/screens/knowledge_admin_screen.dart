@@ -11,6 +11,7 @@ import '../data/repositories/knowledge_taxonomy_repository.dart';
 import '../models/knowledge_entry.dart';
 import '../models/knowledge_taxonomy.dart';
 import '../theme/app_theme.dart';
+import '../widgets/page_body.dart';
 
 /// ===============================================================
 /// RUBRIQUES PAR DÉFAUT
@@ -138,14 +139,14 @@ class _KnowledgeAdminScreenState extends State<KnowledgeAdminScreen> {
       context: context,
       builder: (dialogContext) {
         return AlertDialog(
-          title: const Row(
+          title: Row(
             children: [
               Icon(
                 Icons.create_new_folder_outlined,
-                color: AppTheme.navy,
+                color: AppTheme.primary,
               ),
-              SizedBox(width: 10),
-              Expanded(
+              const SizedBox(width: 10),
+              const Expanded(
                 child: Text('Nouvelle rubrique'),
               ),
             ],
@@ -376,7 +377,8 @@ class _KnowledgeAdminScreenState extends State<KnowledgeAdminScreen> {
             ),
             FilledButton(
               style: FilledButton.styleFrom(
-                backgroundColor: AppTheme.danger,
+                backgroundBuilder: AppTheme.plainBackground,
+                backgroundColor: AppTheme.dangerFill,
               ),
               onPressed: () => Navigator.pop(dialogContext, true),
               child: const Text('Supprimer'),
@@ -683,7 +685,8 @@ class _KnowledgeAdminScreenState extends State<KnowledgeAdminScreen> {
             ),
             FilledButton(
               style: FilledButton.styleFrom(
-                backgroundColor: AppTheme.danger,
+                backgroundBuilder: AppTheme.plainBackground,
+                backgroundColor: AppTheme.dangerFill,
               ),
               onPressed: () => Navigator.pop(
                 dialogContext,
@@ -775,7 +778,7 @@ class _KnowledgeAdminScreenState extends State<KnowledgeAdminScreen> {
                 IconButton(
                   tooltip: 'Supprimer',
                   visualDensity: VisualDensity.compact,
-                  icon: const Icon(
+                  icon: Icon(
                     Icons.delete_outline,
                     color: AppTheme.danger,
                   ),
@@ -788,10 +791,10 @@ class _KnowledgeAdminScreenState extends State<KnowledgeAdminScreen> {
             const SizedBox(height: 4),
             Row(
               children: [
-                const Icon(
+                Icon(
                   Icons.folder_outlined,
                   size: 16,
-                  color: AppTheme.navy,
+                  color: AppTheme.primary,
                 ),
                 const SizedBox(width: 6),
                 Expanded(
@@ -799,7 +802,7 @@ class _KnowledgeAdminScreenState extends State<KnowledgeAdminScreen> {
                     entry.rubrique,
                     style: TextStyle(
                       fontSize: 12,
-                      color: Colors.grey.shade700,
+                      color: AppTheme.muted,
                       fontWeight: FontWeight.w600,
                     ),
                   ),
@@ -815,7 +818,7 @@ class _KnowledgeAdminScreenState extends State<KnowledgeAdminScreen> {
                   Icon(
                     Icons.source_outlined,
                     size: 15,
-                    color: Colors.grey.shade600,
+                    color: AppTheme.muted,
                   ),
                   const SizedBox(width: 6),
                   Expanded(
@@ -823,7 +826,7 @@ class _KnowledgeAdminScreenState extends State<KnowledgeAdminScreen> {
                       entry.sourceRef!,
                       style: TextStyle(
                         fontSize: 11,
-                        color: Colors.grey.shade600,
+                        color: AppTheme.muted,
                       ),
                     ),
                   ),
@@ -835,17 +838,17 @@ class _KnowledgeAdminScreenState extends State<KnowledgeAdminScreen> {
               Container(
                 padding: const EdgeInsets.all(9),
                 decoration: BoxDecoration(
-                  color: AppTheme.navy.withValues(
+                  color: AppTheme.primary.withValues(
                     alpha: 0.04,
                   ),
                   borderRadius: BorderRadius.circular(10),
                 ),
                 child: Row(
                   children: [
-                    const Icon(
+                    Icon(
                       Icons.insert_drive_file_outlined,
                       size: 19,
-                      color: AppTheme.navy,
+                      color: AppTheme.primary,
                     ),
                     const SizedBox(width: 7),
                     Expanded(
@@ -855,7 +858,7 @@ class _KnowledgeAdminScreenState extends State<KnowledgeAdminScreen> {
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(
                           fontSize: 12,
-                          color: Colors.grey.shade700,
+                          color: AppTheme.muted,
                         ),
                       ),
                     ),
@@ -902,7 +905,7 @@ class _KnowledgeAdminScreenState extends State<KnowledgeAdminScreen> {
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(
                   fontSize: 12,
-                  color: Colors.grey.shade600,
+                  color: AppTheme.muted,
                 ),
               ),
             ],
@@ -919,7 +922,7 @@ class _KnowledgeAdminScreenState extends State<KnowledgeAdminScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFF2F5F7),
+      backgroundColor: AppTheme.surface,
       appBar: AppBar(
         title: const Text(
           'Banque de connaissances',
@@ -943,7 +946,8 @@ class _KnowledgeAdminScreenState extends State<KnowledgeAdminScreen> {
           'Saisir',
         ),
       ),
-      body: Column(
+      body: PageBody(
+          child: Column(
         children: [
           _buildRubriquePanel(),
           const Divider(
@@ -953,7 +957,7 @@ class _KnowledgeAdminScreenState extends State<KnowledgeAdminScreen> {
             child: _buildEntries(),
           ),
         ],
-      ),
+      )),
     );
   }
 
@@ -961,7 +965,7 @@ class _KnowledgeAdminScreenState extends State<KnowledgeAdminScreen> {
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(16),
-      color: AppTheme.navy.withValues(
+      color: AppTheme.primary.withValues(
         alpha: 0.04,
       ),
       child: Column(
@@ -1009,7 +1013,7 @@ class _KnowledgeAdminScreenState extends State<KnowledgeAdminScreen> {
                 ),
                 isDense: true,
                 filled: true,
-                fillColor: Colors.white,
+                fillColor: AppTheme.card,
               ),
               items: _rubriques
                   .map(
@@ -1064,7 +1068,7 @@ class _KnowledgeAdminScreenState extends State<KnowledgeAdminScreen> {
             'rattaché à la rubrique sélectionnée.',
             style: TextStyle(
               fontSize: 12,
-              color: Colors.grey.shade600,
+              color: AppTheme.muted,
             ),
           ),
         ],
@@ -1089,14 +1093,14 @@ class _KnowledgeAdminScreenState extends State<KnowledgeAdminScreen> {
               Icon(
                 Icons.folder_open_outlined,
                 size: 54,
-                color: Colors.grey.shade400,
+                color: AppTheme.muted,
               ),
               const SizedBox(height: 14),
               Text(
                 'Aucune fiche dans « $_rubrique ».',
                 textAlign: TextAlign.center,
                 style: TextStyle(
-                  color: Colors.grey.shade700,
+                  color: AppTheme.muted,
                   fontWeight: FontWeight.w600,
                 ),
               ),
@@ -1106,7 +1110,7 @@ class _KnowledgeAdminScreenState extends State<KnowledgeAdminScreen> {
                 'pour ajouter une nouvelle donnée.',
                 textAlign: TextAlign.center,
                 style: TextStyle(
-                  color: Colors.grey.shade600,
+                  color: AppTheme.muted,
                 ),
               ),
             ],
@@ -1225,91 +1229,94 @@ class _RubriquesManagerScreenState extends State<RubriquesManagerScreen> {
           'Nouvelle rubrique',
         ),
       ),
-      body: _rubriques.isEmpty
-          ? const Center(
-              child: Text(
-                'Aucune rubrique.',
-              ),
-            )
-          : ListView.separated(
-              padding: const EdgeInsets.fromLTRB(
-                12,
-                12,
-                12,
-                90,
-              ),
-              itemCount: _rubriques.length,
-              separatorBuilder: (_, __) => const SizedBox(height: 8),
-              itemBuilder: (_, index) {
-                final rubrique = _rubriques[index];
-                final isDefault = _isDefault(rubrique);
-
-                return Card(
-                  child: ListTile(
-                    leading: CircleAvatar(
-                      backgroundColor: AppTheme.navy.withValues(
-                        alpha: 0.08,
-                      ),
-                      child: const Icon(
-                        Icons.folder_outlined,
-                        color: AppTheme.navy,
-                      ),
-                    ),
-                    title: Text(
-                      rubrique,
-                      style: const TextStyle(
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                    subtitle: Text(
-                      isDefault ? 'Rubrique système' : 'Rubrique personnalisée',
-                    ),
-                    trailing: PopupMenuButton<String>(
-                      onSelected: (action) async {
-                        switch (action) {
-                          case 'rename':
-                            await _rename(rubrique);
-                            break;
-
-                          case 'delete':
-                            await _delete(rubrique);
-                            break;
-                        }
-                      },
-                      itemBuilder: (_) => [
-                        PopupMenuItem<String>(
-                          value: 'rename',
-                          enabled: !isDefault,
-                          child: const ListTile(
-                            contentPadding: EdgeInsets.zero,
-                            leading: Icon(
-                              Icons.edit_outlined,
-                            ),
-                            title: Text(
-                              'Renommer',
-                            ),
-                          ),
-                        ),
-                        PopupMenuItem<String>(
-                          value: 'delete',
-                          enabled: !isDefault,
-                          child: const ListTile(
-                            contentPadding: EdgeInsets.zero,
-                            leading: Icon(
-                              Icons.delete_outline,
-                              color: AppTheme.danger,
-                            ),
-                            title: Text(
-                              'Supprimer',
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
+      body: PageBody(
+          child: _rubriques.isEmpty
+              ? const Center(
+                  child: Text(
+                    'Aucune rubrique.',
                   ),
-                );
-              },
-            ),
+                )
+              : ListView.separated(
+                  padding: const EdgeInsets.fromLTRB(
+                    12,
+                    12,
+                    12,
+                    90,
+                  ),
+                  itemCount: _rubriques.length,
+                  separatorBuilder: (_, __) => const SizedBox(height: 8),
+                  itemBuilder: (_, index) {
+                    final rubrique = _rubriques[index];
+                    final isDefault = _isDefault(rubrique);
+
+                    return Card(
+                      child: ListTile(
+                        leading: CircleAvatar(
+                          backgroundColor: AppTheme.primary.withValues(
+                            alpha: 0.08,
+                          ),
+                          child: Icon(
+                            Icons.folder_outlined,
+                            color: AppTheme.primary,
+                          ),
+                        ),
+                        title: Text(
+                          rubrique,
+                          style: const TextStyle(
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                        subtitle: Text(
+                          isDefault
+                              ? 'Rubrique système'
+                              : 'Rubrique personnalisée',
+                        ),
+                        trailing: PopupMenuButton<String>(
+                          onSelected: (action) async {
+                            switch (action) {
+                              case 'rename':
+                                await _rename(rubrique);
+                                break;
+
+                              case 'delete':
+                                await _delete(rubrique);
+                                break;
+                            }
+                          },
+                          itemBuilder: (_) => [
+                            PopupMenuItem<String>(
+                              value: 'rename',
+                              enabled: !isDefault,
+                              child: const ListTile(
+                                contentPadding: EdgeInsets.zero,
+                                leading: Icon(
+                                  Icons.edit_outlined,
+                                ),
+                                title: Text(
+                                  'Renommer',
+                                ),
+                              ),
+                            ),
+                            PopupMenuItem<String>(
+                              value: 'delete',
+                              enabled: !isDefault,
+                              child: ListTile(
+                                contentPadding: EdgeInsets.zero,
+                                leading: Icon(
+                                  Icons.delete_outline,
+                                  color: AppTheme.danger,
+                                ),
+                                title: const Text(
+                                  'Supprimer',
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    );
+                  },
+                )),
     );
   }
 }
@@ -1544,7 +1551,8 @@ class _KnowledgeFormScreenState extends State<KnowledgeFormScreen> {
           isEdit ? 'Modifier une fiche' : 'Nouvelle fiche',
         ),
       ),
-      body: Form(
+      body: PageBody(
+          child: Form(
         key: _formKey,
         child: ListView(
           padding: const EdgeInsets.all(16),
@@ -1650,7 +1658,7 @@ class _KnowledgeFormScreenState extends State<KnowledgeFormScreen> {
                 ),
                 child: Row(
                   children: [
-                    const Icon(
+                    Icon(
                       Icons.attach_file,
                       size: 19,
                       color: AppTheme.accent,
@@ -1659,7 +1667,7 @@ class _KnowledgeFormScreenState extends State<KnowledgeFormScreen> {
                     Expanded(
                       child: Text(
                         'Document joint : $_fileName',
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 13,
                           color: AppTheme.accent,
                           fontWeight: FontWeight.w600,
@@ -1712,7 +1720,7 @@ class _KnowledgeFormScreenState extends State<KnowledgeFormScreen> {
                       height: 18,
                       child: CircularProgressIndicator(
                         strokeWidth: 2,
-                        color: Colors.white,
+                        color: AppTheme.onFill,
                       ),
                     )
                   : const Icon(
@@ -1725,7 +1733,7 @@ class _KnowledgeFormScreenState extends State<KnowledgeFormScreen> {
             ),
           ],
         ),
-      ),
+      )),
     );
   }
 }

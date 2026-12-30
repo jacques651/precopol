@@ -6,7 +6,9 @@ import '../data/repositories/quiz_repository.dart';
 import '../models/content.dart';
 import '../models/enums.dart';
 import '../state/app_state.dart';
+import '../navigation/shell_nav.dart';
 import '../theme/app_theme.dart';
+import '../widgets/page_body.dart';
 import 'quiz_result_screen.dart';
 
 /// Module 2 — déroulé d'une série de QCM avec correction instantanée sourcée.
@@ -19,7 +21,7 @@ class QuizScreen extends StatefulWidget {
   State<QuizScreen> createState() => _QuizScreenState();
 }
 
-class _QuizScreenState extends State<QuizScreen> {
+class _QuizScreenState extends State<QuizScreen> with ExerciseInProgress {
   final _quiz = QuizRepository();
   final _progress = ProgressRepository();
 
@@ -88,11 +90,13 @@ class _QuizScreenState extends State<QuizScreen> {
   @override
   Widget build(BuildContext context) {
     if (_loading) {
-      return const Scaffold(body: Center(child: CircularProgressIndicator()));
+      return const Scaffold(
+          body: PageBody.narrow(
+              child: Center(child: CircularProgressIndicator())));
     }
     if (_questions.isEmpty) {
       return Scaffold(
-      backgroundColor: const Color(0xFFF2F5F7),
+        backgroundColor: AppTheme.surface,
         appBar: AppBar(title: Text(widget.category.name)),
         body: const Center(
             child: Text('Aucune question disponible pour ce thème.')),
@@ -107,15 +111,16 @@ class _QuizScreenState extends State<QuizScreen> {
           preferredSize: const Size.fromHeight(4),
           child: LinearProgressIndicator(
             value: (_index + 1) / _questions.length,
-            backgroundColor: Colors.white24,
+            backgroundColor: AppTheme.onFillFaint,
           ),
         ),
       ),
-      body: ListView(
+      body: PageBody.narrow(
+          child: ListView(
         padding: const EdgeInsets.all(16),
         children: [
           Text(widget.category.name,
-              style: TextStyle(color: Colors.grey.shade600, fontSize: 13)),
+              style: TextStyle(color: AppTheme.muted, fontSize: 13)),
           const SizedBox(height: 8),
           Text(q.text,
               style:
@@ -124,22 +129,19 @@ class _QuizScreenState extends State<QuizScreen> {
           ...List.generate(q.options.length, (i) => _optionTile(q, i)),
           if (_validated) _explanation(q),
         ],
-      ),
-      bottomNavigationBar: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.all(16),
-          child: _validated
-              ? FilledButton(
-                  onPressed: _next,
-                  child: Text(_index + 1 < _questions.length
-                      ? 'Question suivante'
-                      : 'Voir le résultat'),
-                )
-              : FilledButton(
-                  onPressed: _selected == null ? null : _validate,
-                  child: const Text('Valider'),
-                ),
-        ),
+      )),
+      bottomNavigationBar: PageActionBar(
+        child: _validated
+            ? FilledButton(
+                onPressed: _next,
+                child: Text(_index + 1 < _questions.length
+                    ? 'Question suivante'
+                    : 'Voir le résultat'),
+              )
+            : FilledButton(
+                onPressed: _selected == null ? null : _validate,
+                child: const Text('Valider'),
+              ),
       ),
     );
   }
@@ -148,7 +150,7 @@ class _QuizScreenState extends State<QuizScreen> {
     final isCorrect = i == q.correctIndex;
     final isSelected = i == _selected;
     Color? bg;
-    Color border = Colors.grey.shade300;
+    Color border = AppTheme.fieldBorder;
     IconData? trailing;
     if (_validated) {
       if (isCorrect) {
@@ -195,20 +197,20 @@ class _QuizScreenState extends State<QuizScreen> {
       margin: const EdgeInsets.only(top: 8),
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: AppTheme.navy.withValues(alpha: 0.05),
+        color: AppTheme.primary.withValues(alpha: 0.05),
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: AppTheme.navy.withValues(alpha: 0.15)),
+        border: Border.all(color: AppTheme.border),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Row(
+          Row(
             children: [
-              Icon(Icons.info_outline, size: 18, color: AppTheme.navy),
-              SizedBox(width: 6),
+              Icon(Icons.info_outline, size: 18, color: AppTheme.primary),
+              const SizedBox(width: 6),
               Text('Correction',
                   style: TextStyle(
-                      fontWeight: FontWeight.w700, color: AppTheme.navy)),
+                      fontWeight: FontWeight.w700, color: AppTheme.primary)),
             ],
           ),
           const SizedBox(height: 6),

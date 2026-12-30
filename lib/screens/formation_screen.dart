@@ -4,6 +4,7 @@ import 'package:sqflite/sqflite.dart';
 
 import '../data/app_database.dart';
 import '../theme/app_theme.dart';
+import '../widgets/page_body.dart';
 
 /// ===============================================================
 /// ECRAN DE GESTION DES FORMATIONS
@@ -251,9 +252,9 @@ class _FormationScreenState extends State<FormationScreen> {
         top: 12,
         bottom: MediaQuery.of(context).viewInsets.bottom + 20,
       ),
-      decoration: const BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.vertical(
+      decoration: BoxDecoration(
+        color: AppTheme.card,
+        borderRadius: const BorderRadius.vertical(
           top: Radius.circular(24),
         ),
       ),
@@ -263,7 +264,7 @@ class _FormationScreenState extends State<FormationScreen> {
             width: 45,
             height: 5,
             decoration: BoxDecoration(
-              color: Colors.grey.shade300,
+              color: AppTheme.border,
               borderRadius: BorderRadius.circular(10),
             ),
           ),
@@ -273,22 +274,22 @@ class _FormationScreenState extends State<FormationScreen> {
               Container(
                 padding: const EdgeInsets.all(10),
                 decoration: BoxDecoration(
-                  color: AppTheme.navy.withValues(alpha: 0.1),
+                  color: AppTheme.primary.withValues(alpha: 0.1),
                   borderRadius: BorderRadius.circular(12),
                 ),
-                child: const Icon(
+                child: Icon(
                   Icons.school_outlined,
-                  color: AppTheme.navy,
+                  color: AppTheme.primary,
                 ),
               ),
               const SizedBox(width: 12),
-              const Expanded(
+              Expanded(
                 child: Text(
                   'Créer une formation',
                   style: TextStyle(
                     fontSize: 20,
                     fontWeight: FontWeight.bold,
-                    color: AppTheme.navy,
+                    color: AppTheme.primary,
                   ),
                 ),
               ),
@@ -495,7 +496,8 @@ class _FormationScreenState extends State<FormationScreen> {
             ),
             FilledButton(
               style: FilledButton.styleFrom(
-                backgroundColor: Colors.red,
+                backgroundBuilder: AppTheme.plainBackground,
+                backgroundColor: AppTheme.dangerFill,
               ),
               onPressed: () => Navigator.pop(
                 context,
@@ -692,9 +694,9 @@ class _FormationScreenState extends State<FormationScreen> {
             top: 12,
             bottom: MediaQuery.of(context).viewInsets.bottom + 20,
           ),
-          decoration: const BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.vertical(
+          decoration: BoxDecoration(
+            color: AppTheme.card,
+            borderRadius: const BorderRadius.vertical(
               top: Radius.circular(24),
             ),
           ),
@@ -704,7 +706,7 @@ class _FormationScreenState extends State<FormationScreen> {
                 width: 45,
                 height: 5,
                 decoration: BoxDecoration(
-                  color: Colors.grey.shade300,
+                  color: AppTheme.border,
                   borderRadius: BorderRadius.circular(
                     10,
                   ),
@@ -718,26 +720,26 @@ class _FormationScreenState extends State<FormationScreen> {
                       10,
                     ),
                     decoration: BoxDecoration(
-                      color: AppTheme.navy.withValues(
+                      color: AppTheme.primary.withValues(
                         alpha: 0.1,
                       ),
                       borderRadius: BorderRadius.circular(
                         12,
                       ),
                     ),
-                    child: const Icon(
+                    child: Icon(
                       Icons.person_add,
-                      color: AppTheme.navy,
+                      color: AppTheme.primary,
                     ),
                   ),
                   const SizedBox(width: 12),
-                  const Expanded(
+                  Expanded(
                     child: Text(
                       'Inscrire un participant',
                       style: TextStyle(
                         fontSize: 20,
                         fontWeight: FontWeight.bold,
-                        color: AppTheme.navy,
+                        color: AppTheme.primary,
                       ),
                     ),
                   ),
@@ -807,9 +809,9 @@ class _FormationScreenState extends State<FormationScreen> {
                             'Tarif de cette formation : '
                             '${_formatMoney(_getSelectedFormationFeeAmount())} FCFA. '
                             'Sans paiement, l’accès sera suspendu.',
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontSize: 12,
-                              color: AppTheme.navy,
+                              color: AppTheme.primary,
                               fontWeight: FontWeight.w600,
                               height: 1.35,
                             ),
@@ -1411,32 +1413,32 @@ class _FormationScreenState extends State<FormationScreen> {
     switch (status) {
       case 'active':
       case 'PAYE':
-        return Colors.green;
+        return AppTheme.success;
 
       case 'PARTIEL':
         return AppTheme.accent;
 
       case 'suspended':
       case 'DU':
-        return Colors.orange;
+        return AppTheme.warning;
 
       case 'removed':
-        return Colors.red;
+        return AppTheme.danger;
 
       case 'ADMIS':
-        return Colors.green;
+        return AppTheme.success;
 
       case 'EN_FORMATION':
         return AppTheme.accent;
 
       case 'REFUSE':
-        return Colors.red;
+        return AppTheme.danger;
 
       case 'TERMINE':
-        return Colors.blueGrey;
+        return AppTheme.muted;
 
       default:
-        return Colors.orange;
+        return AppTheme.warning;
     }
   }
 
@@ -1455,9 +1457,9 @@ class _FormationScreenState extends State<FormationScreen> {
         top: 12,
         bottom: MediaQuery.of(context).viewInsets.bottom + 20,
       ),
-      decoration: const BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.vertical(
+      decoration: BoxDecoration(
+        color: AppTheme.card,
+        borderRadius: const BorderRadius.vertical(
           top: Radius.circular(24),
         ),
       ),
@@ -1467,19 +1469,19 @@ class _FormationScreenState extends State<FormationScreen> {
             width: 45,
             height: 5,
             decoration: BoxDecoration(
-              color: Colors.grey.shade300,
+              color: AppTheme.border,
               borderRadius: BorderRadius.circular(
                 10,
               ),
             ),
           ),
           const SizedBox(height: 18),
-          const Text(
+          Text(
             'Modifier le participant',
             style: TextStyle(
               fontSize: 20,
               fontWeight: FontWeight.bold,
-              color: AppTheme.navy,
+              color: AppTheme.primary,
             ),
           ),
           const SizedBox(height: 18),
@@ -1714,7 +1716,8 @@ class _FormationScreenState extends State<FormationScreen> {
             ),
             FilledButton(
               style: FilledButton.styleFrom(
-                backgroundColor: Colors.red,
+                backgroundBuilder: AppTheme.plainBackground,
+                backgroundColor: AppTheme.dangerFill,
               ),
               onPressed: () => Navigator.pop(
                 context,
@@ -1827,9 +1830,9 @@ class _FormationScreenState extends State<FormationScreen> {
         return Container(
           height: MediaQuery.of(context).size.height * 0.88,
           padding: const EdgeInsets.all(20),
-          decoration: const BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.vertical(
+          decoration: BoxDecoration(
+            color: AppTheme.card,
+            borderRadius: const BorderRadius.vertical(
               top: Radius.circular(24),
             ),
           ),
@@ -1841,7 +1844,7 @@ class _FormationScreenState extends State<FormationScreen> {
                   width: 45,
                   height: 5,
                   decoration: BoxDecoration(
-                    color: Colors.grey.shade300,
+                    color: AppTheme.border,
                     borderRadius: BorderRadius.circular(
                       10,
                     ),
@@ -1853,11 +1856,11 @@ class _FormationScreenState extends State<FormationScreen> {
                 children: [
                   CircleAvatar(
                     radius: 28,
-                    backgroundColor: AppTheme.navy,
+                    backgroundColor: AppTheme.fill,
                     child: Text(
                       name.isNotEmpty ? name[0].toUpperCase() : '?',
                       style: const TextStyle(
-                        color: Colors.white,
+                        color: AppTheme.onFill,
                         fontSize: 22,
                         fontWeight: FontWeight.bold,
                       ),
@@ -1872,16 +1875,16 @@ class _FormationScreenState extends State<FormationScreen> {
                       children: [
                         Text(
                           name,
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 19,
                             fontWeight: FontWeight.bold,
-                            color: AppTheme.navy,
+                            color: AppTheme.primary,
                           ),
                         ),
                         Text(
                           'Participant',
                           style: TextStyle(
-                            color: Colors.grey.shade600,
+                            color: AppTheme.muted,
                           ),
                         ),
                       ],
@@ -1922,12 +1925,12 @@ class _FormationScreenState extends State<FormationScreen> {
               const Divider(
                 height: 28,
               ),
-              const Text(
+              Text(
                 'Formations suivies',
                 style: TextStyle(
                   fontSize: 17,
                   fontWeight: FontWeight.bold,
-                  color: AppTheme.navy,
+                  color: AppTheme.primary,
                 ),
               ),
               const SizedBox(height: 8),
@@ -1940,7 +1943,7 @@ class _FormationScreenState extends State<FormationScreen> {
                   (formation) {
                     return Card(
                       elevation: 0,
-                      color: Colors.grey.shade50,
+                      color: AppTheme.surfaceAlt,
                       child: ListTile(
                         leading: const CircleAvatar(
                           child: Icon(
@@ -1963,12 +1966,12 @@ class _FormationScreenState extends State<FormationScreen> {
               const Divider(
                 height: 28,
               ),
-              const Text(
+              Text(
                 'Paiements',
                 style: TextStyle(
                   fontSize: 17,
                   fontWeight: FontWeight.bold,
-                  color: AppTheme.navy,
+                  color: AppTheme.primary,
                 ),
               ),
               const SizedBox(height: 8),
@@ -1986,7 +1989,7 @@ class _FormationScreenState extends State<FormationScreen> {
                         child: Text(
                           'Aucun paiement enregistré.',
                           style: TextStyle(
-                            color: Colors.grey.shade600,
+                            color: AppTheme.muted,
                           ),
                         ),
                       )
@@ -2064,7 +2067,7 @@ class _FormationScreenState extends State<FormationScreen> {
             child: Text(
               label,
               style: TextStyle(
-                color: Colors.grey.shade600,
+                color: AppTheme.muted,
               ),
             ),
           ),
@@ -2123,13 +2126,13 @@ class _FormationScreenState extends State<FormationScreen> {
             children: [
               CircleAvatar(
                 radius: 25,
-                backgroundColor: AppTheme.navy.withValues(
+                backgroundColor: AppTheme.primary.withValues(
                   alpha: 0.1,
                 ),
                 child: Text(
                   name.isNotEmpty ? name[0].toUpperCase() : '?',
-                  style: const TextStyle(
-                    color: AppTheme.navy,
+                  style: TextStyle(
+                    color: AppTheme.primary,
                     fontWeight: FontWeight.bold,
                     fontSize: 18,
                   ),
@@ -2146,10 +2149,10 @@ class _FormationScreenState extends State<FormationScreen> {
                       name,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontWeight: FontWeight.bold,
                         fontSize: 15,
-                        color: AppTheme.navy,
+                        color: AppTheme.primary,
                       ),
                     ),
                     const SizedBox(
@@ -2160,7 +2163,7 @@ class _FormationScreenState extends State<FormationScreen> {
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
-                        color: Colors.grey.shade700,
+                        color: AppTheme.muted,
                         fontSize: 12,
                       ),
                     ),
@@ -2173,10 +2176,10 @@ class _FormationScreenState extends State<FormationScreen> {
                           Flexible(
                             child: Row(
                               children: [
-                                const Icon(
+                                Icon(
                                   Icons.phone,
                                   size: 13,
-                                  color: Colors.grey,
+                                  color: AppTheme.muted,
                                 ),
                                 const SizedBox(
                                   width: 3,
@@ -2187,7 +2190,7 @@ class _FormationScreenState extends State<FormationScreen> {
                                     overflow: TextOverflow.ellipsis,
                                     style: TextStyle(
                                       fontSize: 11,
-                                      color: Colors.grey.shade600,
+                                      color: AppTheme.muted,
                                     ),
                                   ),
                                 ),
@@ -2201,10 +2204,10 @@ class _FormationScreenState extends State<FormationScreen> {
                           Flexible(
                             child: Row(
                               children: [
-                                const Icon(
+                                Icon(
                                   Icons.groups,
                                   size: 13,
-                                  color: Colors.grey,
+                                  color: AppTheme.muted,
                                 ),
                                 const SizedBox(
                                   width: 3,
@@ -2215,7 +2218,7 @@ class _FormationScreenState extends State<FormationScreen> {
                                     overflow: TextOverflow.ellipsis,
                                     style: TextStyle(
                                       fontSize: 11,
-                                      color: Colors.grey.shade600,
+                                      color: AppTheme.muted,
                                     ),
                                   ),
                                 ),
@@ -2266,8 +2269,8 @@ class _FormationScreenState extends State<FormationScreen> {
                           break;
                       }
                     },
-                    itemBuilder: (context) => const [
-                      PopupMenuItem(
+                    itemBuilder: (context) => [
+                      const PopupMenuItem(
                         value: 'details',
                         child: ListTile(
                           contentPadding: EdgeInsets.zero,
@@ -2279,7 +2282,7 @@ class _FormationScreenState extends State<FormationScreen> {
                           ),
                         ),
                       ),
-                      PopupMenuItem(
+                      const PopupMenuItem(
                         value: 'edit',
                         child: ListTile(
                           contentPadding: EdgeInsets.zero,
@@ -2297,12 +2300,12 @@ class _FormationScreenState extends State<FormationScreen> {
                           contentPadding: EdgeInsets.zero,
                           leading: Icon(
                             Icons.delete_outline,
-                            color: Colors.red,
+                            color: AppTheme.danger,
                           ),
                           title: Text(
                             'Supprimer',
                             style: TextStyle(
-                              color: Colors.red,
+                              color: AppTheme.danger,
                             ),
                           ),
                         ),
@@ -2397,17 +2400,17 @@ class _FormationScreenState extends State<FormationScreen> {
       backgroundColor: AppTheme.surface,
       appBar: AppBar(
         elevation: 0,
-        backgroundColor: AppTheme.navy,
-        foregroundColor: Colors.white,
+        backgroundColor: AppTheme.frame,
+        foregroundColor: AppTheme.onFill,
         title: const Text(
           'Formations',
           style: TextStyle(
-            color: Colors.white,
+            color: AppTheme.onFill,
             fontWeight: FontWeight.bold,
           ),
         ),
         iconTheme: const IconThemeData(
-          color: Colors.white,
+          color: AppTheme.onFill,
         ),
         actions: [
           IconButton(
@@ -2422,7 +2425,8 @@ class _FormationScreenState extends State<FormationScreen> {
           ),
         ],
       ),
-      body: RefreshIndicator(
+      body: PageBody(
+          child: RefreshIndicator(
         onRefresh: () async {
           await _loadFormations();
           await _loadParticipants();
@@ -2491,18 +2495,18 @@ class _FormationScreenState extends State<FormationScreen> {
               ),
           ],
         ),
-      ),
+      )),
       floatingActionButton: FloatingActionButton.extended(
-        backgroundColor: AppTheme.accent,
+        backgroundColor: AppTheme.fill,
         onPressed: _addParticipant,
         icon: const Icon(
           Icons.person_add_alt_1,
-          color: Colors.white,
+          color: AppTheme.onFill,
         ),
         label: const Text(
           'Inscrire',
           style: TextStyle(
-            color: Colors.white,
+            color: AppTheme.onFill,
             fontWeight: FontWeight.bold,
           ),
         ),
@@ -2523,8 +2527,8 @@ class _FormationScreenState extends State<FormationScreen> {
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
           colors: [
-            AppTheme.navy,
-            AppTheme.navy.withValues(
+            AppTheme.frame,
+            AppTheme.frame.withValues(
               alpha: 0.82,
             ),
           ],
@@ -2534,9 +2538,7 @@ class _FormationScreenState extends State<FormationScreen> {
         ),
         boxShadow: [
           BoxShadow(
-            color: AppTheme.navy.withValues(
-              alpha: 0.18,
-            ),
+            color: AppTheme.shadow,
             blurRadius: 18,
             offset: const Offset(
               0,
@@ -2552,7 +2554,7 @@ class _FormationScreenState extends State<FormationScreen> {
               12,
             ),
             decoration: BoxDecoration(
-              color: Colors.white.withValues(
+              color: AppTheme.onFill.withValues(
                 alpha: 0.15,
               ),
               borderRadius: BorderRadius.circular(
@@ -2561,7 +2563,7 @@ class _FormationScreenState extends State<FormationScreen> {
             ),
             child: const Icon(
               Icons.school,
-              color: Colors.white,
+              color: AppTheme.onFill,
               size: 30,
             ),
           ),
@@ -2575,7 +2577,7 @@ class _FormationScreenState extends State<FormationScreen> {
                 Text(
                   'Formations',
                   style: TextStyle(
-                    color: Colors.white,
+                    color: AppTheme.onFill,
                     fontSize: 21,
                     fontWeight: FontWeight.bold,
                   ),
@@ -2587,7 +2589,7 @@ class _FormationScreenState extends State<FormationScreen> {
                   'Gérez les formations, les inscriptions '
                   'et les participants.',
                   style: TextStyle(
-                    color: Colors.white70,
+                    color: AppTheme.onFillMuted,
                     fontSize: 12,
                     height: 1.4,
                   ),
@@ -2608,13 +2610,13 @@ class _FormationScreenState extends State<FormationScreen> {
     return Container(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: AppTheme.card,
         borderRadius: BorderRadius.circular(
           18,
         ),
         boxShadow: [
           BoxShadow(
-            color: Colors.grey.shade200,
+            color: AppTheme.shadow,
             blurRadius: 10,
             offset: const Offset(
               0,
@@ -2628,27 +2630,27 @@ class _FormationScreenState extends State<FormationScreen> {
         children: [
           Row(
             children: [
-              const Icon(
+              Icon(
                 Icons.school_outlined,
-                color: AppTheme.navy,
+                color: AppTheme.primary,
               ),
               const SizedBox(
                 width: 8,
               ),
-              const Expanded(
+              Expanded(
                 child: Text(
                   'Mes formations',
                   style: TextStyle(
                     fontSize: 16,
                     fontWeight: FontWeight.bold,
-                    color: AppTheme.navy,
+                    color: AppTheme.primary,
                   ),
                 ),
               ),
               IconButton(
                 tooltip: 'Nouvelle formation',
                 onPressed: _createFormation,
-                icon: const Icon(
+                icon: Icon(
                   Icons.add_circle,
                   color: AppTheme.accent,
                 ),
@@ -2666,7 +2668,7 @@ class _FormationScreenState extends State<FormationScreen> {
                 Text(
                   'Aucune formation créée.',
                   style: TextStyle(
-                    color: Colors.grey.shade600,
+                    color: AppTheme.muted,
                   ),
                 ),
                 const SizedBox(
@@ -2801,14 +2803,14 @@ class _FormationScreenState extends State<FormationScreen> {
                   },
                 ),
                 ListTile(
-                  leading: const Icon(
+                  leading: Icon(
                     Icons.delete_outline,
-                    color: Colors.red,
+                    color: AppTheme.danger,
                   ),
-                  title: const Text(
+                  title: Text(
                     'Désactiver la formation',
                     style: TextStyle(
-                      color: Colors.red,
+                      color: AppTheme.danger,
                     ),
                   ),
                   onTap: () async {
@@ -2943,7 +2945,7 @@ class _FormationScreenState extends State<FormationScreen> {
             'Total',
             _total.toString(),
             Icons.people_outline,
-            AppTheme.navy,
+            AppTheme.primary,
           ),
         ),
         const SizedBox(
@@ -2954,7 +2956,7 @@ class _FormationScreenState extends State<FormationScreen> {
             'Attente',
             _waiting.toString(),
             Icons.hourglass_empty,
-            Colors.orange,
+            AppTheme.warning,
           ),
         ),
         const SizedBox(
@@ -2976,7 +2978,7 @@ class _FormationScreenState extends State<FormationScreen> {
             'Admis',
             _admitted.toString(),
             Icons.check_circle_outline,
-            Colors.green,
+            AppTheme.success,
           ),
         ),
       ],
@@ -2995,13 +2997,13 @@ class _FormationScreenState extends State<FormationScreen> {
         horizontal: 5,
       ),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: AppTheme.card,
         borderRadius: BorderRadius.circular(
           15,
         ),
         boxShadow: [
           BoxShadow(
-            color: Colors.grey.shade200,
+            color: AppTheme.shadow,
             blurRadius: 10,
             offset: const Offset(
               0,
@@ -3032,7 +3034,7 @@ class _FormationScreenState extends State<FormationScreen> {
             label,
             style: TextStyle(
               fontSize: 9,
-              color: Colors.grey.shade600,
+              color: AppTheme.muted,
             ),
             textAlign: TextAlign.center,
           ),
@@ -3064,7 +3066,7 @@ class _FormationScreenState extends State<FormationScreen> {
               )
             : null,
         filled: true,
-        fillColor: Colors.white,
+        fillColor: AppTheme.card,
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(
             16,
@@ -3093,17 +3095,17 @@ class _FormationScreenState extends State<FormationScreen> {
             Icon(
               searching ? Icons.search_off : Icons.school_outlined,
               size: 60,
-              color: Colors.grey.shade400,
+              color: AppTheme.muted,
             ),
             const SizedBox(
               height: 16,
             ),
             Text(
               searching ? 'Aucun participant trouvé' : 'Aucun participant',
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 18,
                 fontWeight: FontWeight.bold,
-                color: AppTheme.navy,
+                color: AppTheme.primary,
               ),
             ),
             const SizedBox(
@@ -3115,7 +3117,7 @@ class _FormationScreenState extends State<FormationScreen> {
                   : 'Commencez par inscrire un participant à une formation.',
               textAlign: TextAlign.center,
               style: TextStyle(
-                color: Colors.grey.shade600,
+                color: AppTheme.muted,
                 fontSize: 13,
               ),
             ),
@@ -3230,7 +3232,7 @@ class _FormationScreenState extends State<FormationScreen> {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text(message),
-        backgroundColor: Colors.green.shade700,
+        backgroundColor: AppTheme.successFill,
         behavior: SnackBarBehavior.floating,
       ),
     );
@@ -3244,7 +3246,7 @@ class _FormationScreenState extends State<FormationScreen> {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text(message),
-        backgroundColor: Colors.red.shade700,
+        backgroundColor: AppTheme.dangerFill,
         behavior: SnackBarBehavior.floating,
       ),
     );
@@ -3268,7 +3270,7 @@ class _FormationScreenState extends State<FormationScreen> {
     messenger.showSnackBar(
       SnackBar(
         content: Text(message),
-        backgroundColor: Colors.red.shade700,
+        backgroundColor: AppTheme.dangerFill,
         behavior: SnackBarBehavior.floating,
       ),
     );

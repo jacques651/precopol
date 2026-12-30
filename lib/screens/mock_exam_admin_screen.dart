@@ -11,6 +11,7 @@ import '../data/repositories/settings_repository.dart';
 import '../models/enums.dart';
 import '../models/mock_exam.dart';
 import '../theme/app_theme.dart';
+import '../widgets/page_body.dart';
 import 'ai_settings_screen.dart';
 import 'compose_exam_screen.dart';
 
@@ -215,7 +216,7 @@ class _MockExamAdminScreenState extends State<MockExamAdminScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFF2F5F7),
+      backgroundColor: AppTheme.surface,
       appBar: AppBar(
         title: const Text('Gérer les épreuves'),
         actions: [
@@ -232,12 +233,13 @@ class _MockExamAdminScreenState extends State<MockExamAdminScreen> {
         icon: const Icon(Icons.edit_note),
         label: const Text('Saisir'),
       ),
-      body: Column(
+      body: PageBody(
+          child: Column(
         children: [
           Container(
             width: double.infinity,
             padding: const EdgeInsets.all(16),
-            color: AppTheme.navy.withValues(alpha: 0.04),
+            color: AppTheme.primary.withValues(alpha: 0.04),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -295,7 +297,7 @@ class _MockExamAdminScreenState extends State<MockExamAdminScreen> {
                                 width: 16,
                                 height: 16,
                                 child: CircularProgressIndicator(
-                                    strokeWidth: 2, color: Colors.white))
+                                    strokeWidth: 2, color: AppTheme.onFill))
                             : const Icon(Icons.auto_awesome, size: 18),
                         label: Text(_busy ? 'Génération…' : 'Générer (IA)'),
                         onPressed: _busy ? null : _generate,
@@ -326,7 +328,7 @@ class _MockExamAdminScreenState extends State<MockExamAdminScreen> {
                             'Aucune épreuve pour ${_cycle.label}.\n'
                             'Génère par IA, importe un PDF, ou « Saisir ».',
                             textAlign: TextAlign.center,
-                            style: TextStyle(color: Colors.grey.shade600),
+                            style: TextStyle(color: AppTheme.muted),
                           ),
                         ),
                       )
@@ -337,7 +339,7 @@ class _MockExamAdminScreenState extends State<MockExamAdminScreen> {
                       ),
           ),
         ],
-      ),
+      )),
     );
   }
 
@@ -346,7 +348,7 @@ class _MockExamAdminScreenState extends State<MockExamAdminScreen> {
         border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
         isDense: true,
         filled: true,
-        fillColor: Colors.white,
+        fillColor: AppTheme.card,
       );
 
   Widget _card(MockExam e) {
@@ -370,13 +372,12 @@ class _MockExamAdminScreenState extends State<MockExamAdminScreen> {
                     onPressed: () => _openForm(exam: e)),
                 IconButton(
                     visualDensity: VisualDensity.compact,
-                    icon: const Icon(Icons.delete_outline,
-                        color: AppTheme.danger),
+                    icon: Icon(Icons.delete_outline, color: AppTheme.danger),
                     onPressed: () => _confirmDelete(e)),
               ],
             ),
             Text('${e.subject ?? ''} · ${e.durationMins} min',
-                style: TextStyle(fontSize: 12, color: Colors.grey.shade700)),
+                style: TextStyle(fontSize: 12, color: AppTheme.muted)),
             Row(
               children: [
                 if (e.isDraft)
@@ -385,13 +386,13 @@ class _MockExamAdminScreenState extends State<MockExamAdminScreen> {
                     padding:
                         const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
                     decoration: BoxDecoration(
-                      color: Colors.orange.withValues(alpha: 0.15),
+                      color: AppTheme.warning.withValues(alpha: 0.15),
                       borderRadius: BorderRadius.circular(20),
                     ),
-                    child: const Text('Brouillon',
+                    child: Text('Brouillon',
                         style: TextStyle(
                             fontSize: 11,
-                            color: Color(0xFFB26A00),
+                            color: AppTheme.warning,
                             fontWeight: FontWeight.w600)),
                   ),
                 const Spacer(),
@@ -438,7 +439,7 @@ class _MockExamAdminScreenState extends State<MockExamAdminScreen> {
               child: OutlinedButton.icon(
                 style: OutlinedButton.styleFrom(
                     minimumSize: const Size.fromHeight(40),
-                    foregroundColor: AppTheme.navy),
+                    foregroundColor: AppTheme.primary),
                 icon: const Icon(Icons.play_circle_outline, size: 18),
                 label: const Text(
                     'Traiter (test chronométré · corrigé verrouillé)'),
@@ -548,7 +549,8 @@ class _MockExamFormScreenState extends State<MockExamFormScreen> {
     return Scaffold(
       appBar: AppBar(
           title: Text(isEdit ? 'Modifier l\'épreuve' : 'Nouvelle épreuve')),
-      body: Form(
+      body: PageBody(
+          child: Form(
         key: _formKey,
         child: ListView(
           padding: const EdgeInsets.all(16),
@@ -603,12 +605,11 @@ class _MockExamFormScreenState extends State<MockExamFormScreen> {
               const SizedBox(height: 12),
               Row(
                 children: [
-                  const Icon(Icons.attach_file,
-                      size: 18, color: AppTheme.accent),
+                  Icon(Icons.attach_file, size: 18, color: AppTheme.accent),
                   const SizedBox(width: 6),
                   Expanded(
                     child: Text('Sujet joint : $_fileName',
-                        style: const TextStyle(
+                        style: TextStyle(
                             fontSize: 13,
                             color: AppTheme.accent,
                             fontWeight: FontWeight.w600)),
@@ -646,14 +647,14 @@ class _MockExamFormScreenState extends State<MockExamFormScreen> {
                       width: 18,
                       height: 18,
                       child: CircularProgressIndicator(
-                          strokeWidth: 2, color: Colors.white))
+                          strokeWidth: 2, color: AppTheme.onFill))
                   : const Icon(Icons.save_outlined),
               label: Text(_saving ? 'Enregistrement…' : 'Enregistrer'),
               onPressed: _saving ? null : _save,
             ),
           ],
         ),
-      ),
+      )),
     );
   }
 }

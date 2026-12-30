@@ -21,8 +21,8 @@ class UserRepository {
     final db = await AppDatabase.instance.database;
     final existing = await currentUser();
     if (existing == null) {
-      final user = AppUser(
-          id: _uuid.v4(), name: name, cycle: cycle, concoursType: type);
+      final user =
+          AppUser(id: _uuid.v4(), name: name, cycle: cycle, concoursType: type);
       await db.insert('users', user.toMap());
       return user;
     }

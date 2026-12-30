@@ -6,6 +6,7 @@ import '../models/enums.dart';
 import '../models/past_paper.dart';
 import '../state/app_state.dart';
 import '../theme/app_theme.dart';
+import '../widgets/page_body.dart';
 import 'past_paper_admin_screen.dart';
 import 'past_paper_detail_screen.dart';
 
@@ -33,8 +34,8 @@ class _PastPapersScreenState extends State<PastPapersScreen> {
   Future<void> _load() async {
     final st = context.read<AppState>();
     final cycle = st.cycle ?? Cycle.officier;
-    final papers =
-        await _repo.forCycle(cycle, concoursType: st.concoursType?.code ?? 'TOUS');
+    final papers = await _repo.forCycle(cycle,
+        concoursType: st.concoursType?.code ?? 'TOUS');
     setState(() {
       _papers = papers;
       _loading = false;
@@ -50,11 +51,13 @@ class _PastPapersScreenState extends State<PastPapersScreen> {
   List<PastPaper> get _filtered {
     if (_query.trim().isEmpty) return _papers;
     final q = _query.toLowerCase();
-    return _papers.where((p) =>
-        p.title.toLowerCase().contains(q) ||
-        (p.subject ?? '').toLowerCase().contains(q) ||
-        p.statement.toLowerCase().contains(q) ||
-        p.correction.toLowerCase().contains(q)).toList();
+    return _papers
+        .where((p) =>
+            p.title.toLowerCase().contains(q) ||
+            (p.subject ?? '').toLowerCase().contains(q) ||
+            p.statement.toLowerCase().contains(q) ||
+            p.correction.toLowerCase().contains(q))
+        .toList();
   }
 
   @override
@@ -67,9 +70,9 @@ class _PastPapersScreenState extends State<PastPapersScreen> {
     final years = byYear.keys.toList()..sort((a, b) => b.compareTo(a));
 
     return Scaffold(
-      backgroundColor: const Color(0xFFF2F5F7),
+      backgroundColor: AppTheme.surface,
       appBar: AppBar(
-        title: const Text('Anciens sujets & corrigés'),
+        title: const Text('Annales et corrigés'),
         actions: [
           IconButton(
             tooltip: 'Gérer',
@@ -86,57 +89,60 @@ class _PastPapersScreenState extends State<PastPapersScreen> {
           ),
         ],
       ),
-      body: _loading
-          ? const Center(child: CircularProgressIndicator())
-          : _papers.isEmpty
-              ? const Center(child: Text('Aucun sujet disponible pour ce cycle.'))
-              : Column(
-                  children: [
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(16, 12, 16, 6),
-                      child: TextField(
-                        controller: _searchCtrl,
-                        decoration: InputDecoration(
-                          hintText: 'Rechercher dans les sujets…',
-                          prefixIcon: const Icon(Icons.search),
-                          suffixIcon: _query.isEmpty
-                              ? null
-                              : IconButton(
-                                  icon: const Icon(Icons.clear),
-                                  onPressed: () {
-                                    _searchCtrl.clear();
-                                    setState(() => _query = '');
-                                  }),
-                          border: OutlineInputBorder(
-                              borderRadius: BorderRadius.circular(12)),
-                          isDense: true,
-                        ),
-                        onChanged: (v) => setState(() => _query = v),
-                      ),
-                    ),
-                    Expanded(
-                      child: _filtered.isEmpty
-                          ? const Center(child: Text('Aucun résultat.'))
-                          : ListView(
-                              padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
-                              children: [
-                                for (final y in years) ...[
-                                  Padding(
-                                    padding:
-                                        const EdgeInsets.only(top: 8, bottom: 6),
-                                    child: Text('Session $y',
-                                        style: const TextStyle(
-                                            fontSize: 16,
-                                            fontWeight: FontWeight.w800,
-                                            color: AppTheme.navy)),
-                                  ),
-                                  for (final p in byYear[y]!) _card(p),
-                                ],
-                              ],
+      body: PageBody(
+          child: _loading
+              ? const Center(child: CircularProgressIndicator())
+              : _papers.isEmpty
+                  ? const Center(
+                      child: Text('Aucun sujet disponible pour ce cycle.'))
+                  : Column(
+                      children: [
+                        Padding(
+                          padding: const EdgeInsets.fromLTRB(16, 12, 16, 6),
+                          child: TextField(
+                            controller: _searchCtrl,
+                            decoration: InputDecoration(
+                              hintText: 'Rechercher dans les sujets…',
+                              prefixIcon: const Icon(Icons.search),
+                              suffixIcon: _query.isEmpty
+                                  ? null
+                                  : IconButton(
+                                      icon: const Icon(Icons.clear),
+                                      onPressed: () {
+                                        _searchCtrl.clear();
+                                        setState(() => _query = '');
+                                      }),
+                              border: OutlineInputBorder(
+                                  borderRadius: BorderRadius.circular(12)),
+                              isDense: true,
                             ),
-                    ),
-                  ],
-                ),
+                            onChanged: (v) => setState(() => _query = v),
+                          ),
+                        ),
+                        Expanded(
+                          child: _filtered.isEmpty
+                              ? const Center(child: Text('Aucun résultat.'))
+                              : ListView(
+                                  padding:
+                                      const EdgeInsets.fromLTRB(16, 4, 16, 16),
+                                  children: [
+                                    for (final y in years) ...[
+                                      Padding(
+                                        padding: const EdgeInsets.only(
+                                            top: 8, bottom: 6),
+                                        child: Text('Session $y',
+                                            style: TextStyle(
+                                                fontSize: 16,
+                                                fontWeight: FontWeight.w800,
+                                                color: AppTheme.primary)),
+                                      ),
+                                      for (final p in byYear[y]!) _card(p),
+                                    ],
+                                  ],
+                                ),
+                        ),
+                      ],
+                    )),
     );
   }
 
@@ -152,7 +158,7 @@ class _PastPapersScreenState extends State<PastPapersScreen> {
           padding: const EdgeInsets.all(14),
           child: Row(
             children: [
-              const Icon(Icons.description_outlined,
+              Icon(Icons.description_outlined,
                   color: AppTheme.accent, size: 30),
               const SizedBox(width: 12),
               Expanded(
@@ -166,12 +172,11 @@ class _PastPapersScreenState extends State<PastPapersScreen> {
                     Text(p.statement,
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                            fontSize: 12, color: Colors.grey.shade600)),
+                        style: TextStyle(fontSize: 12, color: AppTheme.muted)),
                   ],
                 ),
               ),
-              const Icon(Icons.chevron_right, color: Colors.grey),
+              Icon(Icons.chevron_right, color: AppTheme.muted),
             ],
           ),
         ),

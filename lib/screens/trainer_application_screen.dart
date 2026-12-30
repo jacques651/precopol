@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import '../data/repositories/trainer_application_repository.dart';
 import '../state/app_state.dart';
 import '../theme/app_theme.dart';
+import '../widgets/page_body.dart';
 
 /// Parcours candidat pour demander l'accès à l'espace formateur.
 class TrainerApplicationScreen extends StatefulWidget {
@@ -71,30 +72,31 @@ class _TrainerApplicationScreenState extends State<TrainerApplicationScreen> {
   Widget build(BuildContext context) {
     final userName = context.watch<AppState>().user?.name ?? '';
     return Scaffold(
-      backgroundColor: const Color(0xFFF2F5F7),
+      backgroundColor: AppTheme.surface,
       appBar: AppBar(title: const Text('Devenir formateur')),
-      body: _loading
-          ? const Center(child: CircularProgressIndicator())
-          : ListView(
-              padding: const EdgeInsets.all(20),
-              children: [
-                const Icon(Icons.school_outlined,
-                    size: 48, color: AppTheme.navy),
-                const SizedBox(height: 14),
-                const Text('Candidature formateur',
-                    textAlign: TextAlign.center,
-                    style:
-                        TextStyle(fontSize: 23, fontWeight: FontWeight.w800)),
-                const SizedBox(height: 8),
-                const Text(
-                  'Déposez votre demande. L’administrateur la valide avant l’ouverture de votre espace personnel.',
-                  textAlign: TextAlign.center,
-                  style: TextStyle(color: Colors.black54, height: 1.4),
-                ),
-                const SizedBox(height: 24),
-                _content(userName),
-              ],
-            ),
+      body: PageBody.narrow(
+          child: _loading
+              ? const Center(child: CircularProgressIndicator())
+              : ListView(
+                  padding: const EdgeInsets.all(20),
+                  children: [
+                    Icon(Icons.school_outlined,
+                        size: 48, color: AppTheme.primary),
+                    const SizedBox(height: 14),
+                    const Text('Candidature formateur',
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                            fontSize: 23, fontWeight: FontWeight.w800)),
+                    const SizedBox(height: 8),
+                    Text(
+                      'Déposez votre demande. L’administrateur la valide avant l’ouverture de votre espace personnel.',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(color: AppTheme.muted, height: 1.4),
+                    ),
+                    const SizedBox(height: 24),
+                    _content(userName),
+                  ],
+                )),
     );
   }
 
@@ -174,7 +176,7 @@ class _TrainerApplicationScreenState extends State<TrainerApplicationScreen> {
             const SizedBox(height: 8),
             Text(detail,
                 textAlign: TextAlign.center,
-                style: const TextStyle(color: Colors.black54)),
+                style: TextStyle(color: AppTheme.muted)),
             if (approved) ...[
               const SizedBox(height: 20),
               FilledButton.icon(

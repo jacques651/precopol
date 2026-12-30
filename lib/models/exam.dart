@@ -58,6 +58,6 @@ class ExamSession {
   bool get isEliminated => results.any((r) => r.isEliminatory);
 
   String get mention => isEliminated
-      ? 'Recalé — Note éliminatoire (< 07/20)'
+      ? 'Recalé · Note éliminatoire (< 07/20)'
       : (globalScore >= 10 ? 'Admissible' : 'Non admissible');
 }
