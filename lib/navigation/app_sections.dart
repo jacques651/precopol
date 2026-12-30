@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../data/account_service.dart';
 import '../models/enums.dart';
 import '../screens/admis_screen.dart';
 import '../screens/ads_screen.dart';
@@ -280,11 +281,18 @@ final List<NavSection> adminSections = <NavSection>[
       ),
     ],
   ),
-  const NavSection(
-    id: 'codes',
-    icon: Icons.vpn_key_outlined,
-    label: 'Codes formateur',
-  ),
+  // Avec un serveur, les droits d'un compte remplacent les codes.
+  AccountService.instance == null
+      ? const NavSection(
+          id: 'codes',
+          icon: Icons.vpn_key_outlined,
+          label: 'Codes formateur',
+        )
+      : const NavSection(
+          id: 'formateurs',
+          icon: Icons.school_outlined,
+          label: 'Formateurs',
+        ),
   const NavSection(
     id: 'parametres',
     icon: Icons.settings_outlined,

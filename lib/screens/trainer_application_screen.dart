@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../data/account_service.dart';
 import '../data/repositories/trainer_application_repository.dart';
 import '../state/app_state.dart';
 import '../theme/app_theme.dart';
@@ -21,6 +22,7 @@ class _TrainerApplicationScreenState extends State<TrainerApplicationScreen> {
   TrainerApplication? _application;
   bool _loading = true;
   bool _submitting = false;
+  String? _error;
 
   @override
   void initState() {
@@ -37,12 +39,21 @@ class _TrainerApplicationScreenState extends State<TrainerApplicationScreen> {
   Future<void> _load() async {
     final user = context.read<AppState>().user;
     if (user == null) return;
-    final application = await _repository.latest(user.id);
-    if (!mounted) return;
-    setState(() {
-      _application = application;
-      _loading = false;
-    });
+    try {
+      final application = await _repository.latest(user.id);
+      if (!mounted) return;
+      setState(() {
+        _application = application;
+        _error = null;
+        _loading = false;
+      });
+    } on AccountException catch (error) {
+      if (!mounted) return;
+      setState(() {
+        _error = error.message;
+        _loading = false;
+      });
+    }
   }
 
   Future<void> _submit() async {
@@ -51,20 +62,36 @@ class _TrainerApplicationScreenState extends State<TrainerApplicationScreen> {
     final name = _nameController.text.trim();
     if (user == null || name.isEmpty) return;
     setState(() => _submitting = true);
-    await _repository.request(user.id, name);
+    try {
+      await _repository.request(user.id, name);
+      if (!mounted) return;
+      _nameController.clear();
+      await _load();
+    } on AccountException catch (error) {
+      _show(error.message);
+    } finally {
+      if (mounted) setState(() => _submitting = false);
+    }
+  }
+
+  void _show(String message) {
     if (!mounted) return;
-    _nameController.clear();
-    await _load();
+    ScaffoldMessenger.of(context)
+        .showSnackBar(SnackBar(content: Text(message)));
   }
 
   Future<void> _openTrainerSpace() async {
     final application = _application;
     if (application?.code == null) return;
-    await context.read<AppState>().enterFormateur(
+    final opened = await context.read<AppState>().enterFormateur(
           name: application!.name,
           code: application.code!,
         );
     if (!mounted) return;
+    if (!opened) {
+      _show('Accès indisponible. Vérifiez votre connexion Internet.');
+      return;
+    }
     Navigator.of(context).popUntil((route) => route.isFirst);
   }
 
@@ -101,6 +128,16 @@ class _TrainerApplicationScreenState extends State<TrainerApplicationScreen> {
   }
 
   Widget _content(String userName) {
+    if (_error != null) {
+      return Column(
+        children: [
+          Text(_error!,
+              textAlign: TextAlign.center,
+              style: TextStyle(color: AppTheme.danger)),
+          TextButton(onPressed: _load, child: const Text('Réessayer')),
+        ],
+      );
+    }
     final application = _application;
     if (application == null) {
       return Card(

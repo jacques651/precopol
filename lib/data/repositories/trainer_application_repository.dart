@@ -1,4 +1,6 @@
 import 'package:uuid/uuid.dart';
+import '../../models/account.dart';
+import '../account_service.dart';
 import '../app_database.dart';
 import 'formateur_code_repository.dart';
 
@@ -23,10 +25,29 @@ class TrainerApplication {
           candidateName: m['candidate_name'] as String?);
 }
 
+/// Demandes d'accès formateur : sur le serveur s'il est configuré, sinon dans
+/// la base de l'appareil.
 class TrainerApplicationRepository {
+  AccountService? get _server => AccountService.instance;
+
+  static TrainerApplication _fromServer(TrainerRequest r) => TrainerApplication(
+      id: r.id,
+      userId: r.userId,
+      name: r.displayName,
+      status: r.status,
+      code: r.status == 'APPROVED' ? r.userId : null,
+      candidateName: r.candidateName);
+
   final _uuid = const Uuid();
   final _codes = FormateurCodeRepository();
   Future<TrainerApplication?> latest(String userId) async {
+    final server = _server;
+    if (server != null) {
+      final request = await server.latestTrainerRequest();
+      // Accès retiré : la personne peut déposer une nouvelle demande.
+      if (request == null || request.status == 'REVOKED') return null;
+      return _fromServer(request);
+    }
     final db = await AppDatabase.instance.database;
     final r = await db.rawQuery('''
       SELECT ta.*, u.name AS candidate_name
@@ -40,6 +61,8 @@ class TrainerApplicationRepository {
   }
 
   Future<void> request(String userId, String name) async {
+    final server = _server;
+    if (server != null) return server.requestTrainerAccess(name);
     final db = await AppDatabase.instance.database;
     await db.insert('trainer_applications', {
       'id': _uuid.v4(),
@@ -53,6 +76,10 @@ class TrainerApplicationRepository {
   Future<int> pendingCount() async => (await pending()).length;
 
   Future<List<TrainerApplication>> pending() async {
+    final server = _server;
+    if (server != null) {
+      return (await server.pendingTrainerRequests()).map(_fromServer).toList();
+    }
     final db = await AppDatabase.instance.database;
     final r = await db.rawQuery('''
       SELECT ta.*, u.name AS candidate_name
@@ -65,6 +92,10 @@ class TrainerApplicationRepository {
   }
 
   Future<void> review(TrainerApplication a, bool approved) async {
+    final server = _server;
+    if (server != null) {
+      return server.reviewTrainerRequest(a.id, approved: approved);
+    }
     final db = await AppDatabase.instance.database;
     String? code;
     if (approved) code = (await _codes.generate(label: a.name)).code;

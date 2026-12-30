@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import 'package:share_plus/share_plus.dart';
 
+import '../data/account_service.dart';
 import '../data/repositories/formateur_code_repository.dart';
 import '../data/repositories/participant_repository.dart';
 import '../data/repositories/settings_repository.dart';
@@ -23,6 +24,7 @@ import '../widgets/pastel_tile.dart';
 import '../widgets/tile_grid.dart';
 import 'main_scaffold.dart';
 import 'section_hub_screen.dart';
+import 'trainer_access_screen.dart';
 
 /// Espace Administrateur : gestion complète de la plateforme.
 class AdminHomeScreen extends StatefulWidget {
@@ -40,6 +42,9 @@ class _AdminHomeScreenState extends State<AdminHomeScreen>
   final ParticipantRepository _participantRepo = ParticipantRepository();
   final TrainerApplicationRepository _trainerApplications =
       TrainerApplicationRepository();
+
+  /// Les droits viennent des comptes en ligne : plus aucun code.
+  final bool _hasServer = AccountService.instance != null;
 
   // ============================================================
   // DONNÉES
@@ -162,8 +167,12 @@ class _AdminHomeScreenState extends State<AdminHomeScreen>
 
       final user = await _userRepo.currentUser();
       final participants = await _participantRepo.all();
-      final pendingTrainerApplications =
-          await _trainerApplications.pendingCount();
+      var pendingTrainerApplications = _pendingTrainerApplications;
+      try {
+        pendingTrainerApplications = await _trainerApplications.pendingCount();
+      } on AccountException {
+        // Hors ligne : le reste du tableau de bord s'affiche quand même.
+      }
 
       if (!mounted) {
         return;
@@ -756,13 +765,14 @@ PRECO-PN - Export des données
 ========================================
 Date : ${DateTime.now()}
 
+${_hasServer ? '' : '''
 Codes formateurs :
 - Total : ${_codes.length}
 - Actifs : $_activeCount
 - Utilisés : $_usedCount
 - Taux d'utilisation : ${(_usageRate * 100).toStringAsFixed(0)} %
 
-Utilisateurs :
+'''}Utilisateurs :
 - Total : $_totalUsers
 
 Participants :
@@ -819,8 +829,10 @@ Structure des concours :
           const SectionHubScreen(
               section: 1,
               tagline: 'Demandes, programmes, contenus et offres Premium'),
-          _page(_buildCodesList(_filteredCodes),
-              action: _buildFloatingActionButton()),
+          _hasServer
+              ? _page(const TrainerAccessList())
+              : _page(_buildCodesList(_filteredCodes),
+                  action: _buildFloatingActionButton()),
           _page(_buildSettings()),
         ],
       );
@@ -879,30 +891,33 @@ Structure des concours :
 
           TileGrid(
             children: [
-              _buildDashboardCard(
-                icon: Icons.vpn_key,
-                value: '${_codes.length}',
-                label: 'Codes générés',
-                color: AppTheme.primary,
-              ),
-              _buildDashboardCard(
-                icon: Icons.check_circle,
-                value: '$activeCount',
-                label: 'Codes actifs',
-                color: AppTheme.muted,
-              ),
+              if (!_hasServer)
+                _buildDashboardCard(
+                  icon: Icons.vpn_key,
+                  value: '${_codes.length}',
+                  label: 'Codes générés',
+                  color: AppTheme.primary,
+                ),
+              if (!_hasServer)
+                _buildDashboardCard(
+                  icon: Icons.check_circle,
+                  value: '$activeCount',
+                  label: 'Codes actifs',
+                  color: AppTheme.muted,
+                ),
               _buildDashboardCard(
                 icon: Icons.people,
                 value: '$_totalParticipants',
                 label: 'Participants',
                 color: AppTheme.danger,
               ),
-              _buildDashboardCard(
-                icon: Icons.percent,
-                value: '${(usageRate * 100).toStringAsFixed(0)}%',
-                label: 'Taux d\'utilisation',
-                color: AppTheme.info,
-              ),
+              if (!_hasServer)
+                _buildDashboardCard(
+                  icon: Icons.percent,
+                  value: '${(usageRate * 100).toStringAsFixed(0)}%',
+                  label: 'Taux d\'utilisation',
+                  color: AppTheme.info,
+                ),
               PastelTile(
                 icon: Icons.fact_check_outlined,
                 title: '$_pendingTrainerApplications',
@@ -926,83 +941,84 @@ Structure des concours :
           // UTILISATION DES CODES
           // ------------------------------------------------------
 
-          Container(
-            padding: const EdgeInsets.all(16),
-            decoration: BoxDecoration(
-              color: AppTheme.card,
-              borderRadius: BorderRadius.circular(14),
-              boxShadow: [
-                BoxShadow(
-                  color: AppTheme.shadow,
-                  blurRadius: 8,
-                  offset: const Offset(0, 2),
-                ),
-              ],
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    const Text(
-                      'Utilisation des codes',
-                      style: TextStyle(
-                        fontWeight: FontWeight.bold,
-                        fontSize: 14,
-                      ),
-                    ),
-                    Text(
-                      '${(usageRate * 100).toStringAsFixed(0)}%',
-                      style: TextStyle(
-                        fontWeight: FontWeight.bold,
-                        color: usageRate > 0.5
-                            ? AppTheme.success
-                            : AppTheme.warning,
-                        fontSize: 14,
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 8),
-                ClipRRect(
-                  borderRadius: BorderRadius.circular(6),
-                  child: LinearProgressIndicator(
-                    value: usageRate,
-                    backgroundColor: AppTheme.surfaceAlt,
-                    valueColor: AlwaysStoppedAnimation<Color>(
-                      usageRate > 0.7
-                          ? AppTheme.success
-                          : usageRate > 0.3
-                              ? AppTheme.warning
-                              : AppTheme.danger,
-                    ),
-                    minHeight: 8,
+          if (!_hasServer)
+            Container(
+              padding: const EdgeInsets.all(16),
+              decoration: BoxDecoration(
+                color: AppTheme.card,
+                borderRadius: BorderRadius.circular(14),
+                boxShadow: [
+                  BoxShadow(
+                    color: AppTheme.shadow,
+                    blurRadius: 8,
+                    offset: const Offset(0, 2),
                   ),
-                ),
-                const SizedBox(height: 4),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Text(
-                      '$usedCount utilisés sur ${_codes.length}',
-                      style: TextStyle(
-                        fontSize: 12,
-                        color: AppTheme.muted,
+                ],
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      const Text(
+                        'Utilisation des codes',
+                        style: TextStyle(
+                          fontWeight: FontWeight.bold,
+                          fontSize: 14,
+                        ),
                       ),
-                    ),
-                    Text(
-                      '${_codes.length - usedCount} disponibles',
-                      style: TextStyle(
-                        fontSize: 12,
-                        color: AppTheme.muted,
+                      Text(
+                        '${(usageRate * 100).toStringAsFixed(0)}%',
+                        style: TextStyle(
+                          fontWeight: FontWeight.bold,
+                          color: usageRate > 0.5
+                              ? AppTheme.success
+                              : AppTheme.warning,
+                          fontSize: 14,
+                        ),
                       ),
+                    ],
+                  ),
+                  const SizedBox(height: 8),
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(6),
+                    child: LinearProgressIndicator(
+                      value: usageRate,
+                      backgroundColor: AppTheme.surfaceAlt,
+                      valueColor: AlwaysStoppedAnimation<Color>(
+                        usageRate > 0.7
+                            ? AppTheme.success
+                            : usageRate > 0.3
+                                ? AppTheme.warning
+                                : AppTheme.danger,
+                      ),
+                      minHeight: 8,
                     ),
-                  ],
-                ),
-              ],
+                  ),
+                  const SizedBox(height: 4),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Text(
+                        '$usedCount utilisés sur ${_codes.length}',
+                        style: TextStyle(
+                          fontSize: 12,
+                          color: AppTheme.muted,
+                        ),
+                      ),
+                      Text(
+                        '${_codes.length - usedCount} disponibles',
+                        style: TextStyle(
+                          fontSize: 12,
+                          color: AppTheme.muted,
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
             ),
-          ),
         ],
       ),
     );
@@ -1722,18 +1738,19 @@ Structure des concours :
           // SÉCURITÉ
           // ------------------------------------------------------
 
-          _buildSettingsCard(
-            title: 'Sécurité',
-            icon: Icons.security_outlined,
-            items: [
-              SettingsItem(
-                title: 'Code administrateur',
-                subtitle: 'Modifier le code d\'accès admin',
-                icon: Icons.key,
-                onTap: _changeAdminCode,
-              ),
-            ],
-          ),
+          if (!_hasServer)
+            _buildSettingsCard(
+              title: 'Sécurité',
+              icon: Icons.security_outlined,
+              items: [
+                SettingsItem(
+                  title: 'Code administrateur',
+                  subtitle: 'Modifier le code d\'accès admin',
+                  icon: Icons.key,
+                  onTap: _changeAdminCode,
+                ),
+              ],
+            ),
 
           const SizedBox(height: 16),
 

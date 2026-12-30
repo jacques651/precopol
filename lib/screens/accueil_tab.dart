@@ -86,7 +86,8 @@ class AccueilTab extends StatelessWidget {
 
   Widget _trainerNotification(AppState state) {
     final user = state.user;
-    if (user == null) return const SizedBox.shrink();
+    // Avec un serveur, l'espace s'ouvre depuis « Mon compte ».
+    if (user == null || state.hasServer) return const SizedBox.shrink();
     return FutureBuilder<TrainerApplication?>(
       future: TrainerApplicationRepository().latest(user.id),
       builder: (context, snapshot) {

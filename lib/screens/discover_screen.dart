@@ -1,11 +1,13 @@
 import 'package:flutter/material.dart';
 
 import '../config/public_test.dart';
+import '../data/account_service.dart';
 import '../theme/app_theme.dart';
 import '../widgets/page_body.dart';
 import '../widgets/sample_question.dart';
 import '../widgets/theme_mode_button.dart';
 import '../widgets/tile_grid.dart';
+import 'account_screen.dart';
 import 'identification_screen.dart';
 import 'welcome_screen.dart';
 
@@ -63,7 +65,8 @@ class DiscoverScreen extends StatelessWidget {
                     const _Step(1, 'Indiquez votre nom et votre concours'),
                     const _Step(2, 'Révisez les cours et les annales'),
                     const _Step(3, 'Entraînez-vous et suivez vos progrès'),
-                    if (!kPublicTest) ...[
+                    // Avec un serveur, chacun entre par son compte.
+                    if (!kPublicTest && AccountService.instance == null) ...[
                       const SizedBox(height: 16),
                       Center(
                         child: TextButton.icon(
@@ -209,6 +212,20 @@ class DiscoverScreen extends StatelessWidget {
             'Sans mot de passe ni adresse e-mail',
             style: TextStyle(color: AppTheme.frameIcon, fontSize: 13),
           ),
+          if (AccountService.instance != null) ...[
+            const SizedBox(height: 8),
+            TextButton(
+              style: TextButton.styleFrom(
+                foregroundColor: AppTheme.frameAccent,
+                padding: EdgeInsets.zero,
+              ),
+              onPressed: () => Navigator.push(
+                context,
+                MaterialPageRoute<void>(builder: (_) => const AccountScreen()),
+              ),
+              child: const Text('J\'ai déjà un compte · Se connecter'),
+            ),
+          ],
         ],
       );
 }

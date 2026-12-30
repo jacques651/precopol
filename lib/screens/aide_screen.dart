@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../config/public_test.dart';
+import '../data/account_service.dart';
 import '../theme/app_theme.dart';
 import '../widgets/page_body.dart';
 
@@ -16,28 +17,28 @@ class AideScreen extends StatelessWidget {
       body: PageBody.narrow(
           child: ListView(
         padding: const EdgeInsets.all(16),
-        children: const [
-          _Section(
+        children: [
+          const _Section(
             icon: Icons.flag_outlined,
             title: 'Objectif',
             text: 'PRECO-PN t\'accompagne dans la préparation aux '
                 'concours de la Police Nationale du Burkina Faso. '
                 'Tout fonctionne hors connexion, sur ton appareil.',
           ),
-          _Section(
+          const _Section(
             icon: Icons.quiz_outlined,
             title: 'S\'entraîner',
             text: 'Fais des séries de QCM par thème, avec correction sourcée '
                 'sur les textes. Suis ta progression dans « Outils ».',
           ),
-          _Section(
+          const _Section(
             icon: Icons.assignment_outlined,
             title: 'Concours blanc',
             text:
                 'Compose sur des épreuves complètes chronométrées. Le corrigé '
                 'se débloque à la fin du temps imparti.',
           ),
-          _Section(
+          const _Section(
             icon: Icons.smart_toy_outlined,
             title: 'Assistant IA',
             text:
@@ -45,14 +46,23 @@ class AideScreen extends StatelessWidget {
                 'locale, même sans Internet. En ligne, il reformule davantage.',
           ),
           if (!kPublicTest)
-            _Section(
-              icon: Icons.workspace_premium_outlined,
-              title: 'Formateur / Administrateur',
-              text:
-                  'Accès réservé par code, depuis la page de démarrage. Le formateur gère '
-                  'ses formations, participants et paiements ; l\'administrateur '
-                  'crée les codes d\'accès formateurs.',
-            ),
+            AccountService.instance != null
+                ? const _Section(
+                    icon: Icons.workspace_premium_outlined,
+                    title: 'Formateur / Administrateur',
+                    text:
+                        'Créez un compte, puis déposez une demande depuis « Mon '
+                        'compte ». L\'administrateur la valide et votre espace '
+                        'formateur s\'ouvre.',
+                  )
+                : const _Section(
+                    icon: Icons.workspace_premium_outlined,
+                    title: 'Formateur / Administrateur',
+                    text:
+                        'Accès réservé par code, depuis la page de démarrage. Le formateur gère '
+                        'ses formations, participants et paiements ; l\'administrateur '
+                        'crée les codes d\'accès formateurs.',
+                  ),
         ],
       )),
     );

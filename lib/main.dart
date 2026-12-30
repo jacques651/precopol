@@ -1,7 +1,10 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import 'app.dart';
+import 'config/server_config.dart';
 import 'data/app_database.dart';
 import 'data/database_setup.dart';
 import 'data/repositories/formateur_code_repository.dart';
@@ -20,8 +23,10 @@ Future<void> main() async {
     // Initialisation de la base locale.
     await AppDatabase.instance.database;
 
-    // Initialise les codes formateur par défaut.
-    await FormateurCodeRepository().ensureDefaults();
+    // Sans serveur, l'accès formateur repose encore sur des codes locaux.
+    if (!ServerConfig.isConfigured) {
+      await FormateurCodeRepository().ensureDefaults();
+    }
   } catch (e, stackTrace) {
     debugPrint('Erreur initialisation application : $e');
     debugPrintStack(stackTrace: stackTrace);
@@ -31,6 +36,9 @@ Future<void> main() async {
   // échoué : sinon l'application resterait bloquée sur le chargement.
   await appState.load();
   await ThemeController.instance.load();
+
+  // En arrière-plan : le démarrage ne doit jamais attendre le réseau.
+  unawaited(appState.refreshAccount());
 
   runApp(
     ChangeNotifierProvider<AppState>.value(

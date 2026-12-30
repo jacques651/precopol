@@ -1,0 +1,40 @@
+# Serveur commun (Supabase)
+
+Sans configuration, l'application garde tout sur l'appareil, comme avant. Avec
+le serveur, les comptes et les rôles remplacent les codes d'accès.
+
+## Mise en place
+
+1. Créer un projet sur https://supabase.com (offre gratuite). Garder le mot de
+   passe de la base hors du dépôt, qui est public.
+2. Dans « SQL Editor », exécuter les fichiers de `backend/supabase/migrations/`,
+   dans l'ordre de leur nom.
+3. Dans « Authentication », fixer la longueur minimale du mot de passe à 8.
+   Pour les tests seulement, désactiver « Confirm email » : le service d'envoi
+   fourni n'écrit qu'aux membres du projet. Une adresse n'est alors pas vérifiée.
+4. Copier `serveur.example.json` vers `serveur.json` (ignoré par git), avec
+   l'adresse du projet et la clé **publique** (`sb_publishable_...`). La clé
+   secrète ne doit jamais entrer dans l'application.
+5. Lancer avec `flutter run --dart-define-from-file=serveur.json`. Les scripts
+   de compilation lisent ce fichier tout seuls.
+
+## Premier administrateur
+
+Créer le compte dans l'application, puis exécuter dans « SQL Editor » :
+
+```sql
+update public.profiles set role = 'ADMIN'
+where id = (select id from auth.users where email = 'ADRESSE');
+```
+
+Les formateurs sont ensuite validés depuis l'espace administrateur.
+
+## Avant l'ouverture au public
+
+Brancher un service d'envoi d'e-mails (SMTP), réactiver « Confirm email »,
+afficher le code `{{ .Token }}` dans les modèles « Confirm signup » et « Reset
+password », puis passer `SERVEUR_EMAIL` à `true`.
+
+## Tests des règles d'accès
+
+`npm install` puis `npm test`.
