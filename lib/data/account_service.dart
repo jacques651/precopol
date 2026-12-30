@@ -8,6 +8,7 @@ import 'package:supabase/supabase.dart';
 import '../config/server_config.dart';
 import '../models/account.dart';
 import '../models/enums.dart';
+import '../models/shared_content.dart';
 import '../utils/app_logger.dart';
 
 /// Erreur à afficher telle quelle à l'utilisateur.
@@ -66,6 +67,11 @@ abstract class AccountService {
   Future<void> reviewTrainerRequest(String id, {required bool approved});
   Future<List<Account>> trainers();
   Future<void> revokeTrainer(String userId);
+
+  /// Contenus publiés après [version], du plus ancien au plus récent.
+  /// Accessible sans compte.
+  Future<List<SharedContent>> contentsAfter(int version, {required int limit});
+  Future<void> publishContents(List<SharedContent> contents);
 }
 
 class SupabaseAccountService implements AccountService {
@@ -312,6 +318,24 @@ class SupabaseAccountService implements AccountService {
   @override
   Future<void> revokeTrainer(String userId) => _run(() =>
       _client.rpc<void>('revoke_trainer', params: {'target_user': userId}));
+
+  @override
+  Future<List<SharedContent>> contentsAfter(int version,
+      {required int limit}) async {
+    final rows = await _run(() => _client
+        .from('shared_contents')
+        .select('key, kind, payload, deleted, version')
+        .gt('version', version)
+        .order('version', ascending: true)
+        .limit(limit));
+    return rows.map(SharedContent.fromMap).toList();
+  }
+
+  @override
+  Future<void> publishContents(List<SharedContent> contents) =>
+      _run(() => _client
+          .from('shared_contents')
+          .upsert([for (final content in contents) content.toMap()]));
 
   /// Traduit les erreurs du serveur en messages clairs.
   Future<T> _run<T>(Future<T> Function() action) async {

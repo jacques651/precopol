@@ -36,7 +36,7 @@ class AppDatabase {
   // - tarif attendu par formation ;
   // - lien paiement -> formation ;
   // - statut d'accès à la formation piloté par le paiement.
-  static const int _dbVersion = 19;
+  static const int _dbVersion = 20;
 
   Database? _db;
 
@@ -206,6 +206,7 @@ class AppDatabase {
     batch.execute(_createPremiumSubscriptionsSql);
     batch.execute(_createFormationForumsSql);
     batch.execute(_createTrainerApplicationsSql);
+    batch.execute(_createContentSyncSql);
     for (final sql in _indexSql) {
       batch.execute(sql);
     }
@@ -689,6 +690,11 @@ class AppDatabase {
         await _safeExecute(db, sql);
       }
     }
+
+    // V20 : contenus partagés par le serveur.
+    if (oldVersion < 20) {
+      await _safeExecute(db, _createContentSyncSql);
+    }
   }
 
   // =============================================================
@@ -969,6 +975,14 @@ class AppDatabase {
     CREATE TABLE IF NOT EXISTS formation_forums (
       formation_id TEXT PRIMARY KEY REFERENCES formations(id) ON DELETE CASCADE,
       group_id INTEGER, group_name TEXT, status TEXT NOT NULL DEFAULT 'PENDING', created_at TEXT
+    );
+  ''';
+
+  /// Dernière version de chaque contenu commune à l'appareil et au serveur.
+  static const String _createContentSyncSql = '''
+    CREATE TABLE IF NOT EXISTS content_sync (
+      kind TEXT NOT NULL, local_id INTEGER NOT NULL, key TEXT NOT NULL UNIQUE,
+      synced TEXT NOT NULL DEFAULT '', PRIMARY KEY(kind, local_id)
     );
   ''';
   static const List<String> _indexSql = [
