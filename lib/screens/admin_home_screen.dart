@@ -817,7 +817,8 @@ Structure des concours :
         pages: [
           _page(_buildDashboard()),
           const SectionHubScreen(
-              section: 1, tagline: 'Demandes, programmes et offres Premium'),
+              section: 1,
+              tagline: 'Demandes, programmes, contenus et offres Premium'),
           _page(_buildCodesList(_filteredCodes),
               action: _buildFloatingActionButton()),
           _page(_buildSettings()),

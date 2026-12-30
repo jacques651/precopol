@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 
+import '../config/public_test.dart';
 import '../models/enums.dart';
+import '../screens/coming_soon_screen.dart';
 
 /// Une fonction de l'application, présente à un seul endroit du menu.
 class NavItem {
@@ -10,6 +12,7 @@ class NavItem {
     required this.label,
     required this.subtitle,
     required this.builder,
+    this.needsServer = false,
   });
 
   final String id;
@@ -17,6 +20,14 @@ class NavItem {
   final String label;
   final String subtitle;
   final WidgetBuilder builder;
+
+  /// Fonction qui attend un serveur : fermée dans la version de test publique.
+  final bool needsServer;
+
+  bool get closed => kPublicTest && needsServer;
+  String get caption => closed ? 'Bientôt disponible' : subtitle;
+  Widget build(BuildContext context) =>
+      closed ? ComingSoonScreen(title: label) : builder(context);
 }
 
 /// Une rubrique du menu : un onglet sur téléphone, un groupe sur ordinateur.
@@ -81,7 +92,7 @@ class ShellNav extends ChangeNotifier {
     _tab = section;
     _openItem = item;
     notifyListeners();
-    await navigator.push(MaterialPageRoute<void>(builder: item.builder));
+    await navigator.push(MaterialPageRoute<void>(builder: item.build));
     if (token == _token) _openItem = null;
     // Même remplacée, la page fermée peut avoir changé des données affichées.
     notifyListeners();

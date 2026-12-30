@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../config/public_test.dart';
 import '../theme/app_theme.dart';
 import '../widgets/page_body.dart';
 
@@ -43,14 +44,15 @@ class AideScreen extends StatelessWidget {
                 'Pose tes questions : l\'assistant répond à partir de la banque '
                 'locale, même sans Internet. En ligne, il reformule davantage.',
           ),
-          _Section(
-            icon: Icons.workspace_premium_outlined,
-            title: 'Formateur / Administrateur',
-            text:
-                'Accès réservé par code, depuis « Outils ». Le formateur gère '
-                'ses formations, participants et paiements ; l\'administrateur '
-                'crée les codes d\'accès formateurs.',
-          ),
+          if (!kPublicTest)
+            _Section(
+              icon: Icons.workspace_premium_outlined,
+              title: 'Formateur / Administrateur',
+              text:
+                  'Accès réservé par code, depuis l\'écran de création du parcours. Le formateur gère '
+                  'ses formations, participants et paiements ; l\'administrateur '
+                  'crée les codes d\'accès formateurs.',
+            ),
         ],
       )),
     );

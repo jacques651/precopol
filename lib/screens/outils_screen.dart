@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../config/public_test.dart';
 import '../data/repositories/trainer_application_repository.dart';
 import '../models/enums.dart';
 import '../state/app_state.dart';
@@ -10,6 +11,7 @@ import '../widgets/page_body.dart';
 import 'ai_settings_screen.dart';
 import 'aide_screen.dart';
 import 'chat_screen.dart';
+import 'coming_soon_screen.dart';
 import 'premium_screen.dart';
 import 'trainer_application_screen.dart';
 
@@ -38,8 +40,14 @@ class OutilsScreen extends StatelessWidget {
             context,
             icon: Icons.workspace_premium_outlined,
             title: 'Premium autonome',
-            subtitle: 'Offres et demande d\'activation',
-            onTap: () => _push(context, const PremiumScreen()),
+            subtitle: kPublicTest
+                ? 'Bientôt disponible'
+                : 'Offres et demande d\'activation',
+            onTap: () => _push(
+                context,
+                kPublicTest
+                    ? const ComingSoonScreen(title: 'Premium autonome')
+                    : const PremiumScreen()),
           ),
           _tile(
             context,
@@ -65,7 +73,7 @@ class OutilsScreen extends StatelessWidget {
             onTap: () => _push(context, const AiSettingsScreen()),
           ),
           const Divider(height: 24),
-          _trainerEntry(context, state),
+          if (!kPublicTest) _trainerEntry(context, state),
           _tile(
             context,
             icon: Icons.logout,

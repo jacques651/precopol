@@ -1,11 +1,13 @@
 import 'package:flutter/material.dart';
 
+import '../config/public_test.dart';
 import '../data/repositories/candidate_training_repository.dart';
 import '../data/repositories/settings_repository.dart';
 import '../models/enums.dart';
 import '../theme/app_theme.dart';
 import '../utils/app_logger.dart';
 import '../widgets/page_body.dart';
+import 'coming_soon_screen.dart';
 import 'join_formation_screen.dart';
 
 /// Mes formations : toutes les demandes, sessions actives et archives.
@@ -42,8 +44,12 @@ class _TrainingHubScreenState extends State<TrainingHubScreen> {
   }
 
   Future<void> _join() async {
-    await Navigator.push(context,
-        MaterialPageRoute(builder: (_) => const JoinFormationScreen()));
+    await Navigator.push(
+        context,
+        MaterialPageRoute(
+            builder: (_) => kPublicTest
+                ? const ComingSoonScreen(title: 'Demander une session')
+                : const JoinFormationScreen()));
     await _load();
   }
 

@@ -10,7 +10,6 @@ import '../widgets/page_body.dart';
 import 'compose_exam_screen.dart';
 import 'generate_subject_screen.dart';
 import 'saved_subjects_screen.dart';
-import 'mock_exam_admin_screen.dart';
 
 /// Concours blanc : liste des épreuves complètes à composer.
 class ConcoursBlancScreen extends StatefulWidget {
@@ -61,19 +60,6 @@ class _ConcoursBlancScreenState extends State<ConcoursBlancScreen> {
             onPressed: () => Navigator.push(context,
                 MaterialPageRoute(builder: (_) => const SavedSubjectsScreen())),
           ),
-          IconButton(
-            tooltip: 'Gérer les épreuves',
-            icon: const Icon(Icons.admin_panel_settings_outlined),
-            onPressed: () async {
-              final cycle = context.read<AppState>().cycle ?? Cycle.officier;
-              await Navigator.push(
-                context,
-                MaterialPageRoute(
-                    builder: (_) => MockExamAdminScreen(initialCycle: cycle)),
-              );
-              _load();
-            },
-          ),
         ],
       ),
       body: PageBody.narrow(
@@ -110,8 +96,7 @@ class _ConcoursBlancScreenState extends State<ConcoursBlancScreen> {
                               const SizedBox(height: 12),
                               Text(
                                 'Aucune épreuve disponible.\n'
-                                'Génère-en par IA (inspirées des annales) ou importe-en '
-                                'via l\'administration (icône en haut).',
+                                'Touchez « Générer un sujet inédit » pour en créer une.',
                                 textAlign: TextAlign.center,
                                 style: TextStyle(color: AppTheme.muted),
                               ),

@@ -80,7 +80,7 @@ class AccueilTab extends StatelessWidget {
   Widget _shortcut(int section, NavItem item) => PastelTile(
         icon: item.icon,
         title: item.label,
-        subtitle: item.subtitle,
+        subtitle: item.caption,
         onTap: () => ShellNav.instance.open(item, section: section),
       );
 

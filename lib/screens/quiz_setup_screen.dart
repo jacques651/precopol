@@ -7,7 +7,6 @@ import '../models/enums.dart';
 import '../state/app_state.dart';
 import '../theme/app_theme.dart';
 import '../widgets/page_body.dart';
-import 'quiz_admin_screen.dart';
 import 'quiz_screen.dart';
 
 /// Module 2 — paramétrage d'une série de QCM (thème + nombre de questions).
@@ -47,19 +46,6 @@ class _QuizSetupScreenState extends State<QuizSetupScreen> {
       backgroundColor: AppTheme.surface,
       appBar: AppBar(
         title: const Text('Quiz et QCM'),
-        actions: [
-          IconButton(
-            tooltip: 'Gérer les questions',
-            icon: const Icon(Icons.admin_panel_settings_outlined),
-            onPressed: () async {
-              await Navigator.push(
-                context,
-                MaterialPageRoute(builder: (_) => const QuizAdminScreen()),
-              );
-              _load();
-            },
-          ),
-        ],
       ),
       body: PageBody.narrow(
           child: _loading

@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 
 import '../models/enums.dart';
 import '../state/app_state.dart';
+import '../config/public_test.dart';
 import '../theme/app_theme.dart';
 import '../widgets/page_body.dart';
 import 'welcome_screen.dart';
@@ -116,16 +117,17 @@ class _IdentificationScreenState extends State<IdentificationScreen> {
                               strokeWidth: 2, color: AppTheme.onFill))
                       : const Icon(Icons.arrow_forward),
                   label: Text(_busy ? 'Création...' : 'Créer mon parcours')),
-              const SizedBox(height: 8),
-              TextButton.icon(
-                  onPressed: _busy
-                      ? null
-                      : () => Navigator.push(
-                          context,
-                          MaterialPageRoute(
-                              builder: (_) => const WelcomeScreen())),
-                  icon: const Icon(Icons.admin_panel_settings_outlined),
-                  label: const Text('Accès Formateur / Administrateur')),
+              if (!kPublicTest) const SizedBox(height: 8),
+              if (!kPublicTest)
+                TextButton.icon(
+                    onPressed: _busy
+                        ? null
+                        : () => Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                                builder: (_) => const WelcomeScreen())),
+                    icon: const Icon(Icons.admin_panel_settings_outlined),
+                    label: const Text('Accès Formateur / Administrateur')),
             ]))),
       );
 

@@ -418,10 +418,6 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
           decoration: _darkInput('Code d\'accès formateur'),
           onChanged: (_) => setState(() {}),
         ),
-        const SizedBox(height: 10),
-        _hint('Codes de démonstration : '
-            '${FormateurCodeRepository.defaultCodes.first['code']} '
-            '(fournis par ton administrateur).'),
       ];
 
   List<Widget> _adminFields() => [
@@ -440,14 +436,7 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
           decoration: _darkInput('Code administrateur'),
           onChanged: (_) => setState(() {}),
         ),
-        const SizedBox(height: 10),
-        _hint('Code par défaut : ${SettingsRepository.kDefaultAdminCode} '
-            '(pense à le modifier dans l\'espace admin).'),
       ];
-
-  Widget _hint(String t) => Text(t,
-      textAlign: TextAlign.center,
-      style: const TextStyle(color: AppTheme.onFillMuted, fontSize: 12));
 
   InputDecoration _darkInput(String label) => InputDecoration(
         labelText: label,

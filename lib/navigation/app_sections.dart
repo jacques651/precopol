@@ -13,10 +13,12 @@ import '../screens/knowledge_base_screen.dart';
 import '../screens/learning_admin_screen.dart';
 import '../screens/mock_exam_admin_screen.dart';
 import '../screens/participants_screen.dart';
+import '../screens/past_paper_admin_screen.dart';
 import '../screens/past_papers_screen.dart';
 import '../screens/payments_screen.dart';
 import '../screens/premium_admin_screen.dart';
 import '../screens/progress_screen.dart';
+import '../screens/quiz_admin_screen.dart';
 import '../screens/quiz_setup_screen.dart';
 import '../screens/trainer_applications_admin_screen.dart';
 import '../screens/trainer_sessions_screen.dart';
@@ -97,6 +99,7 @@ final List<NavSection> candidateSections = <NavSection>[
         label: 'Génération par IA',
         subtitle: 'Créer des exercices ou des sujets',
         builder: (_) => const AiGenerateScreen(),
+        needsServer: true,
       ),
     ],
   ),
@@ -116,6 +119,7 @@ final List<NavSection> candidateSections = <NavSection>[
         label: 'Forum général',
         subtitle: 'Entraide et questions ouvertes à tous',
         builder: (_) => const ForumScreen(),
+        needsServer: true,
       ),
       NavItem(
         id: 'groupes',
@@ -123,6 +127,7 @@ final List<NavSection> candidateSections = <NavSection>[
         label: 'Forums de session',
         subtitle: 'Groupes privés, réservés aux membres validés',
         builder: (_) => const GroupsScreen(),
+        needsServer: true,
       ),
     ],
   ),
@@ -244,6 +249,27 @@ final List<NavSection> adminSections = <NavSection>[
         label: 'Programmes',
         subtitle: 'Matières et contenus par concours',
         builder: (_) => const LearningAdminScreen(),
+      ),
+      NavItem(
+        id: 'qcm',
+        icon: Icons.quiz_outlined,
+        label: 'Questions QCM',
+        subtitle: 'Ajouter, corriger et publier',
+        builder: (_) => const QuizAdminScreen(),
+      ),
+      NavItem(
+        id: 'epreuves',
+        icon: Icons.timer_outlined,
+        label: 'Épreuves',
+        subtitle: 'Sujets des examens blancs',
+        builder: (_) => const MockExamAdminScreen(),
+      ),
+      NavItem(
+        id: 'annales',
+        icon: Icons.folder_open_outlined,
+        label: 'Annales',
+        subtitle: 'Anciens sujets et corrigés',
+        builder: (_) => const PastPaperAdminScreen(),
       ),
       NavItem(
         id: 'premium',

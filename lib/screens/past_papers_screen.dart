@@ -7,7 +7,6 @@ import '../models/past_paper.dart';
 import '../state/app_state.dart';
 import '../theme/app_theme.dart';
 import '../widgets/page_body.dart';
-import 'past_paper_admin_screen.dart';
 import 'past_paper_detail_screen.dart';
 
 /// Module Anciens sujets — liste des annales par année.
@@ -73,21 +72,6 @@ class _PastPapersScreenState extends State<PastPapersScreen> {
       backgroundColor: AppTheme.surface,
       appBar: AppBar(
         title: const Text('Annales et corrigés'),
-        actions: [
-          IconButton(
-            tooltip: 'Gérer',
-            icon: const Icon(Icons.admin_panel_settings_outlined),
-            onPressed: () async {
-              final cycle = context.read<AppState>().cycle ?? Cycle.officier;
-              await Navigator.push(
-                context,
-                MaterialPageRoute(
-                    builder: (_) => PastPaperAdminScreen(initialCycle: cycle)),
-              );
-              _load();
-            },
-          ),
-        ],
       ),
       body: PageBody(
           child: _loading

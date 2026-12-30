@@ -44,7 +44,7 @@ class SectionHubScreen extends StatelessWidget {
                   PastelTile(
                     icon: item.icon,
                     title: item.label,
-                    subtitle: item.subtitle,
+                    subtitle: item.caption,
                     onTap: () => ShellNav.instance.open(item, section: section),
                   ),
               ],
