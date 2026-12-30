@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
 import '../models/enums.dart';
@@ -217,7 +218,7 @@ class _Sidebar extends StatelessWidget {
   }
 }
 
-class _SidebarEntry extends StatelessWidget {
+class _SidebarEntry extends StatefulWidget {
   const _SidebarEntry({
     required this.icon,
     required this.label,
@@ -233,38 +234,71 @@ class _SidebarEntry extends StatelessWidget {
   final bool nested;
 
   @override
+  State<_SidebarEntry> createState() => _SidebarEntryState();
+}
+
+class _SidebarEntryState extends State<_SidebarEntry> {
+  /// Contour affiché seulement si l'on arrive ici au clavier. Quand la fenêtre
+  /// redevient active, le navigateur place le focus sur la première entrée :
+  /// elle ne doit pas paraître sélectionnée.
+  bool _ring = false;
+
+  void _onFocus(bool focused) {
+    final ring = focused &&
+        HardwareKeyboard.instance.logicalKeysPressed
+            .any(_navigationKeys.contains);
+    if (ring != _ring) setState(() => _ring = ring);
+  }
+
+  static final _navigationKeys = {
+    LogicalKeyboardKey.tab,
+    LogicalKeyboardKey.arrowUp,
+    LogicalKeyboardKey.arrowDown,
+    LogicalKeyboardKey.arrowLeft,
+    LogicalKeyboardKey.arrowRight,
+  };
+
+  @override
   Widget build(BuildContext context) => Padding(
         padding: const EdgeInsets.symmetric(vertical: 1),
         child: Semantics(
           button: true,
-          selected: selected,
+          selected: widget.selected,
           child: InkWell(
             borderRadius: BorderRadius.circular(10),
+            focusColor: Colors.transparent,
+            onFocusChange: _onFocus,
             hoverColor: AppTheme.onFill.withValues(alpha: 0.08),
-            onTap: onTap,
+            onTap: widget.onTap,
             child: Ink(
-              padding: EdgeInsets.fromLTRB(nested ? 22 : 12, 9, 10, 9),
+              padding: EdgeInsets.fromLTRB(widget.nested ? 20 : 10, 7, 8, 7),
               decoration: BoxDecoration(
-                color: selected ? AppTheme.fill : null,
+                color: widget.selected ? AppTheme.fill : null,
                 borderRadius: BorderRadius.circular(10),
+                border: Border.all(
+                  width: 2,
+                  color: _ring ? AppTheme.frameAccent : Colors.transparent,
+                ),
               ),
               child: Row(
                 children: [
-                  Icon(icon,
-                      size: nested ? 18 : 20,
-                      color: selected ? AppTheme.onFill : AppTheme.frameIcon),
+                  Icon(widget.icon,
+                      size: widget.nested ? 18 : 20,
+                      color: widget.selected
+                          ? AppTheme.onFill
+                          : AppTheme.frameIcon),
                   const SizedBox(width: 12),
                   Expanded(
                     child: Text(
-                      label,
+                      widget.label,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
-                        fontSize: nested ? 13 : 14,
-                        fontWeight: nested && !selected
+                        fontSize: widget.nested ? 13 : 14,
+                        fontWeight: widget.nested && !widget.selected
                             ? FontWeight.w500
                             : FontWeight.w700,
-                        color: selected || !nested
+                        color: widget.selected || !widget.nested
                             ? AppTheme.onFill
                             : AppTheme.frameText,
                       ),

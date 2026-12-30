@@ -52,6 +52,28 @@ void main() {
     await _close(tester);
   });
 
+  testWidgets('revenir sur la fenêtre ne met pas « Accueil » en évidence',
+      (tester) async {
+    await _pump(tester, const Size(1366, 768));
+    FocusManager.instance.highlightStrategy =
+        FocusHighlightStrategy.alwaysTraditional;
+    addTearDown(() => FocusManager.instance.highlightStrategy =
+        FocusHighlightStrategy.automatic);
+    final entry = find.ancestor(
+        of: find.text('Apprendre'), matching: find.byType(InkWell));
+    Border border() => ((tester
+            .widget<Ink>(find.descendant(of: entry, matching: find.byType(Ink)))
+            .decoration! as BoxDecoration)
+        .border! as Border);
+    final node = Focus.of(tester.element(find.text('Apprendre')));
+    node.requestFocus();
+    await tester.pump();
+    expect(node.hasFocus, isTrue);
+    expect(border().top.color, Colors.transparent);
+    expect(tester.widget<InkWell>(entry).focusColor, Colors.transparent);
+    await _close(tester);
+  });
+
   testWidgets('téléphone : onglets en bas, sans menu latéral', (tester) async {
     await _pump(tester, const Size(390, 844));
     expect(find.text('Espace candidat'), findsNothing);
