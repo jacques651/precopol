@@ -60,7 +60,7 @@ class _OfflineBannerState extends State<OfflineBanner> {
               SizedBox(width: 8),
               Flexible(
                 child: Text(
-                  'Mode hors ligne — l\'application reste utilisable localement.',
+                  'Mode hors ligne · l\'application reste utilisable localement.',
                   style: TextStyle(
                     color: Colors.white,
                     fontSize: 12,
