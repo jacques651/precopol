@@ -1,0 +1,116 @@
+import 'package:flutter/material.dart';
+
+import '../theme/app_theme.dart';
+
+/// Écran « Aide et guide » — présentation simple et lisible de l'application.
+class AideScreen extends StatelessWidget {
+  const AideScreen({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: const Color(0xFFF2F5F7),
+      appBar: AppBar(title: const Text('Aide et guide')),
+      body: ListView(
+        padding: const EdgeInsets.all(16),
+        children: const [
+          _Section(
+            icon: Icons.flag_outlined,
+            title: 'Objectif',
+            text: 'PRECO-PN t\'accompagne dans la préparation aux '
+                'concours de la Police Nationale du Burkina Faso. '
+                'Tout fonctionne hors connexion, sur ton appareil.',
+          ),
+          _Section(
+            icon: Icons.quiz_outlined,
+            title: 'S\'entraîner',
+            text: 'Fais des séries de QCM par thème, avec correction sourcée '
+                'sur les textes. Suis ta progression dans « Outils ».',
+          ),
+          _Section(
+            icon: Icons.assignment_outlined,
+            title: 'Concours blanc',
+            text:
+                'Compose sur des épreuves complètes chronométrées. Le corrigé '
+                'se débloque à la fin du temps imparti.',
+          ),
+          _Section(
+            icon: Icons.smart_toy_outlined,
+            title: 'Assistant IA',
+            text:
+                'Pose tes questions : l\'assistant répond à partir de la banque '
+                'locale, même sans Internet. En ligne, il reformule davantage.',
+          ),
+          _Section(
+            icon: Icons.workspace_premium_outlined,
+            title: 'Formateur / Administrateur',
+            text:
+                'Accès réservé par code, depuis « Outils ». Le formateur gère '
+                'ses formations, participants et paiements ; l\'administrateur '
+                'crée les codes d\'accès formateurs.',
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _Section extends StatelessWidget {
+  final IconData icon;
+  final String title;
+  final String text;
+
+  const _Section({
+    required this.icon,
+    required this.title,
+    required this.text,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      margin: const EdgeInsets.only(bottom: 12),
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: Colors.grey.shade200),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          CircleAvatar(
+            radius: 20,
+            backgroundColor: AppTheme.navy.withValues(alpha: 0.1),
+            child: Icon(icon, color: AppTheme.navy, size: 20),
+          ),
+          const SizedBox(width: 14),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  title,
+                  style: const TextStyle(
+                    fontSize: 15,
+                    fontWeight: FontWeight.w800,
+                    color: AppTheme.navy,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  text,
+                  style: TextStyle(
+                    fontSize: 13,
+                    height: 1.45,
+                    color: Colors.grey.shade800,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}

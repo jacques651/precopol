@@ -1,0 +1,89 @@
+import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+
+import '../data/repositories/quiz_repository.dart';
+import '../models/content.dart';
+import '../models/enums.dart';
+import '../state/app_state.dart';
+import '../theme/app_theme.dart';
+
+/// Fiches de révision (offline).
+class FlashcardsScreen extends StatefulWidget {
+  const FlashcardsScreen({super.key});
+
+  @override
+  State<FlashcardsScreen> createState() => _FlashcardsScreenState();
+}
+
+class _FlashcardsScreenState extends State<FlashcardsScreen> {
+  final _repo = QuizRepository();
+  List<Flashcard> _cards = [];
+  bool _loading = true;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    final cycle = context.read<AppState>().cycle ?? Cycle.officier;
+    final cards = await _repo.flashcardsForCycle(cycle);
+    setState(() {
+      _cards = cards;
+      _loading = false;
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: const Color(0xFFF2F5F7),
+      appBar: AppBar(title: const Text('Fiches de révision')),
+      body: _loading
+          ? const Center(child: CircularProgressIndicator())
+          : _cards.isEmpty
+              ? const Center(child: Text('Aucune fiche disponible.'))
+              : ListView.builder(
+                  padding: const EdgeInsets.all(16),
+                  itemCount: _cards.length,
+                  itemBuilder: (_, i) {
+                    final c = _cards[i];
+                    return Card(
+                      child: Padding(
+                        padding: const EdgeInsets.all(16),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(c.title,
+                                style: const TextStyle(
+                                    fontWeight: FontWeight.w700, fontSize: 16)),
+                            const SizedBox(height: 8),
+                            Text(c.content,
+                                style: const TextStyle(height: 1.4)),
+                            if (c.articleRef != null) ...[
+                              const SizedBox(height: 10),
+                              Row(
+                                children: [
+                                  const Icon(Icons.gavel,
+                                      size: 15, color: AppTheme.accent),
+                                  const SizedBox(width: 6),
+                                  Expanded(
+                                    child: Text(c.articleRef!,
+                                        style: const TextStyle(
+                                            fontSize: 12,
+                                            color: AppTheme.accent,
+                                            fontStyle: FontStyle.italic)),
+                                  ),
+                                ],
+                              ),
+                            ],
+                          ],
+                        ),
+                      ),
+                    );
+                  },
+                ),
+    );
+  }
+}

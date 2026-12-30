@@ -1,0 +1,64 @@
+import 'package:uuid/uuid.dart';
+
+import '../../models/progress.dart';
+import '../app_database.dart';
+
+/// Mise à jour et lecture du suivi de progression (table user_progress).
+class ProgressRepository {
+  final _uuid = const Uuid();
+
+  /// Enregistre le résultat d'une série de QCM pour un thème.
+  Future<void> recordBatch({
+    required String userId,
+    required int categoryId,
+    required int answered,
+    required int correct,
+  }) async {
+    final db = await AppDatabase.instance.database;
+    final existing = await db.query('user_progress',
+        where: 'user_id = ? AND category_id = ?', whereArgs: [userId, categoryId]);
+
+    if (existing.isEmpty) {
+      final rate = answered == 0 ? 0.0 : correct / answered * 100;
+      await db.insert('user_progress', {
+        'id': _uuid.v4(),
+        'user_id': userId,
+        'category_id': categoryId,
+        'questions_answered': answered,
+        'correct_answers': correct,
+        'success_rate': rate,
+        'last_practiced_at': DateTime.now().toIso8601String(),
+      });
+    } else {
+      final row = existing.first;
+      final newAnswered = (row['questions_answered'] as int) + answered;
+      final newCorrect = (row['correct_answers'] as int) + correct;
+      final rate = newAnswered == 0 ? 0.0 : newCorrect / newAnswered * 100;
+      await db.update(
+        'user_progress',
+        {
+          'questions_answered': newAnswered,
+          'correct_answers': newCorrect,
+          'success_rate': rate,
+          'last_practiced_at': DateTime.now().toIso8601String(),
+        },
+        where: 'id = ?',
+        whereArgs: [row['id']],
+      );
+    }
+  }
+
+  Future<List<CategoryProgress>> progressForUser(String userId) async {
+    final db = await AppDatabase.instance.database;
+    final rows = await db.rawQuery('''
+      SELECT c.id AS category_id, c.name AS name,
+             COALESCE(up.questions_answered, 0) AS questions_answered,
+             COALESCE(up.correct_answers, 0)    AS correct_answers
+      FROM categories c
+      LEFT JOIN user_progress up
+        ON up.category_id = c.id AND up.user_id = ?
+      ORDER BY c.id
+    ''', [userId]);
+    return rows.map(CategoryProgress.fromMap).toList();
+  }
+}

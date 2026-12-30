@@ -1,0 +1,200 @@
+import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+
+import '../models/enums.dart';
+import '../state/app_state.dart';
+import '../theme/app_theme.dart';
+import 'welcome_screen.dart';
+
+/// Configuration compacte du profil candidat et de son parcours.
+class IdentificationScreen extends StatefulWidget {
+  const IdentificationScreen({super.key});
+  @override
+  State<IdentificationScreen> createState() => _IdentificationScreenState();
+}
+
+class _IdentificationScreenState extends State<IdentificationScreen> {
+  final _lastName = TextEditingController();
+  final _firstName = TextEditingController();
+  Gender _gender = Gender.camarade;
+  ConcoursType _type = ConcoursType.professionnel;
+  Cycle _cycle = Cycle.officier;
+  bool _busy = false;
+
+  @override
+  void dispose() {
+    _lastName.dispose();
+    _firstName.dispose();
+    super.dispose();
+  }
+
+  Future<void> _submit() async {
+    final last = _lastName.text.trim();
+    final first = _firstName.text.trim();
+    if (last.isEmpty || first.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Indiquez votre nom et votre prénom.')));
+      return;
+    }
+    FocusManager.instance.primaryFocus?.unfocus();
+    setState(() => _busy = true);
+    await context
+        .read<AppState>()
+        .setProfile(_cycle, _type, name: '$last $first');
+  }
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+        backgroundColor: AppTheme.surface,
+        body: SafeArea(
+            child: ListView(
+                padding: const EdgeInsets.fromLTRB(16, 18, 16, 28),
+                children: [
+              _intro(),
+              const SizedBox(height: 18),
+              _section('1', 'Votre identité', Icons.person_outline, [
+                DropdownButtonFormField<Gender>(
+                    initialValue: _gender,
+                    decoration: const InputDecoration(labelText: 'Civilité'),
+                    items: Gender.values
+                        .map((item) => DropdownMenuItem(
+                            value: item, child: Text(item.label)))
+                        .toList(),
+                    onChanged: (value) =>
+                        setState(() => _gender = value ?? _gender)),
+                const SizedBox(height: 10),
+                Row(children: [
+                  Expanded(
+                      child: _textField(
+                          _lastName, 'Nom', TextCapitalization.characters)),
+                  const SizedBox(width: 10),
+                  Expanded(
+                      child: _textField(
+                          _firstName, 'Prénom', TextCapitalization.words))
+                ]),
+              ]),
+              const SizedBox(height: 12),
+              _section('2', 'Votre concours', Icons.flag_outlined, [
+                DropdownButtonFormField<ConcoursType>(
+                    initialValue: _type,
+                    decoration:
+                        const InputDecoration(labelText: 'Type de concours'),
+                    items: ConcoursType.values
+                        .map((item) => DropdownMenuItem(
+                            value: item, child: Text(item.label)))
+                        .toList(),
+                    onChanged: (value) => setState(() {
+                          _type = value ?? _type;
+                          if (!_type.corps.contains(_cycle)) {
+                            _cycle = _type.corps.first;
+                          }
+                        })),
+                const SizedBox(height: 10),
+                DropdownButtonFormField<Cycle>(
+                    initialValue: _cycle,
+                    decoration:
+                        const InputDecoration(labelText: 'Cycle préparé'),
+                    items: _type.corps
+                        .map((item) => DropdownMenuItem(
+                            value: item, child: Text(item.label)))
+                        .toList(),
+                    onChanged: (value) =>
+                        setState(() => _cycle = value ?? _cycle)),
+              ]),
+              const SizedBox(height: 12),
+              _summary(),
+              const SizedBox(height: 18),
+              FilledButton.icon(
+                  onPressed: _busy ? null : _submit,
+                  icon: _busy
+                      ? const SizedBox(
+                          width: 18,
+                          height: 18,
+                          child: CircularProgressIndicator(
+                              strokeWidth: 2, color: Colors.white))
+                      : const Icon(Icons.arrow_forward),
+                  label: Text(_busy ? 'Création...' : 'Créer mon parcours')),
+              const SizedBox(height: 8),
+              TextButton.icon(
+                  onPressed: _busy
+                      ? null
+                      : () => Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                              builder: (_) => const WelcomeScreen())),
+                  icon: const Icon(Icons.admin_panel_settings_outlined),
+                  label: const Text('Accès Formateur / Administrateur')),
+            ])),
+      );
+
+  Widget _intro() => Row(children: [
+        Container(
+            width: 52,
+            height: 52,
+            padding: const EdgeInsets.all(5),
+            decoration: BoxDecoration(
+                color: Colors.white, borderRadius: BorderRadius.circular(16)),
+            child: Image.asset('assets/images/preco_pn_logo.jpeg')),
+        const SizedBox(width: 12),
+        const Expanded(
+            child:
+                Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text('Créer votre parcours',
+              style: TextStyle(
+                  fontSize: 21,
+                  fontWeight: FontWeight.w800,
+                  color: AppTheme.navy)),
+          SizedBox(height: 2),
+          Text('Compte gratuit et permanent',
+              style: TextStyle(color: AppTheme.ink))
+        ]))
+      ]);
+  Widget _section(
+          String number, String title, IconData icon, List<Widget> children) =>
+      Container(
+          padding: const EdgeInsets.all(14),
+          decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(20),
+              border: Border.all(color: AppTheme.navy.withValues(alpha: .08))),
+          child:
+              Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Row(children: [
+              CircleAvatar(
+                  radius: 14,
+                  backgroundColor: AppTheme.navy,
+                  child: Text(number,
+                      style: const TextStyle(
+                          color: Colors.white, fontWeight: FontWeight.w800))),
+              const SizedBox(width: 9),
+              Icon(icon, color: AppTheme.accent),
+              const SizedBox(width: 7),
+              Text(title,
+                  style: const TextStyle(
+                      fontWeight: FontWeight.w800,
+                      fontSize: 16,
+                      color: AppTheme.navy))
+            ]),
+            const SizedBox(height: 13),
+            ...children
+          ]));
+  Widget _textField(TextEditingController controller, String label,
+          TextCapitalization capitalization) =>
+      TextField(
+          controller: controller,
+          textCapitalization: capitalization,
+          decoration: InputDecoration(labelText: label));
+  Widget _summary() => Container(
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+      decoration: BoxDecoration(
+          color: AppTheme.navy.withValues(alpha: .07),
+          borderRadius: BorderRadius.circular(16)),
+      child: Row(children: [
+        const Icon(Icons.auto_awesome_outlined, color: AppTheme.accent),
+        const SizedBox(width: 10),
+        Expanded(
+            child: Text('${_type.short} · ${_cycle.label}',
+                style: const TextStyle(
+                    fontWeight: FontWeight.w700, color: AppTheme.navy)))
+      ]));
+}
