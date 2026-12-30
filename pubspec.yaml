@@ -3,7 +3,7 @@ description: >-
   Application mobile de préparation aux concours d'Officier et de Commissaire
   de la Police Nationale du Burkina Faso. Fonctionnement offline-first.
 publish_to: 'none'
-version: 0.1.0+1
+version: 0.1.1+2
 
 environment:
   sdk: '>=3.3.0 <4.0.0'
@@ -80,10 +80,10 @@ flutter_launcher_icons:
 # Écran de démarrage — générer avec :
 #   dart run flutter_native_splash:create
 flutter_native_splash:
-  color: "#1F3864"
+  color: "#0F2F2C"
   image: assets/images/preco_pn_logo.jpeg
   android_12:
     image: assets/images/preco_pn_logo.jpeg
-    color: "#1F3864"
+    color: "#0F2F2C"
 
 
