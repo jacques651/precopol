@@ -3,20 +3,20 @@ import 'package:provider/provider.dart';
 
 import '../data/repositories/exam_repository.dart';
 import '../data/repositories/quiz_repository.dart';
+import '../data/repositories/study_repository.dart';
 import '../models/content.dart';
 import '../models/enums.dart';
 import '../models/exam.dart';
+import '../models/study.dart';
 import '../state/app_state.dart';
 import '../navigation/shell_nav.dart';
 import '../theme/app_theme.dart';
+import '../utils/app_logger.dart';
 import '../widgets/page_body.dart';
 import 'exam_result_screen.dart';
 
-/// Module 3 — simulateur d'examen blanc (deux épreuves + note éliminatoire).
-///
-/// Version MVP : chaque épreuve tire un échantillon de questions. Le score est
-/// ramené sur 20, puis la règle réglementaire (< 07/20) est appliquée par la
-/// logique métier d'[ExamSession].
+/// Examen blanc en QCM : les épreuves du concours, une note sur 20 pour chacune
+/// et la règle de la note éliminatoire, appliquée par [ExamSession].
 class ExamScreen extends StatefulWidget {
   const ExamScreen({super.key});
 
@@ -25,7 +25,7 @@ class ExamScreen extends StatefulWidget {
 }
 
 class _ExamScreenState extends State<ExamScreen> with ExerciseInProgress {
-  static const int _questionsPerSubject = 5;
+  static const int _questionsPerSubject = 20;
 
   final _quiz = QuizRepository();
   final _examRepo = ExamRepository();
@@ -36,6 +36,9 @@ class _ExamScreenState extends State<ExamScreen> with ExerciseInProgress {
   final List<_ExamItem> _items = [];
   int _index = 0;
   int? _selected;
+  bool _finishing = false;
+  final _startedAt = DateTime.now();
+  final Map<int, bool> _answers = {};
   final Map<int, int> _correctBySubject = {}; // subjectId -> nb bonnes réponses
 
   @override
@@ -73,6 +76,7 @@ class _ExamScreenState extends State<ExamScreen> with ExerciseInProgress {
       correctBySubject[s.id] = 0;
     }
 
+    if (!mounted) return;
     setState(() {
       _items
         ..clear()
@@ -88,7 +92,11 @@ class _ExamScreenState extends State<ExamScreen> with ExerciseInProgress {
   _ExamItem get _current => _items[_index];
 
   Future<void> _next() async {
-    if (_selected == _current.question.correctIndex) {
+    // Un double appui ne doit pas enregistrer l'examen deux fois.
+    if (_finishing) return;
+    final right = _selected == _current.question.correctIndex;
+    _answers[_current.question.id] = right;
+    if (right) {
       final sid = _current.subject.id;
       _correctBySubject[sid] = (_correctBySubject[sid] ?? 0) + 1;
     }
@@ -103,8 +111,9 @@ class _ExamScreenState extends State<ExamScreen> with ExerciseInProgress {
   }
 
   Future<void> _finish() async {
+    setState(() => _finishing = true);
     final userId = context.read<AppState>().user!.id;
-    final cycle = context.read<AppState>().cycle!;
+    final cycle = context.read<AppState>().cycle ?? Cycle.officier;
     final sessionId = _examRepo.newId();
 
     final results = <ExamResult>[];
@@ -126,11 +135,24 @@ class _ExamScreenState extends State<ExamScreen> with ExerciseInProgress {
       id: sessionId,
       userId: userId,
       cycle: cycle.code,
-      startedAt: DateTime.now(),
+      startedAt: _startedAt,
       finishedAt: DateTime.now(),
       results: results,
     );
-    await _examRepo.saveSession(session);
+    try {
+      await _examRepo.saveSession(session);
+      await StudyRepository().record(userId, StudyLog.exam,
+          answers: _answers,
+          result: StudyResult(
+            title: 'Examen blanc en QCM',
+            correct: _answers.values.where((right) => right).length,
+            total: _items.length,
+            date: DateTime.now().toIso8601String(),
+          ));
+    } catch (error, stackTrace) {
+      // Le candidat voit tout de même sa note.
+      logRecoverableError('exam_screen', error, stackTrace);
+    }
 
     if (!mounted) return;
     Navigator.pushReplacement(
@@ -149,7 +171,7 @@ class _ExamScreenState extends State<ExamScreen> with ExerciseInProgress {
     if (_items.isEmpty) {
       return Scaffold(
         backgroundColor: AppTheme.surface,
-        appBar: AppBar(title: const Text('Concours blanc')),
+        appBar: AppBar(title: const Text('Examen blanc en QCM')),
         body: const Center(child: Text('Banque de questions insuffisante.')),
       );
     }
@@ -157,7 +179,7 @@ class _ExamScreenState extends State<ExamScreen> with ExerciseInProgress {
     final item = _current;
     return Scaffold(
       appBar: AppBar(
-        title: Text('Concours blanc · ${_index + 1}/${_items.length}'),
+        title: Text('Examen blanc · ${_index + 1}/${_items.length}'),
         bottom: PreferredSize(
           preferredSize: const Size.fromHeight(4),
           child: LinearProgressIndicator(
@@ -219,7 +241,7 @@ class _ExamScreenState extends State<ExamScreen> with ExerciseInProgress {
       )),
       bottomNavigationBar: PageActionBar(
         child: FilledButton(
-          onPressed: _selected == null ? null : _next,
+          onPressed: _selected == null || _finishing ? null : _next,
           child: Text(_index + 1 < _items.length ? 'Suivant' : 'Terminer'),
         ),
       ),
