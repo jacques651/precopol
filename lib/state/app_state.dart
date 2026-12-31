@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 
 import '../data/account_service.dart';
 import '../data/content_sync.dart';
+import '../data/repositories/premium_repository.dart';
 import '../data/repositories/settings_repository.dart';
 import '../data/repositories/user_repository.dart';
 import '../models/account.dart';
@@ -200,8 +201,16 @@ class AppState extends ChangeNotifier {
   }
 
   /// Reçoit les contenus publiés, avec ou sans compte.
-  Future<void> syncContents() =>
-      ContentSync.instance.pull(isAdmin: _account?.role == UserRole.admin);
+  Future<void> syncContents() async {
+    try {
+      await PremiumRepository().refresh();
+    } on AccountException {
+      // Hors ligne : la dernière situation connue reste valable.
+    } catch (error, stackTrace) {
+      logRecoverableError('app_state', error, stackTrace);
+    }
+    await ContentSync.instance.pull(isAdmin: _account?.role == UserRole.admin);
+  }
 
   /// Rattache l'appareil au compte qui vient d'être ouvert ou relu.
   Future<void> useAccount(Account account) async {

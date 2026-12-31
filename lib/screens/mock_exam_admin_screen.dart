@@ -1,6 +1,7 @@
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:open_filex/open_filex.dart';
+import 'package:provider/provider.dart';
 import 'package:share_plus/share_plus.dart';
 
 import '../data/ai_quiz_service.dart';
@@ -10,6 +11,7 @@ import '../data/repositories/past_paper_repository.dart';
 import '../data/repositories/settings_repository.dart';
 import '../models/enums.dart';
 import '../models/mock_exam.dart';
+import '../state/app_state.dart';
 import '../theme/app_theme.dart';
 import '../widgets/page_body.dart';
 import 'ai_settings_screen.dart';
@@ -490,6 +492,7 @@ class _MockExamFormScreenState extends State<MockExamFormScreen> {
   String? _filePath;
   String? _fileName;
   String _concoursType = 'TOUS';
+  bool _isPremium = false;
   bool _saving = false;
 
   @override
@@ -507,6 +510,7 @@ class _MockExamFormScreenState extends State<MockExamFormScreen> {
     _filePath = e?.filePath ?? widget.initialFilePath;
     _fileName = e?.fileName ?? widget.initialFileName;
     _concoursType = e?.concoursType ?? 'TOUS';
+    _isPremium = e?.isPremium ?? false;
   }
 
   @override
@@ -533,6 +537,7 @@ class _MockExamFormScreenState extends State<MockExamFormScreen> {
       fileName: _fileName,
       isDraft: widget.exam?.isDraft ?? false,
       concoursType: _concoursType,
+      isPremium: _isPremium,
     );
     if (exam.id == null) {
       await _repo.add(exam);
@@ -586,6 +591,16 @@ class _MockExamFormScreenState extends State<MockExamFormScreen> {
               ],
               onChanged: (v) => setState(() => _concoursType = v ?? 'TOUS'),
             ),
+            const SizedBox(height: 8),
+            if (context.read<AppState>().isAdmin)
+              SwitchListTile(
+                contentPadding: EdgeInsets.zero,
+                title: const Text('Réservé au Premium'),
+                subtitle: const Text(
+                    'Les autres candidats voient seulement le titre'),
+                value: _isPremium,
+                onChanged: (value) => setState(() => _isPremium = value),
+              ),
             const SizedBox(height: 14),
             TextFormField(
               controller: _title,

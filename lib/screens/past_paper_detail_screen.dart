@@ -2,14 +2,28 @@ import 'package:flutter/material.dart';
 import 'package:open_filex/open_filex.dart';
 import 'package:share_plus/share_plus.dart';
 
+import '../data/repositories/past_paper_repository.dart';
 import '../models/past_paper.dart';
 import '../theme/app_theme.dart';
 import '../widgets/page_body.dart';
+import '../widgets/premium_gate.dart';
 
 /// Détail d'un ancien sujet : document joint (Voir/Télécharger) + énoncé/corrigé.
-class PastPaperDetailScreen extends StatelessWidget {
+class PastPaperDetailScreen extends StatefulWidget {
   final PastPaper paper;
   const PastPaperDetailScreen({super.key, required this.paper});
+
+  @override
+  State<PastPaperDetailScreen> createState() => _PastPaperDetailScreenState();
+}
+
+class _PastPaperDetailScreenState extends State<PastPaperDetailScreen> {
+  late PastPaper paper = widget.paper;
+
+  Future<void> _reload() async {
+    final fresh = await PastPaperRepository().byId(paper.id!);
+    if (fresh != null && mounted) setState(() => paper = fresh);
+  }
 
   Future<void> _view(BuildContext context) async {
     if (paper.filePath == null) return;
@@ -96,20 +110,25 @@ class PastPaperDetailScreen extends StatelessWidget {
             SelectableText(paper.statement,
                 style: const TextStyle(fontSize: 14, height: 1.5)),
           ],
-          if (paper.correction.trim().isNotEmpty) ...[
+          if (paper.premiumLocked || paper.correction.trim().isNotEmpty) ...[
             const SizedBox(height: 18),
             _sectionTitle('Corrigé'),
             const SizedBox(height: 6),
-            Container(
-              padding: const EdgeInsets.all(14),
-              decoration: BoxDecoration(
-                color: AppTheme.primary.withValues(alpha: 0.04),
-                borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: AppTheme.border),
-              ),
-              child: SelectableText(paper.correction,
-                  style: const TextStyle(fontSize: 14, height: 1.5)),
-            ),
+            PremiumGate(
+                reserved: paper.isPremium,
+                received: !paper.premiumLocked,
+                what: 'Ce corrigé',
+                onReceived: _reload,
+                child: (_) => Container(
+                      padding: const EdgeInsets.all(14),
+                      decoration: BoxDecoration(
+                        color: AppTheme.primary.withValues(alpha: 0.04),
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(color: AppTheme.border),
+                      ),
+                      child: SelectableText(paper.correction,
+                          style: const TextStyle(fontSize: 14, height: 1.5)),
+                    )),
           ],
           const SizedBox(height: 20),
         ],

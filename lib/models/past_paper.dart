@@ -14,6 +14,12 @@ class PastPaper {
   final String? fileName;
   final String concoursType;
 
+  /// Partie réservée aux abonnés Premium.
+  final bool isPremium;
+
+  /// Le serveur n'a pas encore envoyé la partie réservée.
+  final bool premiumLocked;
+
   const PastPaper({
     this.id,
     required this.year,
@@ -25,6 +31,8 @@ class PastPaper {
     this.filePath,
     this.fileName,
     this.concoursType = 'TOUS',
+    this.isPremium = false,
+    this.premiumLocked = false,
   });
 
   factory PastPaper.fromMap(Map<String, Object?> m) => PastPaper(
@@ -38,6 +46,8 @@ class PastPaper {
         filePath: m['file_path'] as String?,
         fileName: m['file_name'] as String?,
         concoursType: (m['concours_type'] as String?) ?? 'TOUS',
+        isPremium: m['is_premium'] == 1,
+        premiumLocked: m['premium_locked'] == 1,
       );
 
   Map<String, Object?> toMap() => {
@@ -51,5 +61,6 @@ class PastPaper {
         'file_path': filePath,
         'file_name': fileName,
         'concours_type': concoursType,
+        'is_premium': isPremium ? 1 : 0,
       };
 }
