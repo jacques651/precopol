@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../data/account_service.dart';
 import '../data/repositories/premium_repository.dart';
 import '../theme/app_theme.dart';
 import '../widgets/page_body.dart';
@@ -15,6 +16,10 @@ class _PremiumAdminScreenState extends State<PremiumAdminScreen> {
   final _repo = PremiumRepository();
   List<PremiumPlan> _plans = const [];
   List<PremiumRequest> _pending = const [];
+  List<PremiumPayment> _payments = const [];
+
+  /// Null sans serveur ou hors ligne.
+  bool? _paymentsOpen;
   bool _loading = true;
   bool _busy = false;
   String? _error;
@@ -28,9 +33,15 @@ class _PremiumAdminScreenState extends State<PremiumAdminScreen> {
   Future<void> _load() async {
     String? error;
     var pending = _pending;
+    var payments = _payments;
+    var open = _paymentsOpen;
     try {
       await _repo.refresh();
       pending = await _repo.pendingRequests();
+      if (AccountService.instance != null) {
+        open = await _repo.paymentsOpen();
+        payments = await _repo.payments();
+      }
     } catch (e) {
       error = '$e';
     }
@@ -39,6 +50,8 @@ class _PremiumAdminScreenState extends State<PremiumAdminScreen> {
     setState(() {
       _plans = plans;
       _pending = pending;
+      _payments = payments;
+      _paymentsOpen = open;
       _error = error;
       _loading = false;
     });
@@ -92,6 +105,22 @@ class _PremiumAdminScreenState extends State<PremiumAdminScreen> {
     );
     if (confirmed != true) return;
     await _run(() => _repo.review(id: request.id, approved: approved));
+  }
+
+  static String _paymentLine(PremiumPayment payment) {
+    final day = payment.createdAt;
+    String two(int value) => value.toString().padLeft(2, '0');
+    return [
+      payment.planName,
+      '${payment.amount} F',
+      '${two(day.day)}/${two(day.month)}/${day.year}',
+      switch (payment.status) {
+        PaymentStatus.paid => 'Reçu',
+        PaymentStatus.failed => 'Annulé',
+        PaymentStatus.pending => 'En cours',
+      },
+      if (payment.test) 'Essai',
+    ].join(' · ');
   }
 
   Text _heading(String text) => Text(text,
@@ -167,6 +196,29 @@ class _PremiumAdminScreenState extends State<PremiumAdminScreen> {
                               : (active) => _run(() =>
                                   _repo.setPlanActive(plan.id, active: active)),
                         )),
+                      if (_paymentsOpen != null) ...[
+                        const SizedBox(height: 16),
+                        _heading('Paiement en ligne'),
+                        const SizedBox(height: 8),
+                        Card(
+                            child: SwitchListTile(
+                          title: const Text('Orange Money et Moov Money'),
+                          subtitle: const Text(
+                              'Mode d\'essai · aucun argent réel. Un paiement '
+                              'd\'essai réussi active le Premium.'),
+                          value: _paymentsOpen!,
+                          onChanged: _busy
+                              ? null
+                              : (open) => _run(() => AccountService.instance!
+                                  .savePaymentsOpen(open)),
+                        )),
+                        for (final payment in _payments)
+                          Card(
+                              child: ListTile(
+                            title: Text(payment.userName),
+                            subtitle: Text(_paymentLine(payment)),
+                          )),
+                      ],
                     ],
                   ),
                 ),

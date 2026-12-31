@@ -44,6 +44,40 @@ class PremiumRequest {
   final String id, userName, planName;
 }
 
+enum PaymentStatus { pending, paid, failed }
+
+class PremiumPayment {
+  const PremiumPayment(
+      {required this.id,
+      required this.userName,
+      required this.planName,
+      required this.amount,
+      required this.status,
+      required this.test,
+      required this.createdAt});
+
+  factory PremiumPayment.fromMap(Map<String, dynamic> map) => PremiumPayment(
+      id: map['id'] as String,
+      userName: map['user_name'] as String,
+      planName: map['plan_name'] as String,
+      amount: (map['amount'] as num).toInt(),
+      status: switch (map['status']) {
+        'PAID' => PaymentStatus.paid,
+        'FAILED' => PaymentStatus.failed,
+        _ => PaymentStatus.pending,
+      },
+      test: map['test'] as bool,
+      createdAt: DateTime.parse(map['created_at'] as String).toLocal());
+
+  final String id, userName, planName;
+  final int amount;
+  final PaymentStatus status;
+
+  /// Paiement d'essai, sans argent réel.
+  final bool test;
+  final DateTime createdAt;
+}
+
 /// Premium autonome : séparé du rôle candidat et des formations encadrées.
 ///
 /// Avec un serveur, les tables locales sont une copie, lisible hors ligne.
@@ -174,6 +208,40 @@ class PremiumRepository {
       'requested_at': DateTime.now().toIso8601String()
     });
   }
+
+  /// Vrai si ce compte peut payer en ligne. Demande Internet.
+  Future<bool> paymentsOpen() async =>
+      await AccountService.instance?.paymentsOpen() ?? false;
+
+  /// Relit les paiements que ce compte a laissés en cours, par exemple si
+  /// l'application a été fermée avant la confirmation. Renvoie vrai s'il y en
+  /// avait.
+  Future<bool> settlePayments() async {
+    final service = AccountService.instance;
+    if (service == null) return false;
+    final rows = await service.premiumPayments(mine: true);
+    if (!rows.any((row) => row['status'] == 'PENDING')) return false;
+    await service.checkPayments();
+    return true;
+  }
+
+  /// Fait vérifier un paiement, puis met à jour la copie locale.
+  Future<PaymentStatus> checkPayment(String id) async {
+    final service = AccountService.instance!;
+    await service.checkPayments();
+    final payments = await service.premiumPayments(mine: true);
+    await refresh();
+    for (final row in payments) {
+      if (row['id'] == id) return PremiumPayment.fromMap(row).status;
+    }
+    return PaymentStatus.pending;
+  }
+
+  Future<List<PremiumPayment>> payments() async => [
+        for (final row
+            in await AccountService.instance!.premiumPayments(mine: false))
+          PremiumPayment.fromMap(row)
+      ];
 
   Future<List<PremiumRequest>> pendingRequests() async {
     final service = AccountService.instance;
