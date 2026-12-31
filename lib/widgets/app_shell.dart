@@ -8,6 +8,7 @@ import '../navigation/leave_space.dart';
 import '../navigation/shell_nav.dart';
 import '../screens/chat_screen.dart';
 import '../screens/profile_screen.dart';
+import '../screens/trainer_profile_screen.dart';
 import '../state/app_state.dart';
 import '../theme/app_theme.dart';
 import '../theme/theme_controller.dart';
@@ -34,6 +35,15 @@ final NavItem accountItem = NavItem(
   label: 'Mon profil',
   subtitle: 'Progression, concours et compte',
   builder: (_) => const ProfileScreen(),
+);
+
+/// Ouvert depuis le haut de chaque page du formateur.
+final NavItem trainerProfileItem = NavItem(
+  id: 'profil-formateur',
+  icon: Icons.account_circle_outlined,
+  label: 'Mon profil',
+  subtitle: 'Centre, compte et apparence',
+  builder: (_) => const TrainerProfileScreen(),
 );
 
 final NavItem assistantItem = NavItem(
@@ -67,7 +77,7 @@ class AppShell extends StatelessWidget {
         (state.isAdmin || state.isFormateur || state.hasProfile);
     ShellNav.instance.syncRole(signedIn ? role : null);
     final wide = signedIn && media.size.width >= breakpoint;
-    final candidate = signedIn && role == UserRole.candidat;
+    final candidate = role == UserRole.candidat;
 
     return ShellScope(
       hasSidebar: wide,
@@ -95,10 +105,16 @@ class AppShell extends StatelessWidget {
                 child: Column(
                   children: [
                     Expanded(
-                        child: candidate
-                            ? _CandidateFrame(
+                        child: signedIn && role != UserRole.admin
+                            ? _TopFrame(
                                 wide: wide,
-                                initials: _initials(state.userName),
+                                assistant: candidate,
+                                profile: candidate
+                                    ? accountItem
+                                    : trainerProfileItem,
+                                initials: _initials(candidate
+                                    ? state.userName
+                                    : state.formateurName),
                                 child: child)
                             : child),
                     if (wide) const OfflineBanner(),
@@ -123,16 +139,20 @@ String _initials(String? name) {
   return (words.first.characters.first + last).toUpperCase();
 }
 
-/// Ajoute « Assistant » et « Mon profil » en haut à droite des pages du
-/// candidat. Les barres des pages leur réservent la place.
-class _CandidateFrame extends StatelessWidget {
-  const _CandidateFrame({
+/// Ajoute « Mon profil », et « Assistant » pour le candidat, en haut à droite
+/// des pages. Les barres des pages leur réservent la place.
+class _TopFrame extends StatelessWidget {
+  const _TopFrame({
     required this.wide,
+    required this.assistant,
+    required this.profile,
     required this.initials,
     required this.child,
   });
 
   final bool wide;
+  final bool assistant;
+  final NavItem profile;
   final String initials;
   final Widget child;
 
@@ -151,7 +171,12 @@ class _CandidateFrame extends StatelessWidget {
               child: Theme(
                 data: theme.copyWith(
                   appBarTheme: theme.appBarTheme.copyWith(
-                    actionsPadding: EdgeInsets.only(right: wide ? 196 : 104),
+                    actionsPadding: EdgeInsets.only(
+                        right: !assistant
+                            ? (wide ? 72 : 56)
+                            : wide
+                                ? 196
+                                : 104),
                   ),
                 ),
                 child: child!,
@@ -166,33 +191,36 @@ class _CandidateFrame extends StatelessWidget {
                   type: MaterialType.transparency,
                   child: Row(
                     children: [
+                      if (assistant) ...[
+                        _TopButton(
+                          item: assistantItem,
+                          selected: nav.openItem?.id == assistantItem.id,
+                          child: wide
+                              ? const Padding(
+                                  padding: EdgeInsets.symmetric(horizontal: 14),
+                                  child: Row(
+                                    children: [
+                                      Icon(Icons.auto_awesome_outlined,
+                                          size: 18,
+                                          color: AppTheme.frameAccent),
+                                      SizedBox(width: 8),
+                                      Text('Assistant',
+                                          style: TextStyle(
+                                              color: AppTheme.frameAccent,
+                                              fontSize: 14,
+                                              fontWeight: FontWeight.w600)),
+                                    ],
+                                  ),
+                                )
+                              : const Icon(Icons.auto_awesome_outlined,
+                                  size: 20, color: AppTheme.frameAccent),
+                        ),
+                        const SizedBox(width: 8),
+                      ],
                       _TopButton(
-                        item: assistantItem,
-                        selected: nav.openItem?.id == assistantItem.id,
-                        child: wide
-                            ? const Padding(
-                                padding: EdgeInsets.symmetric(horizontal: 14),
-                                child: Row(
-                                  children: [
-                                    Icon(Icons.auto_awesome_outlined,
-                                        size: 18, color: AppTheme.frameAccent),
-                                    SizedBox(width: 8),
-                                    Text('Assistant',
-                                        style: TextStyle(
-                                            color: AppTheme.frameAccent,
-                                            fontSize: 14,
-                                            fontWeight: FontWeight.w600)),
-                                  ],
-                                ),
-                              )
-                            : const Icon(Icons.auto_awesome_outlined,
-                                size: 20, color: AppTheme.frameAccent),
-                      ),
-                      const SizedBox(width: 8),
-                      _TopButton(
-                        item: accountItem,
+                        item: profile,
                         filled: true,
-                        selected: nav.openItem?.id == accountItem.id,
+                        selected: nav.openItem?.id == profile.id,
                         child: Text(initials,
                             style: const TextStyle(
                                 color: AppTheme.onFill,

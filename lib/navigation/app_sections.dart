@@ -4,6 +4,7 @@ import '../data/account_service.dart';
 import '../models/enums.dart';
 import '../screens/admis_screen.dart';
 import '../screens/ai_generate_screen.dart';
+import '../screens/candidates_admin_screen.dart';
 import '../screens/chat_screen.dart';
 import '../screens/concours_blanc_screen.dart';
 import '../screens/flashcards_screen.dart';
@@ -216,6 +217,14 @@ final List<NavSection> adminSections = <NavSection>[
         subtitle: 'Valider ou refuser les accès',
         builder: (_) => const TrainerApplicationsAdminScreen(),
       ),
+      if (AccountService.instance != null)
+        NavItem(
+          id: 'candidats',
+          icon: Icons.people_outline,
+          label: 'Candidats',
+          subtitle: 'Comptes inscrits',
+          builder: (_) => const CandidatesAdminScreen(),
+        ),
       if (AccountService.instance != null) _reports,
     ],
   ),

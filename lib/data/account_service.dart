@@ -72,6 +72,12 @@ abstract class AccountService {
   Future<List<TrainerRequest>> pendingTrainerRequests();
   Future<void> reviewTrainerRequest(String id, {required bool approved});
   Future<List<Account>> trainers();
+
+  /// Nombre de comptes lus à la fois.
+  static const accountPageSize = 50;
+
+  /// Comptes candidats, par nom. Réservé à l'administrateur.
+  Future<List<Account>> candidates({String search = '', int offset = 0});
   Future<void> revokeTrainer(String userId);
 
   /// Contenus publiés après [version], du plus ancien au plus récent.
@@ -387,6 +393,23 @@ class SupabaseAccountService implements AccountService {
         .select()
         .eq('role', UserRole.formateur.code)
         .order('trainer_name', ascending: true));
+    return rows.map(Account.fromMap).toList();
+  }
+
+  @override
+  Future<List<Account>> candidates({String search = '', int offset = 0}) async {
+    var query =
+        _client.from('profiles').select().eq('role', UserRole.candidat.code);
+    if (search.isNotEmpty) {
+      // Ces signes ont un sens particulier dans une recherche.
+      final text = search.replaceAllMapped(
+          RegExp(r'[\\%_]'), (match) => '\\${match[0]}');
+      query = query.ilike('name', '%$text%');
+    }
+    final rows = await _run(() => query
+        .order('name', ascending: true)
+        .order('id', ascending: true)
+        .range(offset, offset + AccountService.accountPageSize - 1));
     return rows.map(Account.fromMap).toList();
   }
 

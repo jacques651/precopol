@@ -7,16 +7,13 @@ import '../data/repositories/payment_repository.dart';
 import '../data/repositories/settings_repository.dart';
 import '../data/training_sync.dart';
 import '../navigation/app_sections.dart';
-import '../navigation/leave_space.dart';
 import '../navigation/shell_nav.dart';
 import '../state/app_state.dart';
 import '../theme/app_theme.dart';
 import '../utils/app_logger.dart';
-import '../widgets/app_shell.dart';
 import '../widgets/header_banner.dart';
 import '../widgets/page_body.dart';
 import '../widgets/pastel_tile.dart';
-import '../widgets/theme_mode_button.dart';
 import '../widgets/tile_grid.dart';
 import 'ads_screen.dart';
 import 'main_scaffold.dart';
@@ -162,13 +159,6 @@ class _TrainerDashboardState extends State<_TrainerDashboard> {
             tooltip: 'Actualiser',
             icon: const Icon(Icons.refresh),
             onPressed: _loadStats,
-          ),
-          if (!ShellScope.hasSidebarOf(context)) const ThemeModeButton(),
-          IconButton(
-            tooltip: 'Quitter',
-            icon: const Icon(Icons.logout),
-            onPressed: () =>
-                confirmLeaveSpace(context, context.read<AppState>()),
           ),
         ],
       ),
