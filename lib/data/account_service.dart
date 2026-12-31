@@ -97,6 +97,20 @@ abstract class AccountService {
   Future<void> setTrainingAccess(String enrollmentId,
       {required bool opensAccess});
 
+  Future<List<Map<String, dynamic>>> premiumPlans();
+
+  /// Demandes et abonnements de ce compte.
+  Future<List<Map<String, dynamic>>> myPremium();
+  Future<List<Map<String, dynamic>>> pendingPremiumRequests();
+  Future<void> createPremiumPlan(
+      {required String name,
+      required int durationDays,
+      required double price,
+      String? benefits});
+  Future<void> setPremiumPlanActive(String id, {required bool active});
+  Future<void> requestPremium(String planId);
+  Future<void> reviewPremium(String id, {required bool approved});
+
   /// Nombre de sujets lus à la fois.
   static const forumPageSize = 30;
 
@@ -463,6 +477,59 @@ class SupabaseAccountService implements AccountService {
         params: {'device': deviceId, 'totals': totals}));
     return others.cast<Map<String, dynamic>>();
   }
+
+  @override
+  Future<List<Map<String, dynamic>>> premiumPlans() =>
+      _run(() => _client.from('premium_plans').select().limit(200));
+
+  @override
+  Future<List<Map<String, dynamic>>> myPremium() async {
+    final id = _client.auth.currentUser?.id;
+    if (id == null) return const [];
+    return _run(() => _client
+        .from('premium_subscriptions')
+        .select()
+        .eq('user_id', id)
+        .order('requested_at', ascending: false)
+        .limit(50));
+  }
+
+  @override
+  Future<List<Map<String, dynamic>>> pendingPremiumRequests() =>
+      _run(() => _client
+          .from('premium_subscriptions')
+          .select()
+          .eq('status', 'PENDING')
+          .order('requested_at', ascending: true)
+          .limit(200));
+
+  @override
+  Future<void> createPremiumPlan(
+          {required String name,
+          required int durationDays,
+          required double price,
+          String? benefits}) =>
+      _run(() => _client.from('premium_plans').insert({
+            'name': name.trim(),
+            'duration_days': durationDays,
+            'price': price,
+            'benefits': benefits,
+          }));
+
+  @override
+  Future<void> setPremiumPlanActive(String id, {required bool active}) =>
+      _run(() => _client
+          .from('premium_plans')
+          .update({'active': active}).eq('id', id));
+
+  @override
+  Future<void> requestPremium(String planId) => _run(() =>
+      _client.rpc<String>('request_premium', params: {'target_plan': planId}));
+
+  @override
+  Future<void> reviewPremium(String id, {required bool approved}) =>
+      _run(() => _client.rpc<void>('review_premium_request',
+          params: {'target_request': id, 'approved': approved}));
 
   static List<ForumPost> _posts(List<dynamic> rows) =>
       [for (final row in rows) ForumPost.fromMap(row as Map<String, dynamic>)];

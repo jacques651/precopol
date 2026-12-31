@@ -4,6 +4,7 @@ import '../data/repositories/premium_repository.dart';
 import '../theme/app_theme.dart';
 import '../widgets/page_body.dart';
 
+/// Offres Premium et demandes à valider.
 class PremiumAdminScreen extends StatefulWidget {
   const PremiumAdminScreen({super.key});
   @override
@@ -12,9 +13,12 @@ class PremiumAdminScreen extends StatefulWidget {
 
 class _PremiumAdminScreenState extends State<PremiumAdminScreen> {
   final _repo = PremiumRepository();
-  List<PremiumPlan> _plans = [];
-  List<Map<String, Object?>> _pending = [];
+  List<PremiumPlan> _plans = const [];
+  List<PremiumRequest> _pending = const [];
   bool _loading = true;
+  bool _busy = false;
+  String? _error;
+
   @override
   void initState() {
     super.initState();
@@ -22,108 +26,232 @@ class _PremiumAdminScreenState extends State<PremiumAdminScreen> {
   }
 
   Future<void> _load() async {
-    final values = await Future.wait<Object>(
-        [_repo.plans(activeOnly: false), _repo.pendingRequests()]);
+    String? error;
+    var pending = _pending;
+    try {
+      await _repo.refresh();
+      pending = await _repo.pendingRequests();
+    } catch (e) {
+      error = '$e';
+    }
+    final plans = await _repo.plans(activeOnly: false);
     if (!mounted) return;
     setState(() {
-      _plans = values[0] as List<PremiumPlan>;
-      _pending = values[1] as List<Map<String, Object?>>;
+      _plans = plans;
+      _pending = pending;
+      _error = error;
       _loading = false;
     });
   }
 
-  Future<void> _create() async {
-    final name = TextEditingController();
-    final days = TextEditingController(text: '30');
-    final price = TextEditingController(text: '0');
-    final ok = await showDialog<bool>(
-        context: context,
-        builder: (_) => AlertDialog(
-                title: const Text('Offre Premium'),
-                content: Column(mainAxisSize: MainAxisSize.min, children: [
-                  TextField(
-                      controller: name,
-                      decoration: const InputDecoration(labelText: 'Nom')),
-                  TextField(
-                      controller: days,
-                      keyboardType: TextInputType.number,
-                      decoration:
-                          const InputDecoration(labelText: 'Durée en jours')),
-                  TextField(
-                      controller: price,
-                      keyboardType: TextInputType.number,
-                      decoration: const InputDecoration(labelText: 'Prix FCFA'))
-                ]),
-                actions: [
-                  TextButton(
-                      onPressed: () => Navigator.pop(context, false),
-                      child: const Text('Annuler')),
-                  FilledButton(
-                      onPressed: () => Navigator.pop(context, true),
-                      child: const Text('Créer'))
-                ]));
-    if (ok == true && name.text.trim().isNotEmpty) {
-      await _repo.createPlan(
-          name: name.text,
-          durationDays: int.tryParse(days.text) ?? 30,
-          price: double.tryParse(price.text) ?? 0);
-      await _load();
+  /// Une action à la fois : un double appui ne valide pas deux fois.
+  Future<void> _run(Future<void> Function() action) async {
+    if (_busy) return;
+    setState(() => _busy = true);
+    try {
+      await action();
+    } catch (error) {
+      if (mounted) {
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text('$error')));
+      }
     }
+    if (mounted) await _load();
+    if (mounted) setState(() => _busy = false);
   }
 
-  Future<void> _review(Map<String, Object?> request, bool approved) async {
-    final plan = _plans.where((p) => p.id == request['plan_id']).first;
-    await _repo.review(
-        id: request['id'] as String,
-        approved: approved,
-        durationDays: plan.durationDays);
-    await _load();
+  Future<void> _create() async {
+    final plan = await showDialog<_NewPlan>(
+        context: context, builder: (_) => const _PlanDialog());
+    if (plan == null) return;
+    await _run(() => _repo.createPlan(
+        name: plan.name,
+        durationDays: plan.days,
+        price: plan.price,
+        benefits: plan.benefits));
   }
+
+  Future<void> _review(PremiumRequest request, bool approved) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(approved ? 'Activer le Premium' : 'Refuser la demande'),
+        content: Text(approved
+            ? '${request.userName} aura accès à « ${request.planName} ». '
+                'Validez seulement après avoir reçu le paiement.'
+            : 'La demande de ${request.userName} sera refusée.'),
+        actions: [
+          TextButton(
+              onPressed: () => Navigator.pop(context, false),
+              child: const Text('Annuler')),
+          FilledButton(
+              onPressed: () => Navigator.pop(context, true),
+              child: Text(approved ? 'Activer' : 'Refuser')),
+        ],
+      ),
+    );
+    if (confirmed != true) return;
+    await _run(() => _repo.review(id: request.id, approved: approved));
+  }
+
+  Text _heading(String text) => Text(text,
+      style: TextStyle(
+          fontSize: 18, fontWeight: FontWeight.w800, color: AppTheme.primary));
 
   @override
   Widget build(BuildContext context) => Scaffold(
-      appBar: AppBar(title: const Text('Premium')),
-      floatingActionButton: FloatingActionButton.extended(
-          onPressed: _create,
-          icon: const Icon(Icons.add),
-          label: const Text('Nouvelle offre')),
-      body: PageBody(
+        appBar: AppBar(title: const Text('Premium')),
+        floatingActionButton: FloatingActionButton.extended(
+            onPressed: _busy ? null : _create,
+            icon: const Icon(Icons.add),
+            label: const Text('Nouvelle offre')),
+        body: PageBody(
           child: _loading
               ? const Center(child: CircularProgressIndicator())
-              : ListView(
-                  padding: const EdgeInsets.fromLTRB(16, 16, 16, 96),
-                  children: [
-                      Text('Demandes en attente',
-                          style: TextStyle(
-                              fontSize: 18,
-                              fontWeight: FontWeight.w800,
-                              color: AppTheme.primary)),
-                      for (final r in _pending)
+              : RefreshIndicator(
+                  onRefresh: _load,
+                  child: ListView(
+                    physics: const AlwaysScrollableScrollPhysics(),
+                    padding: const EdgeInsets.fromLTRB(16, 16, 16, 96),
+                    children: [
+                      if (_error != null)
+                        Padding(
+                          padding: const EdgeInsets.only(bottom: 12),
+                          child: Text(_error!,
+                              style: TextStyle(color: AppTheme.danger)),
+                        ),
+                      _heading('Demandes en attente'),
+                      const SizedBox(height: 8),
+                      if (_pending.isEmpty)
+                        Text('Aucune demande.',
+                            style: TextStyle(color: AppTheme.muted)),
+                      for (final request in _pending)
                         Card(
                             child: ListTile(
-                                title: Text(
-                                    '${r['user_name']} · ${r['plan_name']}'),
-                                trailing: Wrap(children: [
-                                  IconButton(
-                                      onPressed: () => _review(r, false),
-                                      icon: Icon(Icons.close,
-                                          color: AppTheme.danger)),
-                                  IconButton(
-                                      onPressed: () => _review(r, true),
-                                      icon: Icon(Icons.check,
-                                          color: AppTheme.success))
-                                ]))),
+                          title: Text(request.userName),
+                          subtitle: Text(request.planName),
+                          trailing: Wrap(children: [
+                            IconButton(
+                                tooltip: 'Refuser',
+                                onPressed: _busy
+                                    ? null
+                                    : () => _review(request, false),
+                                icon:
+                                    Icon(Icons.close, color: AppTheme.danger)),
+                            IconButton(
+                                tooltip: 'Activer',
+                                onPressed:
+                                    _busy ? null : () => _review(request, true),
+                                icon:
+                                    Icon(Icons.check, color: AppTheme.success)),
+                          ]),
+                        )),
                       const SizedBox(height: 16),
-                      Text('Offres',
-                          style: TextStyle(
-                              fontSize: 18,
-                              fontWeight: FontWeight.w800,
-                              color: AppTheme.primary)),
-                      for (final p in _plans)
+                      _heading('Offres'),
+                      const SizedBox(height: 8),
+                      if (_plans.isEmpty)
+                        Text('Aucune offre.',
+                            style: TextStyle(color: AppTheme.muted)),
+                      for (final plan in _plans)
                         Card(
-                            child: ListTile(
-                                title: Text(p.name),
-                                subtitle: Text(
-                                    '${p.durationDays} jours · ${p.price.toStringAsFixed(0)} F')))
-                    ])));
+                            child: SwitchListTile(
+                          title: Text(plan.name),
+                          subtitle: Text([
+                            '${plan.durationDays} jours',
+                            '${plan.price.toStringAsFixed(0)} F',
+                            plan.active ? 'Proposée' : 'Retirée',
+                          ].join(' · ')),
+                          value: plan.active,
+                          onChanged: _busy
+                              ? null
+                              : (active) => _run(() =>
+                                  _repo.setPlanActive(plan.id, active: active)),
+                        )),
+                    ],
+                  ),
+                ),
+        ),
+      );
+}
+
+typedef _NewPlan = ({String name, int days, double price, String? benefits});
+
+class _PlanDialog extends StatefulWidget {
+  const _PlanDialog();
+
+  @override
+  State<_PlanDialog> createState() => _PlanDialogState();
+}
+
+class _PlanDialogState extends State<_PlanDialog> {
+  final _name = TextEditingController();
+  final _days = TextEditingController(text: '30');
+  final _price = TextEditingController();
+  final _benefits = TextEditingController();
+  String? _error;
+
+  @override
+  void dispose() {
+    for (final field in [_name, _days, _price, _benefits]) {
+      field.dispose();
+    }
+    super.dispose();
+  }
+
+  void _save() {
+    final name = _name.text.trim();
+    final days = int.tryParse(_days.text.trim());
+    final price = int.tryParse(_price.text.replaceAll(RegExp(r'\s'), ''));
+    // Un prix mal lu ne doit jamais devenir une offre gratuite.
+    if (name.isEmpty ||
+        days == null ||
+        days < 1 ||
+        days > 3650 ||
+        price == null ||
+        price < 0) {
+      setState(() => _error = 'Indiquez un nom, une durée de 1 à 3650 jours et '
+          'un prix en francs, sans décimales.');
+      return;
+    }
+    final benefits = _benefits.text.trim();
+    Navigator.pop<_NewPlan>(context, (
+      name: name,
+      days: days,
+      price: price.toDouble(),
+      benefits: benefits.isEmpty ? null : benefits
+    ));
+  }
+
+  Widget _field(TextEditingController controller, String label,
+          {bool number = false, int? max}) =>
+      Padding(
+        padding: const EdgeInsets.only(bottom: 10),
+        child: TextField(
+          controller: controller,
+          maxLength: max,
+          keyboardType: number ? TextInputType.number : null,
+          decoration: InputDecoration(labelText: label),
+        ),
+      );
+
+  @override
+  Widget build(BuildContext context) => AlertDialog(
+        title: const Text('Offre Premium'),
+        content: SingleChildScrollView(
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
+            _field(_name, 'Nom', max: 80),
+            _field(_days, 'Durée en jours', number: true),
+            _field(_price, 'Prix en FCFA', number: true),
+            _field(_benefits, 'Avantages (facultatif)', max: 500),
+            if (_error != null)
+              Text(_error!, style: TextStyle(color: AppTheme.danger)),
+          ]),
+        ),
+        actions: [
+          TextButton(
+              onPressed: () => Navigator.pop(context),
+              child: const Text('Annuler')),
+          FilledButton(onPressed: _save, child: const Text('Créer')),
+        ],
+      );
 }
