@@ -4,15 +4,48 @@
 
 -- Une session n'est annoncée que si son formateur le demande.
 alter table public.training_sessions
-  add column listed boolean not null default false;
+  add column listed boolean not null default false,
+  add column center text check (char_length(center) <= 120),
+  add column starts_on date,
+  add column ends_on date,
+  add column next_meeting_at timestamptz,
+  add constraint training_sessions_dates_check check (ends_on >= starts_on);
 
-create function public.set_training_session_listed(target_session uuid, is_listed boolean)
+-- Le candidat ne lit pas les profils : le nom du centre est copié du profil,
+-- puis le formateur peut le changer pour chaque session.
+create function private.fill_session_center() returns trigger
+language plpgsql security definer set search_path = ''
+as $$
+begin
+  new.center := coalesce(new.center, (
+    select left(coalesce(nullif(btrim(trainer_name), ''), name), 120)
+    from public.profiles where id = new.trainer_id));
+  return new;
+end;
+$$;
+create trigger training_sessions_center
+  before insert on public.training_sessions
+  for each row execute function private.fill_session_center();
+update public.training_sessions as s
+  set center = left(coalesce(nullif(btrim(p.trainer_name), ''), p.name), 120)
+  from public.profiles as p where p.id = s.trainer_id;
+
+-- Remplace toutes les informations pratiques. Un champ vide efface la valeur.
+create function public.set_training_session_details(target_session uuid, details jsonb)
 returns void
 language plpgsql security definer set search_path = ''
 as $$
 begin
   perform private.require_leader(target_session);
-  update public.training_sessions set listed = coalesce(is_listed, false)
+  if (details ->> 'ends_on')::date < (details ->> 'starts_on')::date then
+    raise exception 'La date de fin vient avant la date de début.' using errcode = 'P0001';
+  end if;
+  update public.training_sessions
+  set listed = coalesce((details ->> 'listed')::boolean, false),
+      center = nullif(btrim(details ->> 'center'), ''),
+      starts_on = (details ->> 'starts_on')::date,
+      ends_on = (details ->> 'ends_on')::date,
+      next_meeting_at = (details ->> 'next_meeting_at')::timestamptz
   where id = target_session;
 end;
 $$;
@@ -21,11 +54,12 @@ $$;
 -- partie : il reste réservé aux personnes à qui le formateur le donne.
 create function public.open_training_sessions() returns table (
   id uuid, name text, concours_type text, cycle text,
-  fee_amount numeric, trainer_name text, created_at timestamptz
+  fee_amount numeric, center text, starts_on date, ends_on date
 )
 language sql stable security definer set search_path = ''
 as $$
-  select s.id, s.name, s.concours_type, s.cycle, s.fee_amount, t.name, s.created_at
+  select s.id, s.name, s.concours_type, s.cycle, s.fee_amount,
+    s.center, s.starts_on, s.ends_on
   from public.training_sessions as s
   join public.profiles as t on t.id = s.trainer_id
   join public.profiles as me on me.id = auth.uid()
@@ -144,17 +178,18 @@ grant select on public.training_payments to authenticated;
 create policy training_payments_select on public.training_payments
   for select to authenticated using (private.sees_payment(enrollment_id));
 
+revoke all on function private.fill_session_center() from public, anon, authenticated;
 revoke all on function private.sees_payment(uuid) from public, anon;
 grant execute on function private.sees_payment(uuid) to authenticated;
 revoke all on function
-  public.set_training_session_listed(uuid, boolean),
+  public.set_training_session_details(uuid, jsonb),
   public.open_training_sessions(),
   public.request_listed_training(uuid),
   public.save_training_payment(jsonb),
   public.delete_training_payment(uuid)
   from public, anon;
 grant execute on function
-  public.set_training_session_listed(uuid, boolean),
+  public.set_training_session_details(uuid, jsonb),
   public.open_training_sessions(),
   public.request_listed_training(uuid),
   public.save_training_payment(jsonb),
