@@ -325,7 +325,7 @@ class _Sidebar extends StatelessWidget {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          const Text('PRECO-PN',
+                          const Text('PRECO-POL',
                               style: TextStyle(
                                   color: AppTheme.onFill,
                                   fontSize: 17,

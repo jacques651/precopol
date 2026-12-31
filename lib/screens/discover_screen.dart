@@ -156,7 +156,7 @@ class DiscoverScreen extends StatelessWidget {
           const SizedBox(width: 12),
           const Expanded(
             child: Text(
-              'PRECO-PN',
+              'PRECO-POL',
               style: TextStyle(
                 color: AppTheme.onFill,
                 fontSize: 19,

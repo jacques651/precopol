@@ -160,7 +160,7 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
           ),
           const SizedBox(height: 18),
           const Text(
-            'PRECO-PN',
+            'PRECO-POL',
             textAlign: TextAlign.center,
             style: TextStyle(
               color: AppTheme.onFill,

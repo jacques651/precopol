@@ -157,7 +157,7 @@ class _PaymentScreenState extends State<PaymentScreen>
                     const SizedBox(height: 10),
                     Text(
                         'Orange Money ou Moov Money, sur la page de notre '
-                        'prestataire PayDunya. PRECO-PN ne vous demande jamais '
+                        'prestataire PayDunya. PRECO-POL ne vous demande jamais '
                         'votre code secret.',
                         style: TextStyle(color: AppTheme.muted)),
                   ],

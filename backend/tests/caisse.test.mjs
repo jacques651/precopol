@@ -128,5 +128,5 @@ test('refus clairs pour le candidat, détails gardés sur le serveur', async () 
   assert.equal((await ailleurs.envoyer(demarrer)).status, 502);
   assert.equal(ailleurs.noms().includes('attach_premium_payment'), false);
   const retour = await caisse().traiter(new Request('https://f.test?token=x'));
-  assert.match(await retour.text(), /revenir dans PRECO-PN/);
+  assert.match(await retour.text(), /revenir dans PRECO-POL/);
 });

@@ -15,6 +15,6 @@ flutter build apk --release --target-platform android-arm,android-arm64 \
   --dart-define=PUBLIC_TEST=true "${serveur[@]}"
 apk=build/app/outputs/flutter-apk/app-release.apk
 mkdir -p build/web/assets/telechargement
-cp "$apk" build/web/assets/telechargement/preco-pn-test.apk
+cp "$apk" build/web/assets/telechargement/preco-pol-test.apk
 taille=$(( ($(stat -c %s "$apk") + 500000) / 1000000 ))
 sed "s/@TAILLE@/$taille/" web/telecharger.html > build/web/telecharger.html

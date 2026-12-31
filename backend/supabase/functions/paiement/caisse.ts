@@ -125,10 +125,10 @@ export function creerCaisse(reglages: Reglages, appeler: typeof fetch = fetch) {
     const facture = await paydunya('create', {
       invoice: {
         total_amount: paiement.amount,
-        description: `Premium PRECO-PN · ${paiement.plan}`,
+        description: `Premium PRECO-POL · ${paiement.plan}`,
         channels: MOYENS,
       },
-      store: { name: 'PRECO-PN' },
+      store: { name: 'PRECO-POL' },
       actions: { callback_url: ici, return_url: ici, cancel_url: ici },
     });
     const page = String(facture.response_text);
@@ -147,7 +147,7 @@ export function creerCaisse(reglages: Reglages, appeler: typeof fetch = fetch) {
     if (demande.method === 'GET') {
       // Page de retour après le paiement. Elle n'affirme rien : l'application
       // vérifie elle-même.
-      return new Response('Vous pouvez fermer cette page et revenir dans PRECO-PN.', {
+      return new Response('Vous pouvez fermer cette page et revenir dans PRECO-POL.', {
         headers: { 'content-type': 'text/plain; charset=utf-8' },
       });
     }

@@ -1,4 +1,4 @@
-/// Arborescence officielle de la banque documentaire PRECO-PN.
+/// Arborescence officielle de la banque documentaire PRECO-POL.
 /// Les documents sont rangés par [KnowledgeFolder.id], un identifiant qui
 /// évite les collisions entre dossiers ayant le même libellé (ex. « Codes »).
 class KnowledgeFolder {

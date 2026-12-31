@@ -51,7 +51,7 @@ class _BackupScreenState extends State<BackupScreen> {
       _run('La sauvegarde n\'a pas pu être enregistrée.', () async {
         final bytes = utf8.encode(await _backup.export());
         final day = DateFormat('yyyy-MM-dd-HHmm').format(DateTime.now());
-        final name = 'preco-pn-sauvegarde-$day.json';
+        final name = 'preco-pol-sauvegarde-$day.json';
         final file =
             XFile.fromData(bytes, name: name, mimeType: 'application/json');
         if (kIsWeb) {

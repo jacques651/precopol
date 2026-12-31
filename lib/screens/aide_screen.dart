@@ -21,7 +21,7 @@ class AideScreen extends StatelessWidget {
           const _Section(
             icon: Icons.flag_outlined,
             title: 'Objectif',
-            text: 'PRECO-PN t\'accompagne dans la préparation aux '
+            text: 'PRECO-POL t\'accompagne dans la préparation aux '
                 'concours de la Police Nationale du Burkina Faso. '
                 'Tout fonctionne hors connexion, sur ton appareil.',
           ),

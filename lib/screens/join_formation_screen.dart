@@ -66,7 +66,7 @@ class _JoinFormationScreenState extends State<JoinFormationScreen> {
         cycle: state.cycle?.code,
         concoursType: state.concoursType?.code ?? 'PRO',
         formateurCode: formateurCode,
-        note: 'Profil candidat PRECO-PN',
+        note: 'Profil candidat PRECO-POL',
       ),
       formateurCode: formateurCode,
     );
