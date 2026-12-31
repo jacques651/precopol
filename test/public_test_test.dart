@@ -27,7 +27,7 @@ void main() {
         for (final item in section.items)
           if (item.closed) item.id,
     ];
-    expect(closed, kPublicTest ? ['generation', 'groupes', 'forum'] : isEmpty);
+    expect(closed, kPublicTest ? ['generation', 'forum'] : isEmpty);
   });
 
   testWidgets('l\'accès réservé disparaît en test public', (tester) async {
