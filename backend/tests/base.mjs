@@ -34,8 +34,9 @@ before(async () => {
   await db.exec(`
     create role anon nologin;
     create role authenticated nologin;
+    create role service_role nologin bypassrls;
     create schema auth;
-    grant usage on schema auth, public to anon, authenticated;
+    grant usage on schema auth, public to anon, authenticated, service_role;
     create table auth.users (
       id uuid primary key, email text, raw_user_meta_data jsonb);
     create function auth.uid() returns uuid language sql stable as $$

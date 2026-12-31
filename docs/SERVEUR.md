@@ -79,7 +79,7 @@ clé saisies à la main, ne sont pas repris.
 
 ## Premium
 
-L'administrateur crée les offres et valide les demandes dans « Premium », après
+L'administrateur crée les offres et valide les demandes dans « Offres », après
 avoir été payé en dehors de l'application. Un renouvellement prolonge la période
 en cours.
 
@@ -90,6 +90,30 @@ l'application reste présente dans ses fichiers, même réservée ensuite.
 
 L'appareil garde la date de fin pour fonctionner hors ligne. Les
 offres créées avant le serveur sont à recréer.
+
+## Paiement du Premium (essai seulement)
+
+Le candidat choisit une offre et paie par Orange Money ou Moov Money sur la page
+de PayDunya. Le serveur relit ensuite l'état chez PayDunya, compare le montant,
+puis active le Premium. L'application ne peut pas se déclarer payée. La
+validation par l'administrateur reste possible.
+
+**Aucun argent réel ne passe.** L'adresse d'essai de PayDunya est écrite dans
+`functions/paiement/index.ts`, et une clé qui ne commence pas par `test_` est
+refusée. Passer aux vrais paiements demandera une modification du code.
+
+1. Créer un compte PayDunya Business, puis une application en mode test. Créer
+   aussi un « client fictif » : c'est lui qui paie pendant les essais.
+2. Installer la fonction, depuis `backend/` :
+   `npx supabase functions deploy paiement --project-ref REFERENCE`.
+3. Dans « Edge Functions », « Secrets », ajouter `PAYDUNYA_CLE_PRINCIPALE`,
+   `PAYDUNYA_CLE_PRIVEE` (elle commence par `test_`) et `PAYDUNYA_JETON`.
+4. Dans l'application, l'administrateur ouvre « Offres » et active le paiement
+   en ligne. Il est fermé au départ.
+
+Un paiement d'essai réussi active un vrai accès Premium : ne donner le client
+fictif qu'aux personnes chargées des essais. Supprimer un compte supprime aussi
+la liste de ses paiements ; PayDunya garde la sienne.
 
 ## Assistant IA
 

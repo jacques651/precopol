@@ -1,3 +1,8 @@
 # La base vérifie elle-même le compte (take_ai_request) avant tout appel payant.
 [functions.assistant]
 verify_jwt = false
+
+# Le candidat est vérifié par la base. PayDunya, lui, n'a pas de compte : son
+# signal est toujours relu à la source avant d'agir.
+[functions.paiement]
+verify_jwt = false
