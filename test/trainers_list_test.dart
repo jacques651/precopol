@@ -94,7 +94,11 @@ void main() {
 
   testWidgets('un visiteur lit la liste, puis ouvre un compte pour suivre',
       (tester) async {
+    final semantics = tester.ensureSemantics();
     await show(tester, list);
+    expect(tester.getSemantics(find.text('Centre A')),
+        isSemantics(label: 'C\nCentre A\nBobo\nSuivre', isButton: true));
+    semantics.dispose();
     await tester.tap(find.text('Centre A'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Envoyer ma demande'));

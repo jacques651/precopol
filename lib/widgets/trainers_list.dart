@@ -182,52 +182,63 @@ class _TrainersListState extends State<TrainersList> {
         .map((text) => text.trim())
         .where((text) => text.isNotEmpty)
         .join(' · ');
-    return Material(
-      type: MaterialType.transparency,
-      child: InkWell(
-        onTap: () => _open(card),
-        child: Container(
-          padding: const EdgeInsets.symmetric(vertical: 16),
-          decoration: BoxDecoration(
-              border: Border(bottom: BorderSide(color: AppTheme.border))),
-          child: Row(
-            children: [
-              CircleAvatar(
-                backgroundColor: AppTheme.tint,
-                child: Text(
-                    card.name.trim().isEmpty
-                        ? '·'
-                        : card.name.trim().characters.first.toUpperCase(),
-                    style: TextStyle(
-                        color: AppTheme.accent, fontWeight: FontWeight.w700)),
-              ),
-              const SizedBox(width: 14),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(card.name,
-                        style: TextStyle(
-                            color: AppTheme.ink,
-                            fontSize: 16,
-                            fontWeight: FontWeight.w600)),
-                    if (about.isNotEmpty)
-                      Text(about,
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(color: AppTheme.muted)),
-                  ],
+    // Une ligne, un seul bouton pour les lecteurs d'écran.
+    return MergeSemantics(
+        child: Semantics(
+            button: true,
+            child: Material(
+              type: MaterialType.transparency,
+              child: InkWell(
+                onTap: () => _open(card),
+                child: Container(
+                  padding: const EdgeInsets.symmetric(vertical: 16),
+                  decoration: BoxDecoration(
+                      border:
+                          Border(bottom: BorderSide(color: AppTheme.border))),
+                  child: Row(
+                    children: [
+                      CircleAvatar(
+                        backgroundColor: AppTheme.tint,
+                        child: Text(
+                            card.name.trim().isEmpty
+                                ? '·'
+                                : card.name
+                                    .trim()
+                                    .characters
+                                    .first
+                                    .toUpperCase(),
+                            style: TextStyle(
+                                color: AppTheme.accent,
+                                fontWeight: FontWeight.w700)),
+                      ),
+                      const SizedBox(width: 14),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(card.name,
+                                style: TextStyle(
+                                    color: AppTheme.ink,
+                                    fontSize: 16,
+                                    fontWeight: FontWeight.w600)),
+                            if (about.isNotEmpty)
+                              Text(about,
+                                  maxLines: 2,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(color: AppTheme.muted)),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      Text(link?.status.label ?? 'Suivre',
+                          style: TextStyle(
+                              color: AppTheme.accent,
+                              fontWeight: FontWeight.w700)),
+                    ],
+                  ),
                 ),
               ),
-              const SizedBox(width: 12),
-              Text(link?.status.label ?? 'Suivre',
-                  style: TextStyle(
-                      color: AppTheme.accent, fontWeight: FontWeight.w700)),
-            ],
-          ),
-        ),
-      ),
-    );
+            )));
   }
 }
 
