@@ -95,6 +95,10 @@ abstract class AccountService {
       {required bool approved, required bool opensAccess});
   Future<void> setTrainingAccess(String enrollmentId,
       {required bool opensAccess});
+
+  /// Envoie les totaux de cet appareil et renvoie ceux des autres.
+  Future<List<Map<String, dynamic>>> syncProgress(
+      String deviceId, List<Map<String, Object?>> totals);
 }
 
 class SupabaseAccountService implements AccountService {
@@ -426,6 +430,15 @@ class SupabaseAccountService implements AccountService {
             'target_enrollment': enrollmentId,
             'opens_access': opensAccess,
           }));
+
+  @override
+  Future<List<Map<String, dynamic>>> syncProgress(
+      String deviceId, List<Map<String, Object?>> totals) async {
+    final others = await _run(() => _client.rpc<List<dynamic>>(
+        'sync_my_progress',
+        params: {'device': deviceId, 'totals': totals}));
+    return others.cast<Map<String, dynamic>>();
+  }
 
   /// Traduit les erreurs du serveur en messages clairs.
   Future<T> _run<T>(Future<T> Function() action) async {

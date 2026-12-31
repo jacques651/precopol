@@ -1,6 +1,9 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../data/progress_sync.dart';
 import '../data/repositories/progress_repository.dart';
 import '../data/repositories/quiz_repository.dart';
 import '../models/content.dart';
@@ -73,6 +76,7 @@ class _QuizScreenState extends State<QuizScreen> with ExerciseInProgress {
         answered: _questions.length,
         correct: _correct,
       );
+      unawaited(ProgressSync.instance.sync(force: true));
       if (!mounted) return;
       Navigator.pushReplacement(
         context,
