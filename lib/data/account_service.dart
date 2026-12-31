@@ -68,6 +68,9 @@ abstract class AccountService {
     required Cycle cycle,
     required ConcoursType concoursType,
   });
+
+  /// Nom du centre affiché aux candidats. Réservé aux formateurs.
+  Future<Account> updateCenterName(String name);
   Future<void> signOut();
   Future<void> deleteAccount();
 
@@ -348,6 +351,13 @@ class SupabaseAccountService implements AccountService {
           'cycle': cycle.code,
           'concours_type': concoursType.code,
         }).eq('id', id));
+    return _loadAccount();
+  }
+
+  @override
+  Future<Account> updateCenterName(String name) async {
+    await _run(() => _client
+        .rpc<void>('set_my_center_name', params: {'center_name': name.trim()}));
     return _loadAccount();
   }
 

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../data/account_service.dart';
 import '../navigation/leave_space.dart';
 import '../state/app_state.dart';
 import '../theme/app_theme.dart';
@@ -29,10 +30,15 @@ class _TrainerProfileScreenState extends State<TrainerProfileScreen> {
 
   Future<void> _save(AppState state) async {
     FocusScope.of(context).unfocus();
-    await state.setFormateurName(_name.text);
+    var message = 'Nom enregistré.';
+    try {
+      await state.setFormateurName(_name.text);
+    } on AccountException catch (error) {
+      message = error.message;
+    }
     if (!mounted) return;
     ScaffoldMessenger.of(context)
-        .showSnackBar(const SnackBar(content: Text('Nom enregistré.')));
+        .showSnackBar(SnackBar(content: Text(message)));
   }
 
   @override
@@ -51,32 +57,22 @@ class _TrainerProfileScreenState extends State<TrainerProfileScreen> {
                 children: [
                   const CardTitle('Mon centre'),
                   const SizedBox(height: 10),
-                  // Avec un compte, l'administration a validé ce nom.
+                  TextField(
+                    controller: _name,
+                    onSubmitted: (_) => _save(state),
+                    decoration: const InputDecoration(
+                        labelText: 'Nom du centre ou du formateur'),
+                  ),
+                  const SizedBox(height: 12),
+                  FilledButton(
+                      onPressed: () => _save(state),
+                      child: const Text('Enregistrer')),
                   if (account != null) ...[
+                    const SizedBox(height: 8),
                     Text(
-                        state.formateurName.isEmpty
-                            ? account.name
-                            : state.formateurName,
-                        style: TextStyle(
-                            fontSize: 16,
-                            fontWeight: FontWeight.w600,
-                            color: AppTheme.ink)),
-                    const SizedBox(height: 4),
-                    Text(
-                        'Nom validé par l\'administration. Contactez-la pour '
-                        'le changer.',
+                        'Les formations déjà créées gardent leur nom de '
+                        'centre. Changez-le dans leurs informations.',
                         style: TextStyle(color: AppTheme.muted, height: 1.4)),
-                  ] else ...[
-                    TextField(
-                      controller: _name,
-                      onSubmitted: (_) => _save(state),
-                      decoration: const InputDecoration(
-                          labelText: 'Nom du centre ou du formateur'),
-                    ),
-                    const SizedBox(height: 12),
-                    FilledButton(
-                        onPressed: () => _save(state),
-                        child: const Text('Enregistrer')),
                   ],
                 ],
               ),
