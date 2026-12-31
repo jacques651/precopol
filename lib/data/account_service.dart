@@ -24,6 +24,11 @@ class AccountException implements Exception {
   String toString() => message;
 }
 
+typedef TrainingRows = ({
+  List<Map<String, dynamic>> sessions,
+  List<Map<String, dynamic>> enrollments,
+});
+
 /// Comptes en ligne et droits d'accès.
 abstract class AccountService {
   /// Null tant qu'aucun serveur n'est configuré : tout reste sur l'appareil.
@@ -72,6 +77,24 @@ abstract class AccountService {
   /// Accessible sans compte.
   Future<List<SharedContent>> contentsAfter(int version, {required int limit});
   Future<void> publishContents(List<SharedContent> contents);
+
+  /// Sessions et demandes que ce compte a le droit de voir.
+  Future<TrainingRows> trainings();
+
+  /// Renvoie l'identifiant de la session, dont le serveur choisit le code.
+  Future<String> createTrainingSession({
+    required String name,
+    required String concoursType,
+    String? cycle,
+    double feeAmount = 0,
+  });
+  Future<void> setTrainingSessionStatus(String sessionId, String status);
+  Future<void> requestTraining(String code);
+  Future<void> cancelTraining(String enrollmentId);
+  Future<void> reviewTraining(String enrollmentId,
+      {required bool approved, required bool opensAccess});
+  Future<void> setTrainingAccess(String enrollmentId,
+      {required bool opensAccess});
 }
 
 class SupabaseAccountService implements AccountService {
@@ -336,6 +359,73 @@ class SupabaseAccountService implements AccountService {
       _run(() => _client
           .from('shared_contents')
           .upsert([for (final content in contents) content.toMap()]));
+
+  @override
+  Future<TrainingRows> trainings() async => (
+        sessions: await _allRows('training_sessions'),
+        enrollments: await _allRows('training_enrollments'),
+      );
+
+  /// Le serveur limite chaque réponse : la table est lue par morceaux.
+  Future<List<Map<String, dynamic>>> _allRows(String table) async {
+    const size = 500;
+    final rows = <Map<String, dynamic>>[];
+    while (true) {
+      final page = await _run(() => _client
+          .from(table)
+          .select()
+          .order('id', ascending: true)
+          .range(rows.length, rows.length + size - 1));
+      rows.addAll(page);
+      if (page.length < size) return rows;
+    }
+  }
+
+  @override
+  Future<String> createTrainingSession({
+    required String name,
+    required String concoursType,
+    String? cycle,
+    double feeAmount = 0,
+  }) =>
+      _run(() => _client.rpc<String>('create_training_session', params: {
+            'session_name': name.trim(),
+            'session_type': concoursType,
+            'session_cycle': cycle,
+            'session_fee': feeAmount,
+          }));
+
+  @override
+  Future<void> setTrainingSessionStatus(String sessionId, String status) =>
+      _run(() => _client.rpc<void>('set_training_session_status',
+          params: {'target_session': sessionId, 'next_status': status}));
+
+  @override
+  Future<void> requestTraining(String code) =>
+      _run(() => _client.rpc<String>('request_training_enrollment',
+          params: {'session_code': code}));
+
+  @override
+  Future<void> cancelTraining(String enrollmentId) =>
+      _run(() => _client.rpc<void>('cancel_training_enrollment',
+          params: {'target_enrollment': enrollmentId}));
+
+  @override
+  Future<void> reviewTraining(String enrollmentId,
+          {required bool approved, required bool opensAccess}) =>
+      _run(() => _client.rpc<void>('review_training_enrollment', params: {
+            'target_enrollment': enrollmentId,
+            'approved': approved,
+            'opens_access': opensAccess,
+          }));
+
+  @override
+  Future<void> setTrainingAccess(String enrollmentId,
+          {required bool opensAccess}) =>
+      _run(() => _client.rpc<void>('set_training_access', params: {
+            'target_enrollment': enrollmentId,
+            'opens_access': opensAccess,
+          }));
 
   /// Traduit les erreurs du serveur en messages clairs.
   Future<T> _run<T>(Future<T> Function() action) async {

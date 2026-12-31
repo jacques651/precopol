@@ -4,7 +4,9 @@ import '../../models/enums.dart';
 import '../../models/formation.dart';
 import '../../models/formation_participant.dart';
 import '../../models/participant.dart';
+import '../account_service.dart';
 import '../app_database.dart';
+import '../training_sync.dart';
 import 'formation_repository.dart';
 import 'settings_repository.dart';
 
@@ -12,6 +14,12 @@ import 'settings_repository.dart';
 class FormationParticipantRepository {
   final _uuid = const Uuid();
   final _settings = SettingsRepository();
+
+  /// Demande envoyée au serveur, qui connaît toutes les sessions.
+  Future<void> requestOnline(String code) async {
+    await AccountService.instance!.requestTraining(code);
+    await TrainingSync.instance.refresh();
+  }
 
   Future<FormationParticipant> requestEnrollment({
     required Formation formation,
@@ -101,6 +109,13 @@ class FormationParticipantRepository {
           limit: 1,
         ))
             .isNotEmpty;
+    final service = AccountService.instance;
+    if (service != null) {
+      await service.reviewTraining(enrollmentId,
+          approved: approved, opensAccess: approved && hasPayment);
+      await TrainingSync.instance.refresh();
+      return;
+    }
     final access = !approved
         ? TrainingAccessStatus.locked
         : (hasPayment
@@ -133,6 +148,12 @@ class FormationParticipantRepository {
   }
 
   Future<void> cancelEnrollment(String enrollmentId) async {
+    final service = AccountService.instance;
+    if (service != null) {
+      await service.cancelTraining(enrollmentId);
+      await TrainingSync.instance.refresh();
+      return;
+    }
     final db = await AppDatabase.instance.database;
     await db.update(
       'formation_participants',

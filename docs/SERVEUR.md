@@ -35,6 +35,16 @@ Brancher un service d'envoi d'e-mails (SMTP), réactiver « Confirm email »,
 afficher le code `{{ .Token }}` dans les modèles « Confirm signup » et « Reset
 password », puis passer `SERVEUR_EMAIL` à `true`.
 
+## Formations
+
+Le serveur choisit le code de chaque session et garde les demandes. Le formateur
+ne voit que ses sessions et ses inscrits. Créer une session, demander, annuler
+ou valider exige une connexion ; la dernière copie reste lisible hors ligne.
+
+Les paiements restent sur l'appareil du formateur : seul l'accès qui en découle
+est envoyé, dès que le réseau revient. Les sessions créées avant le serveur
+restent sur leur appareil et ne sont pas transférées.
+
 ## Tests des règles d'accès
 
 `npm install` puis `npm test`.

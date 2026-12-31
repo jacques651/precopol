@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
 import '../data/repositories/formation_participant_repository.dart';
 import '../data/repositories/formation_repository.dart';
 import '../data/repositories/settings_repository.dart';
+import '../data/training_sync.dart';
 import '../models/enums.dart';
 import '../models/formation.dart';
 import '../state/app_state.dart';
@@ -35,7 +37,25 @@ class _TrainerSessionsScreenState extends State<TrainerSessionsScreen> {
     _load();
   }
 
+  /// Affiche d'abord la copie locale, puis les nouveautés du serveur.
   Future<void> _load() async {
+    await _read();
+    if (await TrainingSync.instance.pull() && mounted) await _read();
+    if (mounted) await _openPending();
+  }
+
+  Future<void> _reload() async {
+    await TrainingSync.instance.pull(force: true);
+    if (mounted) await _read();
+  }
+
+  void _showError(Object error) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+        content: Text(error.toString().replaceFirst('Bad state: ', ''))));
+  }
+
+  Future<void> _read() async {
     final state = context.read<AppState>();
     final code = state.isAdmin ? null : await _settings.currentFormateurCode();
     final sessions = state.isAdmin
@@ -49,11 +69,15 @@ class _TrainerSessionsScreenState extends State<TrainerSessionsScreen> {
       _sessions = sessions;
       _loading = false;
     });
+  }
+
+  Future<void> _openPending() async {
+    final code = _formateurCode;
     if (widget.openFirstPending && !_openedPendingRequest && code != null) {
       final formationId =
           await _enrollments.firstPendingFormationIdForFormateur(code);
       Formation? session;
-      for (final item in sessions) {
+      for (final item in _sessions) {
         if (item.id == formationId) {
           session = item;
           break;
@@ -133,26 +157,61 @@ class _TrainerSessionsScreenState extends State<TrainerSessionsScreen> {
       ),
     );
     if (saved != true || _formateurCode == null) return;
-    await _formations.create(
-      formateurCode: _formateurCode!,
-      name: name.text,
-      concoursType: type.code,
-      cycle: cycle.code,
-      feeAmount: fee,
-    );
-    await _load();
+    try {
+      await _formations.create(
+        formateurCode: _formateurCode!,
+        name: name.text,
+        concoursType: type.code,
+        cycle: cycle.code,
+        feeAmount: fee,
+      );
+    } catch (error) {
+      _showError(error);
+    }
+    if (mounted) await _read();
   }
 
   Future<void> _transition(
       Formation session, TrainingSessionStatus next) async {
     try {
       await _formations.setSessionStatus(session.id, next);
-      await _load();
     } catch (error) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-            content: Text(error.toString().replaceFirst('Bad state: ', ''))));
-      }
+      _showError(error);
+    }
+    if (mounted) await _read();
+  }
+
+  Future<void> _decide(BuildContext sheetContext, Formation session,
+      String enrollmentId, bool approved) async {
+    try {
+      await _enrollments.reviewEnrollment(
+          enrollmentId: enrollmentId, approved: approved);
+    } catch (error) {
+      _showError(error);
+    }
+    if (sheetContext.mounted) Navigator.pop(sheetContext);
+    if (mounted) await _review(session);
+  }
+
+  Future<void> _withdraw(BuildContext sheetContext, Formation session,
+      String enrollmentId, String name) async {
+    final confirmed = await showDialog<bool>(
+      context: sheetContext,
+      builder: (context) => AlertDialog(
+        title: const Text('Retirer l\'inscription'),
+        content: Text('$name n\'aura plus accès à cette session.'),
+        actions: [
+          TextButton(
+              onPressed: () => Navigator.pop(context, false),
+              child: const Text('Annuler')),
+          FilledButton(
+              onPressed: () => Navigator.pop(context, true),
+              child: const Text('Retirer')),
+        ],
+      ),
+    );
+    if (confirmed == true && sheetContext.mounted) {
+      await _decide(sheetContext, session, enrollmentId, false);
     }
   }
 
@@ -184,32 +243,23 @@ class _TrainerSessionsScreenState extends State<TrainerSessionsScreen> {
                       ? Wrap(spacing: 4, children: [
                           IconButton(
                             tooltip: 'Refuser',
-                            onPressed: () async {
-                              await _enrollments.reviewEnrollment(
-                                  enrollmentId: entry.enrollment.id,
-                                  approved: false);
-                              if (sheetContext.mounted) {
-                                Navigator.pop(sheetContext);
-                              }
-                              await _review(session);
-                            },
+                            onPressed: () => _decide(sheetContext, session,
+                                entry.enrollment.id, false),
                             icon: Icon(Icons.close, color: AppTheme.danger),
                           ),
                           IconButton(
                             tooltip: 'Valider',
-                            onPressed: () async {
-                              await _enrollments.reviewEnrollment(
-                                  enrollmentId: entry.enrollment.id,
-                                  approved: true);
-                              if (sheetContext.mounted) {
-                                Navigator.pop(sheetContext);
-                              }
-                              await _review(session);
-                            },
+                            onPressed: () => _decide(sheetContext, session,
+                                entry.enrollment.id, true),
                             icon: Icon(Icons.check, color: AppTheme.success),
                           ),
                         ])
-                      : null,
+                      : entry.enrollment.isApproved
+                          ? TextButton(
+                              onPressed: () => _withdraw(sheetContext, session,
+                                  entry.enrollment.id, entry.participant.name),
+                              child: const Text('Retirer'))
+                          : null,
                 ),
               ),
           ],
@@ -239,27 +289,30 @@ class _TrainerSessionsScreenState extends State<TrainerSessionsScreen> {
       body: PageBody(
           child: _loading
               ? const Center(child: CircularProgressIndicator())
-              : ListView(
-                  padding: const EdgeInsets.fromLTRB(16, 16, 16, 96),
-                  children: [
-                    Text('Piloter les sessions',
-                        style: TextStyle(
-                            fontSize: 22,
-                            fontWeight: FontWeight.w800,
-                            color: AppTheme.primary)),
-                    const SizedBox(height: 6),
-                    const Text(
-                        'Créez, ouvrez et clôturez les sessions. Les demandes sont validées une par une.'),
-                    const SizedBox(height: 18),
-                    if (_sessions.isEmpty)
-                      const Card(
-                          child: Padding(
-                              padding: EdgeInsets.all(18),
-                              child: Text(
-                                  'Aucune session. Créez un brouillon puis ouvrez les inscriptions.'))),
-                    for (final session in _sessions) _card(session),
-                  ],
-                )),
+              : RefreshIndicator(
+                  onRefresh: _reload,
+                  child: ListView(
+                    physics: const AlwaysScrollableScrollPhysics(),
+                    padding: const EdgeInsets.fromLTRB(16, 16, 16, 96),
+                    children: [
+                      Text('Piloter les sessions',
+                          style: TextStyle(
+                              fontSize: 22,
+                              fontWeight: FontWeight.w800,
+                              color: AppTheme.primary)),
+                      const SizedBox(height: 6),
+                      const Text(
+                          'Créez, ouvrez et clôturez les sessions. Les demandes sont validées une par une.'),
+                      const SizedBox(height: 18),
+                      if (_sessions.isEmpty)
+                        const Card(
+                            child: Padding(
+                                padding: EdgeInsets.all(18),
+                                child: Text(
+                                    'Aucune session. Créez un brouillon puis ouvrez les inscriptions.'))),
+                      for (final session in _sessions) _card(session),
+                    ],
+                  ))),
     );
   }
 
@@ -276,6 +329,21 @@ class _TrainerSessionsScreenState extends State<TrainerSessionsScreen> {
           const SizedBox(height: 4),
           Text(
               '${ConcoursTypeX.fromCode(session.concoursType).short} · ${session.cycle == null ? 'Tous cycles' : CycleX.fromCode(session.cycle!).label}'),
+          if (session.sessionStatus != TrainingSessionStatus.draft)
+            Row(children: [
+              Flexible(child: SelectableText('Code : ${session.code}')),
+              IconButton(
+                tooltip: 'Copier le code',
+                icon: const Icon(Icons.copy_outlined, size: 18),
+                onPressed: () async {
+                  await Clipboard.setData(ClipboardData(text: session.code));
+                  if (mounted) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                        const SnackBar(content: Text('Code copié.')));
+                  }
+                },
+              ),
+            ]),
           const SizedBox(height: 10),
           Chip(label: Text(session.sessionStatus.label)),
           const SizedBox(height: 6),

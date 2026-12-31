@@ -4,7 +4,9 @@ import 'package:uuid/uuid.dart';
 
 import '../../models/enums.dart';
 import '../../models/formation.dart';
+import '../account_service.dart';
 import '../app_database.dart';
+import '../training_sync.dart';
 
 /// Référentiel local des sessions de formation encadrée.
 class FormationRepository {
@@ -83,6 +85,17 @@ class FormationRepository {
     String? endsAt,
     int? capacity,
   }) async {
+    final service = AccountService.instance;
+    if (service != null) {
+      final id = await service.createTrainingSession(
+        name: name,
+        concoursType: concoursType,
+        cycle: cycle,
+        feeAmount: feeAmount,
+      );
+      await TrainingSync.instance.refresh();
+      return (await findById(id))!;
+    }
     final db = await AppDatabase.instance.database;
     var code = '';
     for (var i = 0; i < 30; i++) {
@@ -124,6 +137,12 @@ class FormationRepository {
     if (!_canTransition(current.sessionStatus, next)) {
       throw StateError(
           'Transition ${current.sessionStatus.label} -> ${next.label} impossible.');
+    }
+    final service = AccountService.instance;
+    if (service != null) {
+      await service.setTrainingSessionStatus(id, next.code);
+      await TrainingSync.instance.refresh();
+      return;
     }
     final db = await AppDatabase.instance.database;
     await db.update(

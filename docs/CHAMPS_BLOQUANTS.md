@@ -10,5 +10,9 @@ Un champ n'est obligatoire que pour une raison métier notée ici.
 | Créer un compte, nouveau mot de passe | Mot de passe (8 caractères) | Protection du compte |
 | Se connecter | Mot de passe | Protection du compte |
 | Confirmer l'adresse, nouveau mot de passe | Code reçu par e-mail | Preuve que l'adresse appartient à la personne |
+| Nouvelle session | Nom de la session | Permet au candidat de reconnaître sa formation |
+| Demander une session | Code de session | Désigne la session et son formateur |
 
 Le compte lui-même n'est pas obligatoire : un candidat peut réviser sans.
+Il est demandé seulement pour rejoindre une session : le formateur doit savoir
+à qui il répond.
