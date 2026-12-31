@@ -102,7 +102,7 @@ create table public.training_payments (
                   check (expected_amount between 0 and 100000000),
   status          text not null check (status in ('PAYE', 'PARTIEL', 'DU')),
   method          text check (char_length(method) <= 60),
-  period          text check (char_length(period) <= 60),
+  period          text check (char_length(period) <= 200),
   paid_at         timestamptz,
   created_at      timestamptz not null default now(),
   updated_at      timestamptz not null default now()
