@@ -97,20 +97,11 @@ final List<NavSection> candidateSections = <NavSection>[
       ),
     ],
   ),
-  NavSection(
+  // Le groupe de discussion s'ouvre depuis la formation concernée.
+  const NavSection(
     id: 'formations',
     icon: Icons.school_outlined,
     label: 'Formations',
-    items: [
-      NavItem(
-        id: 'groupes',
-        icon: Icons.groups_outlined,
-        label: 'Groupes de discussion',
-        subtitle: 'Réservés aux inscrits de chaque formation',
-        builder: (_) => const GroupsScreen(),
-        needsServer: true,
-      ),
-    ],
   ),
   NavSection(
     id: 'forum',
