@@ -7,6 +7,7 @@ import '../widgets/page_body.dart';
 import '../widgets/sample_question.dart';
 import '../widgets/theme_mode_button.dart';
 import '../widgets/tile_grid.dart';
+import '../widgets/weave.dart';
 import 'account_screen.dart';
 import 'identification_screen.dart';
 import 'welcome_screen.dart';
@@ -92,16 +93,25 @@ class DiscoverScreen extends StatelessWidget {
         header: true,
         child: Text(
           text,
-          style: TextStyle(
-            color: AppTheme.ink,
-            fontSize: 20,
-            fontWeight: FontWeight.w800,
-          ),
+          style: AppTheme.display(22),
         ),
       );
 
   Widget _hero(BuildContext context) {
     final question = SampleQuestion(onStart: () => _start(context));
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        ColoredBox(
+          color: AppTheme.loomWoodLight,
+          child: SafeArea(bottom: false, child: WeaveLoom.sample(height: 150)),
+        ),
+        _heroBody(context, question),
+      ],
+    );
+  }
+
+  Widget _heroBody(BuildContext context, Widget question) {
     return DecoratedBox(
       decoration: const BoxDecoration(
         gradient: LinearGradient(
@@ -111,6 +121,7 @@ class DiscoverScreen extends StatelessWidget {
         ),
       ),
       child: SafeArea(
+        top: false,
         bottom: false,
         child: PageBody(
           child: Padding(
@@ -178,13 +189,7 @@ class DiscoverScreen extends StatelessWidget {
             header: true,
             child: Text(
               'Préparez votre concours de la Police nationale',
-              style: TextStyle(
-                color: AppTheme.onFill,
-                fontSize: size,
-                height: 1.15,
-                fontWeight: FontWeight.w800,
-                letterSpacing: -0.5,
-              ),
+              style: AppTheme.display(size, color: AppTheme.onFill),
             ),
           ),
           const SizedBox(height: 14),

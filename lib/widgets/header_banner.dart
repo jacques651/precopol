@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../theme/app_theme.dart';
+import 'weave.dart';
 
 /// Bannière de page. Elle garde les mêmes couleurs en clair et en sombre.
 class HeaderBanner extends StatelessWidget {
@@ -21,41 +22,48 @@ class HeaderBanner extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Container(
         width: double.infinity,
-        padding: const EdgeInsets.all(18),
+        clipBehavior: Clip.antiAlias,
         decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(18),
+          borderRadius: BorderRadius.circular(AppTheme.radius),
           gradient: const LinearGradient(colors: AppTheme.heroGradient),
         ),
-        child: Row(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
           children: [
-            if (icon == null)
-              ClipRRect(
-                borderRadius: BorderRadius.circular(12),
-                child: Image.asset('assets/images/preco_pn_logo.jpeg',
-                    height: 48, width: 48, fit: BoxFit.cover),
-              )
-            else
-              Icon(icon, size: 34, color: AppTheme.frameIcon),
-            const SizedBox(width: 14),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
+            Padding(
+              padding: const EdgeInsets.all(18),
+              child: Row(
                 children: [
-                  Text(title,
-                      style: const TextStyle(
-                          color: AppTheme.onFill,
-                          fontSize: 20,
-                          fontWeight: FontWeight.w800)),
-                  const SizedBox(height: 4),
-                  Text(tagline,
-                      style: const TextStyle(
-                          color: AppTheme.frameAccent,
-                          fontSize: 13,
-                          fontWeight: FontWeight.w600)),
+                  if (icon == null)
+                    ClipRRect(
+                      borderRadius: BorderRadius.circular(12),
+                      child: Image.asset('assets/images/preco_pn_logo.jpeg',
+                          height: 48, width: 48, fit: BoxFit.cover),
+                    )
+                  else
+                    Icon(icon, size: 34, color: AppTheme.frameIcon),
+                  const SizedBox(width: 14),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(title,
+                            style:
+                                AppTheme.display(20, color: AppTheme.onFill)),
+                        const SizedBox(height: 4),
+                        Text(tagline,
+                            style: const TextStyle(
+                                color: AppTheme.frameAccent,
+                                fontSize: 13,
+                                fontWeight: FontWeight.w600)),
+                      ],
+                    ),
+                  ),
+                  if (trailing != null) trailing!,
                 ],
               ),
             ),
-            if (trailing != null) trailing!,
+            const WeaveEdge(),
           ],
         ),
       );

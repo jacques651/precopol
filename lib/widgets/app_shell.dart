@@ -13,6 +13,7 @@ import '../state/app_state.dart';
 import '../theme/app_theme.dart';
 import '../theme/theme_controller.dart';
 import 'offline_banner.dart';
+import 'weave.dart';
 
 /// Indique aux pages si le menu latéral est affiché.
 class ShellScope extends InheritedWidget {
@@ -339,9 +340,10 @@ class _Sidebar extends StatelessWidget {
                   ],
                 ),
               ),
+              const WeaveEdge(),
               Expanded(
                 child: ListView(
-                  padding: const EdgeInsets.fromLTRB(10, 4, 10, 12),
+                  padding: const EdgeInsets.fromLTRB(10, 14, 10, 12),
                   children: [
                     for (var i = 0; i < sections.length; i++) ...[
                       _SidebarEntry(
