@@ -22,9 +22,11 @@ import '../widgets/content_publish_card.dart';
 import '../widgets/header_banner.dart';
 import '../widgets/page_body.dart';
 import '../widgets/pastel_tile.dart';
+import '../widgets/study_widgets.dart';
 import '../widgets/tile_grid.dart';
 import 'ai_settings_screen.dart';
 import 'main_scaffold.dart';
+import 'premium_admin_screen.dart';
 import 'section_hub_screen.dart';
 import 'trainer_access_screen.dart';
 
@@ -828,13 +830,15 @@ Structure des concours :
         sections: adminSections,
         pages: [
           _page(_buildDashboard()),
-          const SectionHubScreen(
-              section: 1,
-              tagline: 'Demandes, programmes, contenus et offres Premium'),
           _hasServer
-              ? _page(const TrainerAccessList())
-              : _page(_buildCodesList(_filteredCodes),
+              ? _page(_users('Formateurs', const TrainerAccessList()))
+              : _page(
+                  _users('Codes formateur', _buildCodesList(_filteredCodes)),
                   action: _buildFloatingActionButton()),
+          const SectionHubScreen(
+              section: 2,
+              tagline: 'Ce que les candidats lisent et ce qui les entraîne'),
+          const PremiumAdminScreen(),
           _page(_buildSettings()),
         ],
       );
@@ -849,6 +853,38 @@ Structure des concours :
         floatingActionButton: action,
         body:
             _loading ? const AdminLoadingSkeleton() : PageBody(child: content),
+      );
+
+  /// Demandes et signalements d'abord, puis les personnes déjà acceptées.
+  Widget _users(String title, Widget list) => Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
+            child: Wrap(
+              spacing: 10,
+              runSpacing: 10,
+              children: [
+                for (final item in adminSections[1].items)
+                  OutlinedButton.icon(
+                    style: OutlinedButton.styleFrom(
+                        minimumSize: const Size(0, 44)),
+                    onPressed: () => ShellNav.instance.open(item, section: 1),
+                    icon: Icon(item.icon, size: 18),
+                    label: Text(
+                        item.id == 'demandes' && _pendingTrainerApplications > 0
+                            ? '${item.label} ($_pendingTrainerApplications)'
+                            : item.label),
+                  ),
+              ],
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
+            child: CardTitle(title),
+          ),
+          Expanded(child: list),
+        ],
       );
 
   void _openRequests() =>

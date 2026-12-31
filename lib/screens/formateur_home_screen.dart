@@ -18,11 +18,12 @@ import '../widgets/page_body.dart';
 import '../widgets/pastel_tile.dart';
 import '../widgets/theme_mode_button.dart';
 import '../widgets/tile_grid.dart';
+import 'ads_screen.dart';
 import 'main_scaffold.dart';
 import 'section_hub_screen.dart';
 import 'trainer_sessions_screen.dart';
 
-/// Espace Formateur : accueil et trois groupes d'outils.
+/// Espace Formateur : accueil, formations, contenus et promotion.
 class FormateurHomeScreen extends StatelessWidget {
   const FormateurHomeScreen({super.key});
 
@@ -31,12 +32,10 @@ class FormateurHomeScreen extends StatelessWidget {
         sections: trainerSections,
         pages: const [
           _TrainerDashboard(),
+          TrainerSessionsScreen(),
           SectionHubScreen(
-              section: 1, tagline: 'Sujets, contenus et aide à la correction'),
-          SectionHubScreen(
-              section: 2, tagline: 'Sessions, inscrits, paiements et admis'),
-          SectionHubScreen(
-              section: 3, tagline: 'Échanges et bannières de votre centre'),
+              section: 2, tagline: 'Sujets, cours et aide à la correction'),
+          AdsScreen(),
         ],
       );
 }
@@ -131,16 +130,7 @@ class _TrainerDashboardState extends State<_TrainerDashboard> {
         actions: [
           IconButton(
             tooltip: 'Demandes d’intégration',
-            onPressed: () async {
-              await Navigator.push(
-                context,
-                MaterialPageRoute(
-                  builder: (_) =>
-                      const TrainerSessionsScreen(openFirstPending: true),
-                ),
-              );
-              _loadStats();
-            },
+            onPressed: _openPending,
             icon: Stack(
               clipBehavior: Clip.none,
               children: [
@@ -221,7 +211,7 @@ class _TrainerDashboardState extends State<_TrainerDashboard> {
                     title: '$_pendingEnrollments',
                     subtitle: 'Demandes à valider',
                     titleFontSize: 20,
-                    onTap: () => _openTool('sessions'),
+                    onTap: _openPending,
                   ),
                 ],
               ),
@@ -234,7 +224,7 @@ class _TrainerDashboardState extends State<_TrainerDashboard> {
               const SizedBox(height: 12),
               TileGrid(
                 children: [
-                  for (final id in const ['sujets', 'sessions', 'banque'])
+                  for (final id in const ['sujets', 'banque', 'assistant'])
                     _toolTile(id),
                 ],
               ),
@@ -243,6 +233,16 @@ class _TrainerDashboardState extends State<_TrainerDashboard> {
         ),
       ),
     );
+  }
+
+  Future<void> _openPending() async {
+    await Navigator.push(
+      context,
+      MaterialPageRoute<void>(
+        builder: (_) => const TrainerSessionsScreen(openFirstPending: true),
+      ),
+    );
+    if (mounted) await _loadStats();
   }
 
   /// Retrouve un outil du menu : (rubrique, outil).

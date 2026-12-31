@@ -157,6 +157,40 @@ void main() {
     await _close(tester);
   });
 
+  test('chaque espace garde peu de menus et toutes ses fonctions', () {
+    List<String> menus(UserRole role) =>
+        [for (final section in sectionsFor(role)) section.label];
+    Set<String> tools(UserRole role) => {
+          for (final section in sectionsFor(role))
+            for (final item in section.items) item.id,
+        };
+    expect(menus(UserRole.formateur),
+        ['Accueil', 'Mes formations', 'Contenus', 'Promotion']);
+    expect(menus(UserRole.admin), [
+      'Tableau de bord',
+      'Utilisateurs',
+      'Contenus',
+      'Offres',
+      'Paramètres'
+    ]);
+    expect(
+        tools(UserRole.formateur),
+        containsAll([
+          'participants', 'paiements', 'admis', //
+          'sujets', 'banque', 'assistant'
+        ]));
+    expect(
+        tools(UserRole.admin),
+        containsAll([
+          'demandes',
+          'programmes',
+          'qcm',
+          'banque',
+          'epreuves',
+          'annales'
+        ]));
+  });
+
   test('chaque fonction figure une seule fois par espace', () {
     for (final role in UserRole.values) {
       final ids = [

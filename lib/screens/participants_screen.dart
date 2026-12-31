@@ -83,7 +83,7 @@ class _ParticipantsScreenState extends State<ParticipantsScreen> {
 
   Future<void> _delete(Participant p) async {
     if (await _repo.isEnrolledOnline(p.id)) {
-      _snack('Retirez d\'abord son inscription dans « Sessions encadrées », '
+      _snack('Retirez d\'abord son inscription dans « Mes formations », '
           'bouton « Demandes ».');
       return;
     }
@@ -145,7 +145,7 @@ class _ParticipantsScreenState extends State<ParticipantsScreen> {
                           padding: const EdgeInsets.all(24),
                           child: Text(
                             _list.isEmpty
-                                ? 'Aucun participant.\nAppuie sur « Ajouter ».'
+                                ? 'Aucun participant.\nAppuyez sur « Ajouter ».'
                                 : 'Aucun résultat.',
                             textAlign: TextAlign.center,
                             style: TextStyle(color: AppTheme.muted),

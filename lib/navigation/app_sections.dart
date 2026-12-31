@@ -3,14 +3,12 @@ import 'package:flutter/material.dart';
 import '../data/account_service.dart';
 import '../models/enums.dart';
 import '../screens/admis_screen.dart';
-import '../screens/ads_screen.dart';
 import '../screens/ai_generate_screen.dart';
 import '../screens/chat_screen.dart';
 import '../screens/concours_blanc_screen.dart';
 import '../screens/flashcards_screen.dart';
 import '../screens/forum_reports_screen.dart';
 import '../screens/forum_screen.dart';
-import '../screens/groups_screen.dart';
 import '../screens/knowledge_base_screen.dart';
 import '../screens/learning_admin_screen.dart';
 import '../screens/mock_exam_admin_screen.dart';
@@ -18,11 +16,9 @@ import '../screens/participants_screen.dart';
 import '../screens/past_paper_admin_screen.dart';
 import '../screens/past_papers_screen.dart';
 import '../screens/payments_screen.dart';
-import '../screens/premium_admin_screen.dart';
 import '../screens/quiz_admin_screen.dart';
 import '../screens/quiz_setup_screen.dart';
 import '../screens/trainer_applications_admin_screen.dart';
-import '../screens/trainer_sessions_screen.dart';
 import 'shell_nav.dart';
 
 /// Plan du menu pour chaque espace. Chaque fonction n'y figure qu'une fois.
@@ -135,10 +131,41 @@ final List<NavSection> trainerSections = <NavSection>[
     icon: Icons.home_outlined,
     label: 'Accueil',
   ),
+  // Demandes et groupe de discussion se trouvent sur chaque formation. Les
+  // listes ci-dessous réunissent toutes les formations.
   NavSection(
-    id: 'pedagogie',
+    id: 'formations',
+    icon: Icons.school_outlined,
+    label: 'Mes formations',
+    items: [
+      NavItem(
+        id: 'participants',
+        icon: Icons.people_alt_outlined,
+        label: 'Participants',
+        subtitle: 'Gérer les inscrits',
+        builder: (_) => const ParticipantsScreen(),
+      ),
+      NavItem(
+        id: 'paiements',
+        icon: Icons.payments_outlined,
+        label: 'Paiements',
+        subtitle: 'Suivi financier',
+        builder: (_) => const PaymentsScreen(),
+      ),
+      NavItem(
+        id: 'admis',
+        icon: Icons.emoji_events_outlined,
+        label: 'Admis',
+        subtitle: 'Liste des reçus',
+        builder: (_) => const AdmisScreen(),
+      ),
+      if (AccountService.instance != null) _reports,
+    ],
+  ),
+  NavSection(
+    id: 'contenus',
     icon: Icons.menu_book_outlined,
-    label: 'Pédagogie',
+    label: 'Contenus',
     items: [
       NavItem(
         id: 'sujets',
@@ -163,62 +190,10 @@ final List<NavSection> trainerSections = <NavSection>[
       ),
     ],
   ),
-  NavSection(
-    id: 'gestion',
-    icon: Icons.folder_shared_outlined,
-    label: 'Gestion',
-    items: [
-      NavItem(
-        id: 'sessions',
-        icon: Icons.workspace_premium_outlined,
-        label: 'Sessions',
-        subtitle: 'Créer, valider et clôturer',
-        builder: (_) => const TrainerSessionsScreen(),
-      ),
-      NavItem(
-        id: 'participants',
-        icon: Icons.people_alt_outlined,
-        label: 'Participants',
-        subtitle: 'Gérer les inscrits',
-        builder: (_) => const ParticipantsScreen(),
-      ),
-      NavItem(
-        id: 'paiements',
-        icon: Icons.payments_outlined,
-        label: 'Paiements',
-        subtitle: 'Suivi financier',
-        builder: (_) => const PaymentsScreen(),
-      ),
-      NavItem(
-        id: 'admis',
-        icon: Icons.emoji_events_outlined,
-        label: 'Admis',
-        subtitle: 'Liste des reçus',
-        builder: (_) => const AdmisScreen(),
-      ),
-    ],
-  ),
-  NavSection(
-    id: 'communication',
+  const NavSection(
+    id: 'promotion',
     icon: Icons.campaign_outlined,
-    label: 'Communication',
-    items: [
-      NavItem(
-        id: 'groupes',
-        icon: Icons.forum_outlined,
-        label: 'Groupes de discussion',
-        subtitle: 'Échanges avec les participants',
-        builder: (_) => const GroupsScreen(),
-      ),
-      if (AccountService.instance != null) _reports,
-      NavItem(
-        id: 'publicite',
-        icon: Icons.campaign_outlined,
-        label: 'Publicité',
-        subtitle: 'Bannières de votre centre',
-        builder: (_) => const AdsScreen(),
-      ),
-    ],
+    label: 'Promotion',
   ),
 ];
 
@@ -227,11 +202,12 @@ final List<NavSection> adminSections = <NavSection>[
     id: 'accueil',
     icon: Icons.dashboard_outlined,
     label: 'Tableau de bord',
+    tabLabel: 'Accueil',
   ),
   NavSection(
-    id: 'gestion',
-    icon: Icons.folder_shared_outlined,
-    label: 'Gestion',
+    id: 'utilisateurs',
+    icon: Icons.people_alt_outlined,
+    label: 'Utilisateurs',
     items: [
       NavItem(
         id: 'demandes',
@@ -240,6 +216,14 @@ final List<NavSection> adminSections = <NavSection>[
         subtitle: 'Valider ou refuser les accès',
         builder: (_) => const TrainerApplicationsAdminScreen(),
       ),
+      if (AccountService.instance != null) _reports,
+    ],
+  ),
+  NavSection(
+    id: 'contenus',
+    icon: Icons.menu_book_outlined,
+    label: 'Contenus',
+    items: [
       NavItem(
         id: 'programmes',
         icon: Icons.account_tree_outlined,
@@ -255,6 +239,13 @@ final List<NavSection> adminSections = <NavSection>[
         builder: (_) => const QuizAdminScreen(),
       ),
       NavItem(
+        id: 'banque',
+        icon: Icons.library_books_outlined,
+        label: 'Cours et documents',
+        subtitle: 'Textes et fiches',
+        builder: (_) => const KnowledgeBaseScreen(),
+      ),
+      NavItem(
         id: 'epreuves',
         icon: Icons.timer_outlined,
         label: 'Épreuves',
@@ -268,28 +259,13 @@ final List<NavSection> adminSections = <NavSection>[
         subtitle: 'Anciens sujets et corrigés',
         builder: (_) => const PastPaperAdminScreen(),
       ),
-      NavItem(
-        id: 'premium',
-        icon: Icons.workspace_premium_outlined,
-        label: 'Premium',
-        subtitle: 'Offres et demandes d\'activation',
-        builder: (_) => const PremiumAdminScreen(),
-      ),
-      if (AccountService.instance != null) _reports,
     ],
   ),
-  // Avec un serveur, les droits d'un compte remplacent les codes.
-  AccountService.instance == null
-      ? const NavSection(
-          id: 'codes',
-          icon: Icons.vpn_key_outlined,
-          label: 'Codes formateur',
-        )
-      : const NavSection(
-          id: 'formateurs',
-          icon: Icons.school_outlined,
-          label: 'Formateurs',
-        ),
+  const NavSection(
+    id: 'offres',
+    icon: Icons.workspace_premium_outlined,
+    label: 'Offres',
+  ),
   const NavSection(
     id: 'parametres',
     icon: Icons.settings_outlined,

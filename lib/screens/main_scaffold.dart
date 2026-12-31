@@ -77,7 +77,7 @@ class _SectionScaffoldState extends State<SectionScaffold> {
                         for (final section in widget.sections)
                           NavigationDestination(
                             icon: Icon(section.icon),
-                            label: section.label,
+                            label: section.tabLabel ?? section.label,
                           ),
                       ],
                     ),
