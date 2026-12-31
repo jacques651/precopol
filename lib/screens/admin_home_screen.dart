@@ -23,6 +23,7 @@ import '../widgets/header_banner.dart';
 import '../widgets/page_body.dart';
 import '../widgets/pastel_tile.dart';
 import '../widgets/tile_grid.dart';
+import 'ai_settings_screen.dart';
 import 'main_scaffold.dart';
 import 'section_hub_screen.dart';
 import 'trainer_access_screen.dart';
@@ -1757,6 +1758,24 @@ Structure des concours :
                 ),
               ],
             ),
+
+          const SizedBox(height: 16),
+
+          _buildSettingsCard(
+            title: 'Assistant',
+            icon: Icons.auto_awesome_outlined,
+            items: [
+              SettingsItem(
+                title: 'Réglages IA',
+                subtitle: 'Modèle et clé de l\'assistant',
+                icon: Icons.tune,
+                onTap: () => Navigator.push(
+                    context,
+                    MaterialPageRoute<void>(
+                        builder: (_) => const AiSettingsScreen())),
+              ),
+            ],
+          ),
 
           const SizedBox(height: 16),
 

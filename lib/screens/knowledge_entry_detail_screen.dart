@@ -9,7 +9,12 @@ import '../widgets/page_body.dart';
 /// Détail d'une entrée : document joint (Voir / Télécharger) + notes.
 class KnowledgeEntryDetailScreen extends StatelessWidget {
   final KnowledgeEntry entry;
-  const KnowledgeEntryDetailScreen({super.key, required this.entry});
+
+  /// Présent quand la lecture fait partie du programme du jour.
+  final VoidCallback? onRead;
+
+  const KnowledgeEntryDetailScreen(
+      {super.key, required this.entry, this.onRead});
 
   Future<void> _view(BuildContext context) async {
     final path = entry.filePath;
@@ -36,7 +41,12 @@ class KnowledgeEntryDetailScreen extends StatelessWidget {
     final hasText = entry.content.trim().isNotEmpty;
     return Scaffold(
       backgroundColor: AppTheme.surface,
-      appBar: AppBar(title: const Text('Fiche')),
+      appBar: AppBar(title: Text(onRead == null ? 'Fiche' : 'Cours du jour')),
+      bottomNavigationBar: onRead == null
+          ? null
+          : PageActionBar(
+              child: FilledButton(
+                  onPressed: onRead, child: const Text('J\'ai terminé'))),
       body: PageBody.narrow(
           child: ListView(
         padding: const EdgeInsets.all(16),

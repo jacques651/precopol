@@ -4,6 +4,8 @@ import '../config/public_test.dart';
 import '../data/repositories/candidate_training_repository.dart';
 import '../data/repositories/settings_repository.dart';
 import '../models/enums.dart';
+import '../navigation/app_sections.dart';
+import '../navigation/shell_nav.dart';
 import '../theme/app_theme.dart';
 import '../utils/app_logger.dart';
 import '../widgets/page_body.dart';
@@ -53,9 +55,24 @@ class _TrainingHubScreenState extends State<TrainingHubScreen> {
     await _load();
   }
 
+  /// Les échanges d'une formation se trouvent avec elle.
+  Widget _groups() {
+    final item = candidateSections[3].items.first;
+    return Card(
+      child: ListTile(
+        leading: Icon(item.icon, color: AppTheme.accent),
+        title: Text(item.label,
+            style: const TextStyle(fontWeight: FontWeight.w700)),
+        subtitle: Text(item.caption),
+        trailing: Icon(Icons.chevron_right, color: AppTheme.muted),
+        onTap: () => ShellNav.instance.open(item, section: 3),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) => Scaffold(
-        appBar: AppBar(title: const Text('Mes formations')),
+        appBar: AppBar(title: const Text('Formations')),
         floatingActionButton: FloatingActionButton.extended(
             onPressed: _join,
             icon: const Icon(Icons.add),
@@ -92,6 +109,8 @@ class _TrainingHubScreenState extends State<TrainingHubScreen> {
                                   trailing: Chip(
                                       label: Text(item
                                           .formation.sessionStatus.label)))),
+                        const SizedBox(height: 8),
+                        _groups(),
                       ])),
       );
 }

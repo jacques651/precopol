@@ -29,7 +29,7 @@ class AideScreen extends StatelessWidget {
             icon: Icons.quiz_outlined,
             title: 'S\'entraîner',
             text: 'Fais des séries de QCM par thème, avec correction sourcée '
-                'sur les textes. Suis ta progression dans « Outils ».',
+                'sur les textes. Suis ta progression dans « Mon profil ».',
           ),
           const _Section(
             icon: Icons.assignment_outlined,
@@ -52,7 +52,7 @@ class AideScreen extends StatelessWidget {
                     title: 'Formateur / Administrateur',
                     text:
                         'Créez un compte, puis déposez une demande depuis « Mon '
-                        'compte ». L\'administrateur la valide et votre espace '
+                        'profil ». L\'administrateur la valide et votre espace '
                         'formateur s\'ouvre.',
                   )
                 : const _Section(

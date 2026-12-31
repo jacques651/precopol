@@ -15,28 +15,25 @@ class MainScaffold extends StatelessWidget {
   @override
   Widget build(BuildContext context) => SectionScaffold(
         sections: candidateSections,
-        pages: const [
-          AccueilTab(),
-          SectionHubScreen(
+        pages: [
+          const AccueilTab(),
+          const SectionHubScreen(
             section: 1,
-            tagline: 'Cours, fiches et annales de votre concours',
+            tagline: 'Les textes, les cours et les fiches de votre concours',
           ),
-          SectionHubScreen(
+          const SectionHubScreen(
             section: 2,
-            tagline: 'Quiz, examens blancs et exercices sur mesure',
+            tagline: 'Choisissez selon le temps dont vous disposez',
           ),
-          TrainingHubScreen(),
-          SectionHubScreen(
-            section: 4,
-            tagline: 'Entraide ouverte à tous et groupes privés de session',
-          ),
+          const TrainingHubScreen(),
+          Builder(builder: candidateSections[4].items.first.build),
         ],
       );
 }
 
 /// Affiche la rubrique choisie. Les onglets du bas ne servent que si le menu
 /// latéral n'est pas affiché.
-class SectionScaffold extends StatelessWidget {
+class SectionScaffold extends StatefulWidget {
   const SectionScaffold({
     super.key,
     required this.sections,
@@ -47,15 +44,31 @@ class SectionScaffold extends StatelessWidget {
   final List<Widget> pages;
 
   @override
+  State<SectionScaffold> createState() => _SectionScaffoldState();
+}
+
+class _SectionScaffoldState extends State<SectionScaffold> {
+  /// Une rubrique n'est chargée qu'à sa première ouverture.
+  final _visited = <int>{};
+
+  @override
   Widget build(BuildContext context) {
     final nav = ShellNav.instance;
     final sidebar = ShellScope.hasSidebarOf(context);
     return ListenableBuilder(
       listenable: nav,
       builder: (context, _) {
+        final pages = widget.pages;
         final index = nav.tab < pages.length ? nav.tab : 0;
+        _visited.add(index);
         return Scaffold(
-          body: IndexedStack(index: index, children: pages),
+          body: IndexedStack(
+            index: index,
+            children: [
+              for (var i = 0; i < pages.length; i++)
+                _visited.contains(i) ? pages[i] : const SizedBox.shrink(),
+            ],
+          ),
           bottomNavigationBar: sidebar
               ? null
               : Column(
@@ -66,7 +79,7 @@ class SectionScaffold extends StatelessWidget {
                       selectedIndex: index,
                       onDestinationSelected: nav.selectSection,
                       destinations: [
-                        for (final section in sections)
+                        for (final section in widget.sections)
                           NavigationDestination(
                             icon: Icon(section.icon),
                             label: section.label,

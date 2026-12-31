@@ -23,6 +23,8 @@ class PoliceConcoursApp extends StatefulWidget {
 
 class _PoliceConcoursAppState extends State<PoliceConcoursApp>
     with WidgetsBindingObserver {
+  final _popups = PopupObserver();
+
   @override
   void initState() {
     super.initState();
@@ -65,6 +67,7 @@ class _PoliceConcoursAppState extends State<PoliceConcoursApp>
       title: 'PRECO-PN',
       debugShowCheckedModeBanner: false,
       navigatorKey: ShellNav.instance.navigatorKey,
+      navigatorObservers: [_popups],
       theme: AppTheme.theme,
       themeAnimationDuration: Duration.zero,
       builder: (context, child) => AppShell(child: child!),

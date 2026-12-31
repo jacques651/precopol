@@ -35,6 +35,19 @@ class QuizRepository {
     return _attachOptions(qRows);
   }
 
+  /// Nombre de questions publiées par thème.
+  Future<Map<int, int>> questionCounts({String concoursType = 'TOUS'}) async {
+    final db = await AppDatabase.instance.database;
+    final rows = await db.rawQuery('''
+      SELECT category_id, COUNT(*) AS total FROM questions
+      WHERE is_draft = 0 AND concours_type IN ('TOUS', ?)
+      GROUP BY category_id
+    ''', [concoursType]);
+    return {
+      for (final row in rows) row['category_id'] as int: row['total'] as int,
+    };
+  }
+
   /// Questions tirées sur l'ensemble d'une épreuve (pour l'examen blanc).
   Future<List<Question>> questionsForSubject(
     int subjectId, {

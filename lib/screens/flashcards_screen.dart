@@ -10,7 +10,11 @@ import '../widgets/page_body.dart';
 
 /// Fiches de révision (offline).
 class FlashcardsScreen extends StatefulWidget {
-  const FlashcardsScreen({super.key});
+  const FlashcardsScreen({super.key, this.only, this.onRead});
+
+  /// Limite l'écran à la fiche du programme du jour.
+  final int? only;
+  final VoidCallback? onRead;
 
   @override
   State<FlashcardsScreen> createState() => _FlashcardsScreenState();
@@ -31,7 +35,9 @@ class _FlashcardsScreenState extends State<FlashcardsScreen> {
     final cycle = context.read<AppState>().cycle ?? Cycle.officier;
     final cards = await _repo.flashcardsForCycle(cycle);
     setState(() {
-      _cards = cards;
+      _cards = widget.only == null
+          ? cards
+          : cards.where((card) => card.id == widget.only).toList();
       _loading = false;
     });
   }
@@ -40,7 +46,15 @@ class _FlashcardsScreenState extends State<FlashcardsScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: AppTheme.surface,
-      appBar: AppBar(title: const Text('Fiches de révision')),
+      appBar: AppBar(
+          title: Text(
+              widget.onRead == null ? 'Fiches de révision' : 'Fiche du jour')),
+      bottomNavigationBar: widget.onRead == null
+          ? null
+          : PageActionBar(
+              child: FilledButton(
+                  onPressed: widget.onRead,
+                  child: const Text('J\'ai terminé'))),
       body: PageBody.narrow(
           child: _loading
               ? const Center(child: CircularProgressIndicator())

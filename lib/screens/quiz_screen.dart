@@ -3,8 +3,10 @@ import 'package:provider/provider.dart';
 
 import '../data/repositories/progress_repository.dart';
 import '../data/repositories/quiz_repository.dart';
+import '../data/repositories/study_repository.dart';
 import '../models/content.dart';
 import '../models/enums.dart';
+import '../models/study.dart';
 import '../state/app_state.dart';
 import '../navigation/shell_nav.dart';
 import '../theme/app_theme.dart';
@@ -72,6 +74,16 @@ class _QuizScreenState extends State<QuizScreen> with ExerciseInProgress {
         categoryId: widget.category.id,
         answered: _questions.length,
         correct: _correct,
+      );
+      await StudyRepository().record(
+        userId,
+        StudyLog.quiz(widget.category.id),
+        result: StudyResult(
+          title: widget.category.name,
+          correct: _correct,
+          total: _questions.length,
+          date: DateTime.now().toIso8601String(),
+        ),
       );
       if (!mounted) return;
       Navigator.pushReplacement(

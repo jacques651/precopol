@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:police_concours_bf/app.dart';
@@ -7,6 +9,7 @@ import 'package:police_concours_bf/navigation/shell_nav.dart';
 import 'package:police_concours_bf/state/app_state.dart';
 import 'package:police_concours_bf/theme/app_theme.dart';
 import 'package:police_concours_bf/theme/theme_controller.dart';
+import 'package:police_concours_bf/widgets/app_shell.dart';
 import 'package:provider/provider.dart';
 
 class _CandidateState extends AppState {
@@ -39,7 +42,7 @@ void main() {
       (tester) async {
     final semantics = tester.ensureSemantics();
     await _pump(tester, const Size(1366, 768));
-    expect(find.bySemanticsLabel('Apprendre'), findsOneWidget);
+    expect(find.bySemanticsLabel('Cours'), findsOneWidget);
     semantics.dispose();
     await _close(tester);
   });
@@ -48,7 +51,11 @@ void main() {
     await _pump(tester, const Size(1366, 768));
     expect(find.text('Espace candidat'), findsOneWidget);
     expect(find.byType(NavigationBar), findsNothing);
-    expect(find.text('Forums de session'), findsOneWidget);
+    for (final section in candidateSections) {
+      expect(find.text(section.label), findsWidgets, reason: section.id);
+    }
+    // Les fonctions sont dans leur rubrique, plus dans le menu.
+    expect(find.text('Quiz et QCM'), findsNothing);
     await _close(tester);
   });
 
@@ -59,13 +66,13 @@ void main() {
         FocusHighlightStrategy.alwaysTraditional;
     addTearDown(() => FocusManager.instance.highlightStrategy =
         FocusHighlightStrategy.automatic);
-    final entry = find.ancestor(
-        of: find.text('Apprendre'), matching: find.byType(InkWell));
+    final entry =
+        find.ancestor(of: find.text('Cours'), matching: find.byType(InkWell));
     Border border() => ((tester
             .widget<Ink>(find.descendant(of: entry, matching: find.byType(Ink)))
             .decoration! as BoxDecoration)
         .border! as Border);
-    final node = Focus.of(tester.element(find.text('Apprendre')));
+    final node = Focus.of(tester.element(find.text('Cours')));
     node.requestFocus();
     await tester.pump();
     expect(node.hasFocus, isTrue);
@@ -79,10 +86,10 @@ void main() {
     expect(find.text('Espace candidat'), findsNothing);
     expect(find.byType(NavigationBar), findsOneWidget);
 
-    await tester.tap(find.text('Apprendre'));
+    await tester.tap(find.text('Cours'));
     await tester.pump(const Duration(milliseconds: 500));
     expect(ShellNav.instance.tab, 1);
-    expect(find.text('Annales et corrigés'), findsOneWidget);
+    expect(find.text('Fiches de révision'), findsOneWidget);
     await _close(tester);
   });
 
@@ -90,7 +97,7 @@ void main() {
       (tester) async {
     await _pump(tester, const Size(1366, 768));
     Color title() =>
-        tester.widget<Text>(find.text('Continuer à réviser')).style!.color!;
+        tester.widget<Text>(find.text('Bonjour Candidat')).style!.color!;
     expect(title(), const Color(0xFF0F172A));
 
     AppTheme.isDark = true;
@@ -101,6 +108,52 @@ void main() {
     expect(title(), const Color(0xFFF1F5F4));
 
     AppTheme.isDark = false;
+    await _close(tester);
+  });
+
+  testWidgets('l\'assistant et le profil sont en haut de chaque page',
+      (tester) async {
+    final semantics = tester.ensureSemantics();
+    for (final size in const [Size(1366, 768), Size(390, 844)]) {
+      await _pump(tester, size);
+      // Le forum, dernier, lit la base dès son ouverture.
+      for (var i = 0; i < candidateSections.length - 1; i++) {
+        await ShellNav.instance.selectSection(i);
+        await tester.pump(const Duration(milliseconds: 500));
+        expect(find.bySemanticsLabel('Assistant'), findsOneWidget);
+        expect(find.bySemanticsLabel('Mon profil'), findsOneWidget);
+      }
+      await _close(tester);
+    }
+    semantics.dispose();
+  });
+
+  testWidgets('pendant une épreuve, l\'assistant et le profil sont masqués',
+      (tester) async {
+    final semantics = tester.ensureSemantics();
+    await _pump(tester, const Size(390, 844));
+    ShellNav.instance.beginExercise();
+    await tester.pump();
+    expect(find.bySemanticsLabel('Assistant'), findsNothing);
+    ShellNav.instance.endExercise();
+    await tester.pump();
+    expect(find.bySemanticsLabel('Assistant'), findsOneWidget);
+    await _close(tester);
+    semantics.dispose();
+  });
+
+  testWidgets('le profil réunit la progression et le compte', (tester) async {
+    await _pump(tester, const Size(1366, 768));
+    await ShellNav.instance.selectSection(2);
+    unawaited(ShellNav.instance.open(accountItem, section: 2));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(find.text('Réussite par thème'), findsOneWidget);
+    await tester.tap(find.text('Mon compte'));
+    await tester.pump();
+    expect(find.text('Date de mon concours'), findsOneWidget);
+    expect(find.text('Réglages IA'), findsNothing);
+    expect(find.textContaining('Premium'), findsNothing);
     await _close(tester);
   });
 

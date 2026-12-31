@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+import '../state/app_state.dart';
 import '../theme/app_theme.dart';
 import '../widgets/page_body.dart';
 
@@ -137,18 +139,20 @@ class _AiGenerateScreenState extends State<AiGenerateScreen> {
       appBar: AppBar(
         title: const Text('Génération par IA'),
         actions: [
-          IconButton(
-            tooltip: 'Réglages IA',
-            icon: const Icon(Icons.settings_outlined),
-            onPressed: () {
-              Navigator.push(
-                context,
-                MaterialPageRoute(
-                  builder: (_) => const AiSettingsScreen(),
-                ),
-              );
-            },
-          ),
+          // La clé et le modèle sont réglés par l'administration.
+          if (!context.watch<AppState>().isCandidat)
+            IconButton(
+              tooltip: 'Réglages IA',
+              icon: const Icon(Icons.settings_outlined),
+              onPressed: () {
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (_) => const AiSettingsScreen(),
+                  ),
+                );
+              },
+            ),
         ],
       ),
       body: PageBody.narrow(
