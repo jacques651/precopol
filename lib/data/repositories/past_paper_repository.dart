@@ -17,6 +17,13 @@ class PastPaperRepository {
     return rows.map(PastPaper.fromMap).toList();
   }
 
+  Future<PastPaper?> byId(int id) async {
+    final db = await AppDatabase.instance.database;
+    final rows = await db.query('past_papers',
+        where: 'id = ?', whereArgs: [id], limit: 1);
+    return rows.isEmpty ? null : PastPaper.fromMap(rows.first);
+  }
+
   /// Tous les sujets d'un cycle donné (pour l'administration).
   Future<List<PastPaper>> adminForCycle(String cycleCode) async {
     final db = await AppDatabase.instance.database;

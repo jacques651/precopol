@@ -7,6 +7,7 @@ import '../models/mock_exam.dart';
 import '../state/app_state.dart';
 import '../theme/app_theme.dart';
 import '../widgets/page_body.dart';
+import '../widgets/premium_gate.dart';
 import 'compose_exam_screen.dart';
 import 'generate_subject_screen.dart';
 import 'saved_subjects_screen.dart';
@@ -139,7 +140,10 @@ class _ConcoursBlancScreenState extends State<ConcoursBlancScreen> {
         onTap: () async {
           await Navigator.push(
             context,
-            MaterialPageRoute(builder: (_) => ComposeExamScreen(exam: e)),
+            MaterialPageRoute(
+                builder: (_) => e.isPremium
+                    ? _ReservedExam(exam: e)
+                    : ComposeExamScreen(exam: e)),
           );
         },
         child: Padding(
@@ -162,6 +166,7 @@ class _ConcoursBlancScreenState extends State<ConcoursBlancScreen> {
                   ],
                 ),
               ),
+              if (e.isPremium) const PremiumBadge(),
               Icon(Icons.play_arrow, color: AppTheme.accent),
             ],
           ),
@@ -169,4 +174,38 @@ class _ConcoursBlancScreenState extends State<ConcoursBlancScreen> {
       ),
     );
   }
+}
+
+/// Épreuve réservée au Premium : le minuteur ne démarre qu'une fois ouverte.
+class _ReservedExam extends StatefulWidget {
+  const _ReservedExam({required this.exam});
+
+  final MockExam exam;
+
+  @override
+  State<_ReservedExam> createState() => _ReservedExamState();
+}
+
+class _ReservedExamState extends State<_ReservedExam> {
+  late MockExam _exam = widget.exam;
+
+  Future<void> _reload() async {
+    final fresh = await MockExamRepository().byId(_exam.id!);
+    if (fresh != null && mounted) setState(() => _exam = fresh);
+  }
+
+  @override
+  Widget build(BuildContext context) => PremiumGate(
+        reserved: true,
+        received: !_exam.premiumLocked,
+        what: 'Cet examen blanc',
+        onReceived: _reload,
+        child: (_) => ComposeExamScreen(exam: _exam),
+        closed: (card) => Scaffold(
+          appBar: AppBar(title: Text(_exam.title)),
+          body: PageBody.narrow(
+              child: ListView(
+                  padding: const EdgeInsets.all(16), children: [card])),
+        ),
+      );
 }

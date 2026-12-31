@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import '../config/public_test.dart';
 import '../data/account_service.dart';
 import '../data/progress_sync.dart';
+import '../data/repositories/premium_repository.dart';
 import '../data/repositories/progress_repository.dart';
 import '../data/repositories/study_repository.dart';
 import '../data/repositories/trainer_application_repository.dart';
@@ -21,6 +22,7 @@ import '../widgets/study_widgets.dart';
 import '../widgets/tile_grid.dart';
 import 'account_screen.dart';
 import 'aide_screen.dart';
+import 'premium_screen.dart';
 import 'trainer_application_screen.dart';
 
 /// Mon profil : la progression, puis le concours, le compte et l'aide.
@@ -36,6 +38,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
   StudyLog _log = const StudyLog();
   List<CategoryProgress> _themes = const [];
   bool _loading = true;
+
+  /// Premium n'apparaît que si l'administrateur propose une offre.
+  bool _premium = false;
 
   @override
   void initState() {
@@ -60,8 +65,13 @@ class _ProfileScreenState extends State<ProfileScreen> {
       final log = await StudyRepository().load(user.id);
       final themes = await ProgressRepository()
           .progressForUser(user.id, cycle: state.cycle);
+      final premium = PremiumRepository();
+      final offered = !kPublicTest &&
+          ((await premium.plans()).isNotEmpty ||
+              (await premium.statusFor(user.id)).isActive);
       if (!mounted) return;
       setState(() {
+        _premium = offered;
         _log = log;
         _themes = themes;
       });
@@ -215,6 +225,14 @@ class _ProfileScreenState extends State<ProfileScreen> {
           },
         ),
         if (state.hasServer) ..._account(context, state),
+        if (_premium)
+          _tile(
+            context,
+            icon: Icons.workspace_premium_outlined,
+            title: 'Premium',
+            subtitle: 'Offres et abonnement en cours',
+            onTap: () => _push(context, const PremiumScreen()),
+          ),
         if (!kPublicTest) _trainerEntry(context, state),
         _tile(
           context,

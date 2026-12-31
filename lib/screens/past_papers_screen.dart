@@ -7,6 +7,7 @@ import '../models/past_paper.dart';
 import '../state/app_state.dart';
 import '../theme/app_theme.dart';
 import '../widgets/page_body.dart';
+import '../widgets/premium_gate.dart';
 import 'past_paper_detail_screen.dart';
 
 /// Module Anciens sujets — liste des annales par année.
@@ -55,7 +56,7 @@ class _PastPapersScreenState extends State<PastPapersScreen> {
             p.title.toLowerCase().contains(q) ||
             (p.subject ?? '').toLowerCase().contains(q) ||
             p.statement.toLowerCase().contains(q) ||
-            p.correction.toLowerCase().contains(q))
+            (!p.isPremium && p.correction.toLowerCase().contains(q)))
         .toList();
   }
 
@@ -160,6 +161,7 @@ class _PastPapersScreenState extends State<PastPapersScreen> {
                   ],
                 ),
               ),
+              if (p.isPremium) const PremiumBadge(),
               Icon(Icons.chevron_right, color: AppTheme.muted),
             ],
           ),

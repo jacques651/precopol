@@ -36,7 +36,7 @@ class AppDatabase {
   // - tarif attendu par formation ;
   // - lien paiement -> formation ;
   // - statut d'accès à la formation piloté par le paiement.
-  static const int _dbVersion = 22;
+  static const int _dbVersion = 23;
 
   Database? _db;
 
@@ -707,6 +707,16 @@ class AppDatabase {
     if (oldVersion < 22) {
       await _safeExecute(db, _createRemoteProgressSql);
     }
+
+    // V23 : contenus réservés au Premium.
+    if (oldVersion < 23) {
+      for (final table in const ['past_papers', 'mock_exams']) {
+        for (final column in const ['is_premium', 'premium_locked']) {
+          await _safeExecute(db,
+              'ALTER TABLE $table ADD COLUMN $column INTEGER NOT NULL DEFAULT 0');
+        }
+      }
+    }
   }
 
   // =============================================================
@@ -871,7 +881,9 @@ class AppDatabase {
       file_name     TEXT,
       is_draft      INTEGER NOT NULL DEFAULT 0,
       concours_type TEXT NOT NULL DEFAULT 'TOUS',
-      created_at    TEXT
+      created_at    TEXT,
+      is_premium     INTEGER NOT NULL DEFAULT 0,
+      premium_locked INTEGER NOT NULL DEFAULT 0
     );
   ''';
 
@@ -919,7 +931,9 @@ class AppDatabase {
       correction     TEXT NOT NULL,
       file_path      TEXT,
       file_name      TEXT,
-      concours_type  TEXT NOT NULL DEFAULT 'TOUS'
+      concours_type  TEXT NOT NULL DEFAULT 'TOUS',
+      is_premium     INTEGER NOT NULL DEFAULT 0,
+      premium_locked INTEGER NOT NULL DEFAULT 0
     );
   ''';
 

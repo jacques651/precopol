@@ -42,6 +42,12 @@ class MockExam {
   /// PRO | DIRECT | TOUS
   final String concoursType;
 
+  /// Partie réservée aux abonnés Premium.
+  final bool isPremium;
+
+  /// Le serveur n'a pas encore envoyé la partie réservée.
+  final bool premiumLocked;
+
   const MockExam({
     this.id,
     required this.cycle,
@@ -55,6 +61,8 @@ class MockExam {
     this.fileName,
     this.isDraft = false,
     this.concoursType = 'TOUS',
+    this.isPremium = false,
+    this.premiumLocked = false,
   });
 
   /// Normalise PRO / DIRECT / TOUS.
@@ -98,6 +106,8 @@ class MockExam {
       concoursType: normalizeConcoursType(
         m['concours_type'] as String?,
       ),
+      isPremium: m['is_premium'] == 1,
+      premiumLocked: m['premium_locked'] == 1,
     );
   }
 
@@ -119,6 +129,7 @@ class MockExam {
       'concours_type': normalizeConcoursType(
         concoursType,
       ),
+      'is_premium': isPremium ? 1 : 0,
     };
 
     if (includeId && id != null) {

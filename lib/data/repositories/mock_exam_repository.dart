@@ -4,6 +4,13 @@ import '../app_database.dart';
 
 /// Accès aux épreuves de concours blanc.
 class MockExamRepository {
+  Future<MockExam?> byId(int id) async {
+    final db = await AppDatabase.instance.database;
+    final rows = await db.query('mock_exams',
+        where: 'id = ?', whereArgs: [id], limit: 1);
+    return rows.isEmpty ? null : MockExam.fromMap(rows.first);
+  }
+
   /// =============================================================
   /// CANDIDAT
   /// =============================================================
