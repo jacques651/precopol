@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import 'package:share_plus/share_plus.dart';
 
+import '../config/server_config.dart';
 import '../data/account_service.dart';
 import '../data/repositories/formateur_code_repository.dart';
 import '../data/repositories/participant_repository.dart';
@@ -22,9 +23,12 @@ import '../widgets/content_publish_card.dart';
 import '../widgets/header_banner.dart';
 import '../widgets/page_body.dart';
 import '../widgets/pastel_tile.dart';
+import '../widgets/study_widgets.dart';
 import '../widgets/tile_grid.dart';
 import 'ai_settings_screen.dart';
 import 'main_scaffold.dart';
+import 'backup_screen.dart';
+import 'premium_admin_screen.dart';
 import 'section_hub_screen.dart';
 import 'trainer_access_screen.dart';
 
@@ -828,13 +832,15 @@ Structure des concours :
         sections: adminSections,
         pages: [
           _page(_buildDashboard()),
-          const SectionHubScreen(
-              section: 1,
-              tagline: 'Demandes, programmes, contenus et offres Premium'),
           _hasServer
-              ? _page(const TrainerAccessList())
-              : _page(_buildCodesList(_filteredCodes),
+              ? _page(_users('Formateurs', const TrainerAccessList()))
+              : _page(
+                  _users('Codes formateur', _buildCodesList(_filteredCodes)),
                   action: _buildFloatingActionButton()),
+          const SectionHubScreen(
+              section: 2,
+              tagline: 'Ce que les candidats lisent et ce qui les entraîne'),
+          const PremiumAdminScreen(),
           _page(_buildSettings()),
         ],
       );
@@ -849,6 +855,38 @@ Structure des concours :
         floatingActionButton: action,
         body:
             _loading ? const AdminLoadingSkeleton() : PageBody(child: content),
+      );
+
+  /// Demandes et signalements d'abord, puis les personnes déjà acceptées.
+  Widget _users(String title, Widget list) => Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
+            child: Wrap(
+              spacing: 10,
+              runSpacing: 10,
+              children: [
+                for (final item in adminSections[1].items)
+                  OutlinedButton.icon(
+                    style: OutlinedButton.styleFrom(
+                        minimumSize: const Size(0, 44)),
+                    onPressed: () => ShellNav.instance.open(item, section: 1),
+                    icon: Icon(item.icon, size: 18),
+                    label: Text(
+                        item.id == 'demandes' && _pendingTrainerApplications > 0
+                            ? '${item.label} ($_pendingTrainerApplications)'
+                            : item.label),
+                  ),
+              ],
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
+            child: CardTitle(title),
+          ),
+          Expanded(child: list),
+        ],
       );
 
   void _openRequests() =>
@@ -1725,6 +1763,15 @@ Structure des concours :
   // PARAMÈTRES
   // ============================================================
 
+  Future<void> _checkServer() async {
+    try {
+      await AccountService.instance!.contentsAfter(0, limit: 1);
+      if (mounted) _showSnackbar('Le serveur répond.');
+    } on AccountException catch (error) {
+      if (mounted) _showSnackbar(error.message, color: AppTheme.dangerFill);
+    }
+  }
+
   Widget _buildSettings() {
     return SingleChildScrollView(
       padding: const EdgeInsets.all(16),
@@ -1784,9 +1831,38 @@ Structure des concours :
           // ------------------------------------------------------
 
           _buildSettingsCard(
+            title: 'Serveur',
+            icon: Icons.cloud_outlined,
+            items: [
+              SettingsItem(
+                title: _hasServer
+                    ? Uri.tryParse(ServerConfig.url)?.host ?? 'Serveur commun'
+                    : 'Aucun serveur',
+                subtitle: _hasServer
+                    ? 'Toucher pour vérifier la connexion'
+                    : 'Les données restent sur cet appareil. L\'adresse du '
+                        'serveur se règle à la compilation.',
+                icon: Icons.dns_outlined,
+                onTap: _hasServer ? _checkServer : null,
+              ),
+            ],
+          ),
+
+          const SizedBox(height: 16),
+
+          _buildSettingsCard(
             title: 'Données',
             icon: Icons.data_usage_outlined,
             items: [
+              SettingsItem(
+                title: 'Sauvegarde',
+                subtitle: 'Enregistrer une copie ou y revenir',
+                icon: Icons.save_alt,
+                onTap: () => Navigator.push(
+                    context,
+                    MaterialPageRoute<void>(
+                        builder: (_) => const BackupScreen())),
+              ),
               SettingsItem(
                 title: 'Exporter les données',
                 subtitle: 'Générer un rapport complet',

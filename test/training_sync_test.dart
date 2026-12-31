@@ -22,6 +22,8 @@ import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 class _Server extends Fake implements AccountService {
   final sessions = <Map<String, dynamic>>[];
   final enrollments = <Map<String, dynamic>>[];
+  final payments = <String, Map<String, dynamic>>{};
+  var refusePayments = false;
   var me = 'formateur';
   var online = true;
 
@@ -57,7 +59,24 @@ class _Server extends Fake implements AccountService {
       enrollments: [
         for (final row in visible) {...row}
       ],
+      payments: [
+        for (final row in payments.values)
+          if (visible.any((e) => e['id'] == row['enrollment_id'])) {...row}
+      ],
     );
+  }
+
+  @override
+  Future<void> saveTrainingPayment(Map<String, Object?> payment) async {
+    _connect();
+    if (refusePayments) throw const AccountException('Refusé');
+    payments[payment['id'] as String] = {...payment};
+  }
+
+  @override
+  Future<void> deleteTrainingPayment(String id) async {
+    _connect();
+    payments.remove(id);
   }
 
   @override
@@ -232,6 +251,83 @@ void main() {
     expect(server.enrollments.single['access'], 'ACTIVE');
     expect(await enrollments.isMember(formationId: 's0', participantId: 'awa'),
         isTrue);
+  });
+
+  /// Session payante où Awa est inscrite, vue depuis l'appareil du formateur.
+  Future<void> enrolled() async {
+    final code = await openSession(fee: 5000);
+    await device('awa');
+    await enrollments.requestOnline(code);
+    await device('formateur');
+    await sync.refresh();
+    await enrollments.reviewEnrollment(enrollmentId: 'e0', approved: true);
+  }
+
+  const payment = Payment(
+      id: 'p',
+      participantId: 'awa',
+      formationId: 's0',
+      participantName: 'Awa',
+      amount: 2000,
+      expectedAmount: 5000,
+      status: 'PARTIEL',
+      note: 'Note privée');
+  final repo = PaymentRepository();
+  Future<List<Payment>> read() =>
+      repo.forTraining(participantId: 'awa', formationId: 's0');
+
+  test('le candidat lit ses versements, sans la note du formateur', () async {
+    await enrolled();
+    server.online = false;
+    await repo.add(payment);
+    await sync.pull(force: true);
+    expect(server.payments, isEmpty);
+    server.online = true;
+    await sync.refresh();
+    expect(server.payments['p'], isNot(contains('note')));
+    expect((await read()).single.note, 'Note privée');
+
+    await device('awa');
+    await sync.refresh();
+    expect((await read()).single.amount, 2000);
+    expect((await read()).single.note, isNull);
+
+    await device('formateur');
+    await repo.delete('p');
+    await sync.refresh();
+    expect(server.payments, isEmpty);
+    await device('awa');
+    await sync.refresh();
+    expect(await read(), isEmpty);
+  });
+
+  test('un versement refusé reste sur l\'appareil du formateur', () async {
+    await enrolled();
+    server.refusePayments = true;
+    await repo.add(payment);
+    await sync.refresh();
+    await sync.refresh();
+    expect((await read()).single.amount, 2000);
+    server.refusePayments = false;
+    await repo.update((await read()).single);
+    await sync.refresh();
+    expect(server.payments.keys, ['p']);
+  });
+
+  test('sur un appareil partagé, un versement attend son formateur', () async {
+    await enrolled();
+    server.online = false;
+    await repo.add(payment);
+    await sync.pull(force: true);
+    server
+      ..online = true
+      ..me = 'awa';
+    await sync.refresh();
+    expect(server.payments, isEmpty);
+    expect((await read()).single.note, 'Note privée');
+    server.me = 'formateur';
+    await sync.refresh();
+    expect(server.payments.keys, ['p']);
   });
 
   test('hors ligne, la copie reste lisible et rien n\'est promis', () async {

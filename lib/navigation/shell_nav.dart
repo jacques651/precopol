@@ -37,12 +37,16 @@ class NavSection {
     required this.id,
     required this.icon,
     required this.label,
+    this.tabLabel,
     this.items = const <NavItem>[],
   });
 
   final String id;
   final IconData icon;
   final String label;
+
+  /// Nom court pour les onglets du téléphone.
+  final String? tabLabel;
   final List<NavItem> items;
 }
 

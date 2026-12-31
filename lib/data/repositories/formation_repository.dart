@@ -169,6 +169,26 @@ class FormationRepository {
     }
   }
 
+  /// Informations pratiques et annonce aux candidats. Demande une connexion.
+  Future<void> setDetails(
+    String id, {
+    required bool listed,
+    String? center,
+    DateTime? startsOn,
+    DateTime? endsOn,
+    DateTime? nextMeetingAt,
+  }) async {
+    String? day(DateTime? date) => date?.toIso8601String().substring(0, 10);
+    await AccountService.instance!.setTrainingDetails(id, {
+      'listed': listed,
+      'center': center,
+      'starts_on': day(startsOn),
+      'ends_on': day(endsOn),
+      'next_meeting_at': nextMeetingAt?.toIso8601String(),
+    });
+    await TrainingSync.instance.refresh();
+  }
+
   bool _canTransition(TrainingSessionStatus from, TrainingSessionStatus to) {
     if (from == to) return true;
     return switch (from) {

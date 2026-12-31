@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:sqflite/sqflite.dart';
 import 'package:uuid/uuid.dart';
 
 import '../../models/payment.dart';
@@ -30,6 +31,23 @@ class PaymentRepository {
     return rows.map(Payment.fromMap).toList();
   }
 
+  /// Versements d'un candidat pour une formation, du plus récent au plus ancien.
+  Future<List<Payment>> forTraining(
+      {required String participantId, required String formationId}) async {
+    final db = await AppDatabase.instance.database;
+    final rows = await db.query(
+      'payments',
+      where: 'participant_id = ? AND formation_id = ? AND amount > 0',
+      whereArgs: [participantId, formationId],
+      orderBy: 'COALESCE(paid_at, created_at) DESC',
+    );
+    return rows.map(Payment.fromMap).toList();
+  }
+
+  /// Marque la ligne à envoyer. Chaque modification a sa propre marque.
+  Map<String, Object?> _toSend(Payment p) =>
+      {...p.toMap(), 'pending': _uuid.v4()};
+
   Future<Payment> add(
     Payment p, {
     String? formateurCode,
@@ -50,7 +68,7 @@ class PaymentRepository {
       paidAt: p.paidAt,
       createdAt: p.createdAt ?? DateTime.now().toIso8601String(),
     );
-    await db.insert('payments', withId.toMap());
+    await db.insert('payments', _toSend(withId));
     await _syncAccessStatus(
       db,
       participantId: withId.participantId,
@@ -69,7 +87,7 @@ class PaymentRepository {
       limit: 1,
     );
 
-    await db.update('payments', p.toMap(), where: 'id = ?', whereArgs: [p.id]);
+    await db.update('payments', _toSend(p), where: 'id = ?', whereArgs: [p.id]);
 
     if (existing.isNotEmpty) {
       await _syncAccessStatus(
@@ -96,7 +114,15 @@ class PaymentRepository {
       limit: 1,
     );
 
-    await db.delete('payments', where: 'id = ?', whereArgs: [id]);
+    final formation = existing.firstOrNull?['formation_id'] as String?;
+    await db.transaction((txn) async {
+      await txn.delete('payments', where: 'id = ?', whereArgs: [id]);
+      if (formation != null && AccountService.instance != null) {
+        await txn.insert(
+            'payment_deletions', {'id': id, 'formation_id': formation},
+            conflictAlgorithm: ConflictAlgorithm.replace);
+      }
+    });
 
     if (existing.isNotEmpty) {
       await _syncAccessStatus(

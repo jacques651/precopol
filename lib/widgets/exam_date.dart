@@ -22,6 +22,30 @@ const List<String> _months = [
 String longDate(DateTime date) =>
     '${date.day == 1 ? '1er' : date.day} ${_months[date.month - 1]} ${date.year}';
 
+const List<String> _weekdays = [
+  'Lundi',
+  'Mardi',
+  'Mercredi',
+  'Jeudi',
+  'Vendredi',
+  'Samedi',
+  'Dimanche',
+];
+
+/// Date et heure d'une séance, par exemple « Samedi 9 janvier, 9 h 30 ».
+String meetingDate(DateTime date) =>
+    '${_weekdays[date.weekday - 1]} ${date.day == 1 ? '1er' : date.day} '
+    '${_months[date.month - 1]}, ${date.hour} h'
+    '${date.minute == 0 ? '' : ' ${date.minute.toString().padLeft(2, '0')}'}';
+
+/// Période d'une formation, ou null si aucune date n'est connue.
+String? period(DateTime? start, DateTime? end) => switch ((start, end)) {
+      (final from?, final to?) => 'Du ${longDate(from)} au ${longDate(to)}',
+      (final from?, null) => 'À partir du ${longDate(from)}',
+      (null, final to?) => 'Jusqu\'au ${longDate(to)}',
+      _ => null,
+    };
+
 /// Demande la date du concours et l'enregistre. Elle est facultative.
 /// Renvoie vrai si elle a changé.
 Future<bool> editExamDate(

@@ -24,7 +24,7 @@ void main() {
       ''');
       final names = indexes.map((row) => row['name']).toSet();
 
-      expect(version.single['user_version'], 23);
+      expect(version.single['user_version'], 24);
       expect(names, contains('idx_formations_discovery'));
       expect(names, contains('idx_formation_participants_formation'));
       expect(names, contains('idx_payments_formation_participant'));

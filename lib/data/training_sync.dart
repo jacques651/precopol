@@ -1,5 +1,7 @@
 import 'package:sqflite/sqflite.dart';
 
+import '../models/account.dart';
+import '../models/enums.dart';
 import '../utils/app_logger.dart';
 import 'account_service.dart';
 import 'app_database.dart';
@@ -7,8 +9,8 @@ import 'app_database.dart';
 /// Copie sur l'appareil les sessions et les demandes gardées par le serveur.
 ///
 /// Le serveur décide ; la copie locale permet de lire les écrans sans réseau.
-/// Seul l'accès lié aux paiements, encore suivis sur l'appareil du formateur,
-/// remonte vers le serveur (colonne `access_pending`).
+/// Seuls les paiements saisis par le formateur, même hors ligne, et l'accès qui
+/// en découle remontent vers le serveur (`pending` et `access_pending`).
 class TrainingSync {
   TrainingSync._();
   static final TrainingSync instance = TrainingSync._();
@@ -52,6 +54,7 @@ class TrainingSync {
     }
     final db = await AppDatabase.instance.database;
     await _pushAccess(db, service);
+    await _pushPayments(db, service, me);
     final data = await service.trainings();
     await db.transaction((txn) async {
       final trainers = <String, String>{};
@@ -66,6 +69,11 @@ class TrainingSync {
           'cycle': row['cycle'],
           'fee_amount': (row['fee_amount'] as num?)?.toDouble() ?? 0,
           'session_status': row['status'],
+          'center': row['center'],
+          'starts_at': row['starts_on'],
+          'ends_at': row['ends_on'],
+          'next_meeting_at': row['next_meeting_at'],
+          'listed': row['listed'] == true ? 1 : 0,
           'active': row['status'] == 'ARCHIVED' ? 0 : 1,
           'created_at': row['created_at'],
         });
@@ -78,6 +86,7 @@ class TrainingSync {
         received.add(row['id'] as String);
         await _applyEnrollment(txn, row, trainer);
       }
+      await _applyPayments(txn, data, trainers, me);
       // Compte supprimé : son inscription disparaît chez le formateur.
       for (final MapEntry(key: session, value: trainer) in trainers.entries) {
         if (trainer != me.id) continue;
@@ -138,6 +147,113 @@ class TrainingSync {
       'updated_at': row['updated_at'],
     });
   }
+
+  Future<void> _applyPayments(Transaction txn, TrainingRows data,
+      Map<String, String> trainers, Account me) async {
+    final enrollments = {for (final row in data.enrollments) row['id']: row};
+    final deleted = {
+      for (final row in await txn.query('payment_deletions')) row['id']
+    };
+    final pending = {
+      for (final row in await txn.query('payments',
+          columns: ['id'], where: 'pending IS NOT NULL'))
+        row['id']
+    };
+    final received = <Object?>{};
+    for (final row in data.payments) {
+      final id = row['id'] as String;
+      final enrollment = enrollments[row['enrollment_id']];
+      final trainer = trainers[enrollment?['session_id']];
+      received.add(id);
+      // Modifié ou supprimé ici entre-temps : la version locale partira.
+      if (enrollment == null ||
+          trainer == null ||
+          pending.contains(id) ||
+          deleted.contains(id)) {
+        continue;
+      }
+      // La note du formateur reste sur son appareil.
+      await _upsert(txn, 'payments', id, {
+        'participant_id': enrollment['candidate_id'],
+        'formation_id': enrollment['session_id'],
+        'participant_name': enrollment['candidate_name'],
+        'formateur_code': trainer,
+        'amount': (row['amount'] as num).toDouble(),
+        'expected_amount': (row['expected_amount'] as num).toDouble(),
+        'status': row['status'],
+        'method': row['method'],
+        'period': row['period'],
+        'paid_at': row['paid_at'],
+        'created_at': row['created_at'],
+        'pending': null,
+      });
+    }
+    // Supprimé par le formateur sur un autre appareil.
+    for (final row in await txn.query('payments',
+        columns: ['id', 'formation_id', 'participant_id'],
+        where: 'pending IS NULL')) {
+      final trainer = trainers[row['formation_id']];
+      final mine = trainer == me.id || row['participant_id'] == me.id;
+      if (trainer != null && mine && !received.contains(row['id'])) {
+        await txn.delete('payments', where: 'id = ?', whereArgs: [row['id']]);
+      }
+    }
+  }
+
+  /// Envoie seulement les paiements des sessions de ce compte : sur un appareil
+  /// partagé, ceux d'un autre formateur attendent son retour.
+  Future<void> _pushPayments(
+      Database db, AccountService service, Account me) async {
+    final all = me.role == UserRole.admin ? 1 : 0;
+    for (final row in await db.rawQuery('''
+      SELECT d.id FROM payment_deletions d
+      INNER JOIN formations f ON f.id = d.formation_id
+      WHERE f.formateur_code = ? OR ? = 1
+    ''', [me.id, all])) {
+      try {
+        await service.deleteTrainingPayment(row['id'] as String);
+      } on AccountException catch (error) {
+        if (error.offline) rethrow;
+      }
+      await db
+          .delete('payment_deletions', where: 'id = ?', whereArgs: [row['id']]);
+    }
+    for (final row in await db.rawQuery('''
+      SELECT p.*, fp.id AS enrollment_id FROM payments p
+      INNER JOIN formations f ON f.id = p.formation_id
+      INNER JOIN formation_participants fp
+        ON fp.formation_id = p.formation_id
+        AND fp.participant_id = p.participant_id
+      WHERE p.pending IS NOT NULL AND p.pending <> 'REFUSE'
+        AND (f.formateur_code = ? OR ? = 1)
+    ''', [me.id, all])) {
+      String? next;
+      try {
+        await service.saveTrainingPayment({
+          'id': row['id'],
+          'enrollment_id': row['enrollment_id'],
+          'amount': row['amount'],
+          'expected_amount': row['expected_amount'],
+          'status': row['status'],
+          'method': row['method'],
+          'period': row['period'],
+          'paid_at': _utc(row['paid_at']),
+          'created_at': _utc(row['created_at']),
+        });
+      } on AccountException catch (error) {
+        if (error.offline) rethrow;
+        // Reste sur l'appareil, et repart après une modification.
+        next = 'REFUSE';
+      }
+      // Modifié pendant l'envoi : sa nouvelle marque est gardée.
+      await db.update('payments', {'pending': next},
+          where: 'id = ? AND pending = ?',
+          whereArgs: [row['id'], row['pending']]);
+    }
+  }
+
+  static String? _utc(Object? date) =>
+      DateTime.tryParse((date as String?) ?? '')?.toUtc().toIso8601String();
 
   Future<void> _pushAccess(Database db, AccountService service) async {
     for (final row in await db.query('formation_participants',

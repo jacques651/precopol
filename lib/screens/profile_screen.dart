@@ -13,8 +13,8 @@ import '../models/progress.dart';
 import '../models/study.dart';
 import '../state/app_state.dart';
 import '../theme/app_theme.dart';
-import '../theme/theme_controller.dart';
 import '../utils/app_logger.dart';
+import '../widgets/appearance_tile.dart';
 import '../widgets/exam_date.dart';
 import '../widgets/page_body.dart';
 import '../widgets/pastel_tile.dart';
@@ -208,7 +208,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
   }
 
   List<Widget> _settings(BuildContext context, AppState state) => [
-        const _AppearanceTile(),
+        const AppearanceTile(),
         _tile(
           context,
           icon: Icons.event_outlined,
@@ -531,36 +531,4 @@ Future<void> _deleteAccount(BuildContext context, AppState state) async {
   } on AccountException catch (error) {
     messenger.showSnackBar(SnackBar(content: Text(error.message)));
   }
-}
-
-/// Choix du mode clair, sombre ou identique à celui de l'appareil.
-class _AppearanceTile extends StatelessWidget {
-  const _AppearanceTile();
-
-  @override
-  Widget build(BuildContext context) => Card(
-        margin: const EdgeInsets.symmetric(vertical: 5),
-        child: Padding(
-          padding: const EdgeInsets.all(16),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              const Text('Apparence',
-                  style: TextStyle(fontWeight: FontWeight.w700)),
-              const SizedBox(height: 10),
-              SegmentedButton<ThemeMode>(
-                showSelectedIcon: false,
-                segments: const [
-                  ButtonSegment(value: ThemeMode.system, label: Text('Auto')),
-                  ButtonSegment(value: ThemeMode.light, label: Text('Clair')),
-                  ButtonSegment(value: ThemeMode.dark, label: Text('Sombre')),
-                ],
-                selected: {ThemeController.instance.mode},
-                onSelectionChanged: (value) =>
-                    ThemeController.instance.setMode(value.first),
-              ),
-            ],
-          ),
-        ),
-      );
 }

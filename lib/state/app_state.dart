@@ -410,7 +410,9 @@ class AppState extends ChangeNotifier {
   // ============================================================
 
   /// Met à jour le nom du formateur actuellement connecté.
+  /// Avec un compte, le serveur garde le nom : une coupure est signalée.
   Future<void> setFormateurName(String name) async {
+    if (_account != null) _account = await _service!.updateCenterName(name);
     _formateurName = name.trim();
 
     await _settings.set(

@@ -19,6 +19,13 @@ class _CandidateState extends AppState {
   bool get hasProfile => true;
 }
 
+class _TrainerState extends _CandidateState {
+  @override
+  bool get isFormateur => true;
+  @override
+  String get formateurName => 'Centre Essai';
+}
+
 Future<void> _pump(WidgetTester tester, Size size) async {
   tester.view.devicePixelRatio = 1;
   tester.view.physicalSize = size;
@@ -155,6 +162,63 @@ void main() {
     expect(find.text('Réglages IA'), findsNothing);
     expect(find.textContaining('Premium'), findsNothing);
     await _close(tester);
+  });
+
+  testWidgets('le formateur ouvre son profil depuis chaque page',
+      (tester) async {
+    final semantics = tester.ensureSemantics();
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(390, 844);
+    addTearDown(tester.view.reset);
+    ThemeController.instance.refresh();
+    await tester.pumpWidget(ChangeNotifierProvider<AppState>(
+      create: (_) => _TrainerState(),
+      child: const PoliceConcoursApp(),
+    ));
+    await tester.pump(const Duration(seconds: 3));
+    expect(find.bySemanticsLabel('Assistant'), findsNothing);
+    await tester.tap(find.bySemanticsLabel('Mon profil'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(find.text('Mon centre'), findsOneWidget);
+    expect(find.widgetWithText(TextField, 'Centre Essai'), findsOneWidget);
+    expect(find.text('Quitter l\'espace formateur'), findsOneWidget);
+    await _close(tester);
+    semantics.dispose();
+  });
+
+  test('chaque espace garde peu de menus et toutes ses fonctions', () {
+    List<String> menus(UserRole role) =>
+        [for (final section in sectionsFor(role)) section.label];
+    Set<String> tools(UserRole role) => {
+          for (final section in sectionsFor(role))
+            for (final item in section.items) item.id,
+        };
+    expect(menus(UserRole.formateur),
+        ['Accueil', 'Mes formations', 'Contenus', 'Promotion']);
+    expect(menus(UserRole.admin), [
+      'Tableau de bord',
+      'Utilisateurs',
+      'Contenus',
+      'Offres',
+      'Paramètres'
+    ]);
+    expect(
+        tools(UserRole.formateur),
+        containsAll([
+          'participants', 'paiements', 'admis', //
+          'sujets', 'banque', 'assistant'
+        ]));
+    expect(
+        tools(UserRole.admin),
+        containsAll([
+          'demandes',
+          'programmes',
+          'qcm',
+          'banque',
+          'epreuves',
+          'annales'
+        ]));
   });
 
   test('chaque fonction figure une seule fois par espace', () {

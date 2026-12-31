@@ -80,3 +80,13 @@ test('supprimer son compte n\'efface que le sien', async () => {
   assert.deepEqual(ids, [BOB, ADMIN]);
   assert.equal(await one('select 1 from public.profiles where id = $1', [ALICE]), undefined);
 });
+
+test('seul un formateur change le nom de son centre', async () => {
+  const rename = 'select public.set_my_center_name($1)';
+  await denied(BOB, rename, ['Centre B']);
+  await db.query("update public.profiles set role = 'FORMATEUR' where id = $1", [ALICE]);
+  await as(ALICE, rename, [' Centre A ']);
+  await denied(ALICE, rename, ['  '], /120 caractères/);
+  assert.equal((await one('select trainer_name from public.profiles where id = $1', [ALICE])).trainer_name, 'Centre A');
+  assert.equal((await one('select trainer_name from public.profiles where id = $1', [BOB])).trainer_name, null);
+});

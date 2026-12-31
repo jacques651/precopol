@@ -72,7 +72,7 @@ class _AdsScreenState extends State<AdsScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: AppTheme.surface,
-      appBar: AppBar(title: const Text('Espace publicitaire')),
+      appBar: AppBar(title: const Text('Promotion')),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () => _edit(),
         icon: const Icon(Icons.add),
@@ -86,7 +86,7 @@ class _AdsScreenState extends State<AdsScreen> {
                       child: Padding(
                         padding: const EdgeInsets.all(24),
                         child: Text(
-                          'Aucune annonce.\nAppuie sur « Nouvelle annonce ».',
+                          'Aucune annonce.\nAppuyez sur « Nouvelle annonce ».',
                           textAlign: TextAlign.center,
                           style: TextStyle(color: AppTheme.muted),
                         ),
