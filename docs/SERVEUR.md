@@ -12,10 +12,13 @@ le serveur, les comptes et les rôles remplacent les codes d'accès.
 3. Dans « Authentication », fixer la longueur minimale du mot de passe à 8.
    Pour les tests seulement, désactiver « Confirm email » : le service d'envoi
    fourni n'écrit qu'aux membres du projet. Une adresse n'est alors pas vérifiée.
-4. Copier `serveur.example.json` vers `serveur.json` (ignoré par git), avec
+4. Exécuter `backend/supabase/verification/verifier.sql`. Il joue le parcours de
+   comptes fictifs puis annule tout : le message attendu est « VERIFICATION
+   REUSSIE », affiché comme une erreur.
+5. Copier `serveur.example.json` vers `serveur.json` (ignoré par git), avec
    l'adresse du projet et la clé **publique** (`sb_publishable_...`). La clé
    secrète ne doit jamais entrer dans l'application.
-5. Lancer avec `flutter run --dart-define-from-file=serveur.json`. Les scripts
+6. Lancer avec `flutter run --dart-define-from-file=serveur.json`. Les scripts
    de compilation lisent ce fichier tout seuls.
 
 ## Premier administrateur
