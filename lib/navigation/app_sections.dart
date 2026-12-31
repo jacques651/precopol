@@ -8,6 +8,7 @@ import '../screens/ai_generate_screen.dart';
 import '../screens/chat_screen.dart';
 import '../screens/concours_blanc_screen.dart';
 import '../screens/flashcards_screen.dart';
+import '../screens/forum_reports_screen.dart';
 import '../screens/forum_screen.dart';
 import '../screens/groups_screen.dart';
 import '../screens/knowledge_base_screen.dart';
@@ -134,6 +135,15 @@ final List<NavSection> candidateSections = <NavSection>[
   ),
 ];
 
+/// Modération : l'administrateur partout, le formateur dans ses sessions.
+final NavItem _reports = NavItem(
+  id: 'signalements',
+  icon: Icons.flag_outlined,
+  label: 'Messages signalés',
+  subtitle: 'Garder ou supprimer',
+  builder: (_) => const ForumReportsScreen(),
+);
+
 final List<NavSection> trainerSections = <NavSection>[
   const NavSection(
     id: 'accueil',
@@ -215,6 +225,7 @@ final List<NavSection> trainerSections = <NavSection>[
         subtitle: 'Échanges avec les participants',
         builder: (_) => const GroupsScreen(),
       ),
+      if (AccountService.instance != null) _reports,
       NavItem(
         id: 'publicite',
         icon: Icons.campaign_outlined,
@@ -279,6 +290,7 @@ final List<NavSection> adminSections = <NavSection>[
         subtitle: 'Offres et demandes d\'activation',
         builder: (_) => const PremiumAdminScreen(),
       ),
+      if (AccountService.instance != null) _reports,
     ],
   ),
   // Avec un serveur, les droits d'un compte remplacent les codes.

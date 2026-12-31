@@ -1,9 +1,6 @@
-import 'dart:convert';
-
 import 'package:sqflite/sqflite.dart';
 
 import '../app_database.dart';
-import '../../utils/app_logger.dart';
 
 /// Repository des paramètres locaux de l'application.
 ///
@@ -16,14 +13,6 @@ class SettingsRepository {
   static const String kApiBaseUrl = 'ai_base_url';
   static const String kApiKey = 'ai_api_key';
   static const String kModel = 'ai_model';
-
-  // ============================================================
-  // FORUM
-  // ============================================================
-
-  static const String kForumUrl = 'forum_url';
-  static const String kForumKey = 'forum_key';
-  static const String kForumName = 'forum_name';
 
   // ============================================================
   // UTILISATEUR / RÔLE
@@ -467,100 +456,6 @@ class SettingsRepository {
     await remove(
       kParticipantGroupe,
     );
-  }
-
-  // ============================================================
-  // FORUM
-  // ============================================================
-
-  Future<Map<String, String>> forumConfig() async {
-    return {
-      'url': await get(kForumUrl) ?? '',
-      'key': await get(kForumKey) ?? '',
-      'name': await get(kForumName) ?? '',
-    };
-  }
-
-  Future<void> saveForumConfig({
-    required String url,
-    required String key,
-    required String name,
-  }) async {
-    await set(
-      kForumUrl,
-      url.trim(),
-    );
-
-    await set(
-      kForumKey,
-      key.trim(),
-    );
-
-    await set(
-      kForumName,
-      name.trim(),
-    );
-  }
-
-  // ============================================================
-  // GROUPES DU FORUM
-  // ============================================================
-
-  Future<List<Map<String, dynamic>>> myGroups() async {
-    final raw = await get(
-      'forum_my_groups',
-    );
-
-    if (raw == null || raw.trim().isEmpty) {
-      return [];
-    }
-
-    try {
-      final decoded = jsonDecode(raw);
-
-      if (decoded is! List) {
-        return [];
-      }
-
-      return decoded
-          .whereType<Map>()
-          .map(
-            (e) => Map<String, dynamic>.from(e),
-          )
-          .toList();
-    } catch (error, stackTrace) {
-      logRecoverableError('settings_repository', error, stackTrace);
-      return [];
-    }
-  }
-
-  Future<void> saveGroups(
-    List<Map<String, dynamic>> groups,
-  ) async {
-    await set(
-      'forum_my_groups',
-      jsonEncode(groups),
-    );
-  }
-
-  Future<void> removeGroup(
-    int id,
-  ) async {
-    final groups = await myGroups();
-
-    groups.removeWhere(
-      (e) {
-        final value = e['id'];
-
-        if (value is num) {
-          return value.toInt() == id;
-        }
-
-        return value?.toString() == id.toString();
-      },
-    );
-
-    await saveGroups(groups);
   }
 
   // ============================================================
