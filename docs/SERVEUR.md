@@ -135,6 +135,37 @@ Limites de départ : 10 demandes par jour pour un candidat, 50 pour un formateur
 ou un administrateur, 300 pour toute la plateforme. Une demande sans réponse est
 comptée. Un sujet complet compte pour deux demandes.
 
+## Programmes et annonces
+
+Un programme se remplit dans « Contenus > Programmes », puis part chez les
+candidats avec le bouton « Publier », comme les autres contenus. Il est remplacé
+en entier à chaque envoi.
+
+Une annonce de formateur attend la validation de l'administrateur (« Contenus >
+Annonces »). La changer demande une nouvelle validation ; la masquer, non. Les
+annonces d'un formateur dont l'accès est retiré disparaissent.
+
+## Sauvegarde
+
+La page « Sauvegarde » de l'application copie les données de l'appareil. Les
+comptes, formations, paiements et messages sont sur le serveur, et l'offre
+gratuite de Supabase ne les sauvegarde pas. À faire une fois par semaine, avec
+la commande `supabase` et Docker installés :
+
+```
+supabase db dump --remote="ADRESSE" -f roles.sql --role-only
+supabase db dump --remote="ADRESSE" -f schema.sql
+supabase db dump --remote="ADRESSE" -f data.sql --use-copy --data-only -x "storage.buckets_vectors" -x "storage.vector_indexes"
+```
+
+« ADRESSE » est la chaîne de connexion affichée par « Connect » dans Supabase.
+Elle contient le mot de passe de la base : ne pas l'enregistrer dans le dépôt.
+Garder les trois fichiers hors du dépôt aussi, car ils contiennent des noms et
+des adresses. Les documents joints aux formations n'y figurent pas : les
+télécharger depuis « Storage ». Pour revenir à une copie, suivre
+https://supabase.com/docs/guides/platform/migrating-within-supabase/backup-restore
+et faire un essai sur un projet vide avant d'en avoir besoin.
+
 ## Tests des règles d'accès
 
 `npm install` puis `npm test`.

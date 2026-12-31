@@ -9,6 +9,7 @@ import '../utils/app_logger.dart';
 import 'account_service.dart';
 import 'app_database.dart';
 import 'content_importer.dart';
+import 'repositories/learning_repository.dart';
 import 'repositories/settings_repository.dart';
 
 /// Ce que l'administrateur a changé sur son appareil depuis le dernier envoi.
@@ -247,7 +248,58 @@ class ContentSync {
     }
   }
 
+  /// Un programme tient dans quatre tables : il est remplacé en entier.
+  static const _program = 'program';
+
+  static bool _isEmptyProgram(Map<String, Object?> payload) =>
+      (payload['subjects'] as List).isEmpty;
+
+  static String _programKey(Map<String, Object?> payload) =>
+      'program-${payload['concours_type']}-${payload['cycle']}';
+
+  /// Programmes de l'appareil, par numéro.
+  static Future<Map<int, Map<String, Object?>>> _programs(
+          DatabaseExecutor db) async =>
+      {
+        for (final payload in await LearningRepository.payloads(db))
+          LearningRepository.numberOf(
+              '${payload['concours_type']}', '${payload['cycle']}'): payload,
+      };
+
+  Future<void> _applyProgram(
+      Transaction txn, SharedContent item, bool isAdmin) async {
+    final known = (await txn.query('content_sync',
+            where: 'key = ?', whereArgs: [item.key], limit: 1))
+        .firstOrNull;
+    if (item.deleted && known == null) return;
+    final number = known?['local_id'] as int? ??
+        LearningRepository.numberOf(
+            '${item.payload['concours_type']}', '${item.payload['cycle']}');
+    if (isAdmin) {
+      final local = (await _programs(txn))[number];
+      // Changement local pas encore envoyé : il sera publié, pas écrasé.
+      if (known != null
+          ? (local == null ? null : _encode(local)) != known['synced']
+          : local != null && !_isEmptyProgram(local)) {
+        return;
+      }
+    }
+    if (item.deleted) {
+      await LearningRepository.remove(txn, number);
+      await txn.delete('content_sync', where: 'key = ?', whereArgs: [item.key]);
+      return;
+    }
+    // Identique : garder les lignes, une page ouverte peut les modifier.
+    final current = (await _programs(txn))[number];
+    if (jsonEncode(_sorted(current)) != jsonEncode(_sorted(item.payload))) {
+      await LearningRepository.replace(txn, item.payload);
+    }
+    await _remember(txn, _program, number, item.key,
+        _encode((await _programs(txn))[number]!));
+  }
+
   Future<void> _apply(Transaction txn, SharedContent item, bool isAdmin) async {
+    if (item.kind == _program) return _applyProgram(txn, item, isAdmin);
     final kind = _kinds[item.kind];
     // Type ajouté par une version plus récente de l'application.
     if (kind == null) return;
@@ -361,6 +413,37 @@ class ContentSync {
         items.add(_Change(kind: name, localId: id, key: row['key'] as String));
       }
     }
+    final synced = {
+      for (final row in await db
+          .query('content_sync', where: 'kind = ?', whereArgs: [_program]))
+        row['local_id'] as int: row,
+    };
+    for (final MapEntry(key: id, value: payload)
+        in (await _programs(db)).entries) {
+      final previous = synced.remove(id);
+      final json = _encode(payload);
+      if (previous?['synced'] == json) continue;
+      // Créé mais pas encore rempli : rien à montrer aux candidats.
+      if (previous == null && _isEmptyProgram(payload)) continue;
+      if (utf8.encode(json).length > _maxBytes) {
+        heldBack++;
+        continue;
+      }
+      previous == null || previous['synced'] == '' ? added++ : modified++;
+      items.add(_Change(
+        kind: _program,
+        localId: id,
+        key: _programKey(payload),
+        payload: payload,
+        json: json,
+        isNew: previous == null,
+      ));
+    }
+    for (final MapEntry(key: id, value: row) in synced.entries) {
+      removed++;
+      items
+          .add(_Change(kind: _program, localId: id, key: row['key'] as String));
+    }
     return (
       items: items,
       changes: ContentChanges(
@@ -396,6 +479,16 @@ class ContentSync {
   }
 
   static String _encode(Map<String, Object?> payload) => jsonEncode(payload);
+
+  /// Le serveur ne garde pas l'ordre des champs.
+  static Object? _sorted(Object? value) => switch (value) {
+        Map() => {
+            for (final key in value.keys.cast<String>().toList()..sort())
+              key: _sorted(value[key]),
+          },
+        List() => [for (final item in value) _sorted(item)],
+        _ => value,
+      };
 
   static Future<void> _remember(DatabaseExecutor db, String kind, int localId,
           String key, String synced) =>

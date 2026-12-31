@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../data/account_service.dart';
 import '../models/enums.dart';
 import '../screens/admis_screen.dart';
+import '../screens/ads_screen.dart';
 import '../screens/ai_generate_screen.dart';
 import '../screens/candidates_admin_screen.dart';
 import '../screens/chat_screen.dart';
@@ -16,6 +17,7 @@ import '../screens/mock_exam_admin_screen.dart';
 import '../screens/participants_screen.dart';
 import '../screens/past_paper_admin_screen.dart';
 import '../screens/past_papers_screen.dart';
+import '../screens/program_screen.dart';
 import '../screens/payments_screen.dart';
 import '../screens/quiz_admin_screen.dart';
 import '../screens/quiz_setup_screen.dart';
@@ -42,6 +44,13 @@ final List<NavSection> candidateSections = <NavSection>[
     icon: Icons.menu_book_outlined,
     label: 'Cours',
     items: [
+      NavItem(
+        id: 'programme',
+        icon: Icons.account_tree_outlined,
+        label: 'Programme du concours',
+        subtitle: 'Matières et chapitres à connaître',
+        builder: (_) => const ProgramScreen(),
+      ),
       NavItem(
         id: 'cours',
         icon: Icons.library_books_outlined,
@@ -268,6 +277,14 @@ final List<NavSection> adminSections = <NavSection>[
         subtitle: 'Anciens sujets et corrigés',
         builder: (_) => const PastPaperAdminScreen(),
       ),
+      if (AccountService.instance != null)
+        NavItem(
+          id: 'annonces',
+          icon: Icons.campaign_outlined,
+          label: 'Annonces',
+          subtitle: 'Valider celles des formateurs',
+          builder: (_) => const AdsScreen(review: true),
+        ),
     ],
   ),
   const NavSection(

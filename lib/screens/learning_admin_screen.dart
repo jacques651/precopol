@@ -71,6 +71,12 @@ class _LearningAdminScreenState extends State<LearningAdminScreen> {
     }
   }
 
+  Future<void> _delete(Map<String, Object?> program) async {
+    if (!await _confirmDelete(context, program['name'] as String)) return;
+    await _repo.delete('learning_programs', program['id'] as String);
+    await _load();
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -92,7 +98,10 @@ class _LearningAdminScreenState extends State<LearningAdminScreen> {
                       title: Text(program['name'] as String),
                       subtitle: Text(
                           '${program['concours_type']} · ${program['cycle']}'),
-                      trailing: const Icon(Icons.chevron_right),
+                      trailing: IconButton(
+                          tooltip: 'Supprimer le programme',
+                          icon: const Icon(Icons.delete_outline),
+                          onPressed: () => _delete(program)),
                       onTap: () => Navigator.push(
                           context,
                           MaterialPageRoute(
@@ -107,6 +116,24 @@ class _LearningAdminScreenState extends State<LearningAdminScreen> {
     );
   }
 }
+
+Future<bool> _confirmDelete(BuildContext context, String name) async =>
+    await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Supprimer'),
+        content: Text('« $name » et tout ce qu\'il contient seront supprimés.'),
+        actions: [
+          TextButton(
+              onPressed: () => Navigator.pop(context, false),
+              child: const Text('Annuler')),
+          FilledButton(
+              onPressed: () => Navigator.pop(context, true),
+              child: const Text('Supprimer')),
+        ],
+      ),
+    ) ??
+    false;
 
 class LearningNodesScreen extends StatefulWidget {
   final String table, foreignKey, parentId, title;
@@ -137,21 +164,24 @@ class _LearningNodesScreenState extends State<LearningNodesScreen> {
     }
   }
 
-  Future<void> _add() async {
-    final controller = TextEditingController();
+  Future<void> _edit([Map<String, Object?>? item]) async {
+    final controller = TextEditingController(text: item?['name'] as String?);
     final ok = await showDialog<bool>(
         context: context,
         builder: (context) => AlertDialog(
                 content: TextField(
                     controller: controller,
+                    autofocus: true,
                     decoration: const InputDecoration(labelText: 'Nom')),
                 actions: [
                   FilledButton(
                       onPressed: () => Navigator.pop(context, true),
-                      child: const Text('Ajouter'))
+                      child: Text(item == null ? 'Ajouter' : 'Enregistrer'))
                 ]));
     if (ok == true && controller.text.trim().isNotEmpty) {
-      if (widget.table == 'learning_subjects') {
+      if (item != null) {
+        await _repo.rename(widget.table, item['id'] as String, controller.text);
+      } else if (widget.table == 'learning_subjects') {
         await _repo.addSubject(widget.parentId, controller.text);
       } else if (widget.table == 'learning_modules') {
         await _repo.addModule(widget.parentId, controller.text);
@@ -160,6 +190,12 @@ class _LearningNodesScreenState extends State<LearningNodesScreen> {
       }
       await _load();
     }
+  }
+
+  Future<void> _delete(Map<String, Object?> item) async {
+    if (!await _confirmDelete(context, item['name'] as String)) return;
+    await _repo.delete(widget.table, item['id'] as String);
+    await _load();
   }
 
   @override
@@ -171,14 +207,24 @@ class _LearningNodesScreenState extends State<LearningNodesScreen> {
             : null;
     return Scaffold(
         appBar: AppBar(title: Text(widget.title)),
-        floatingActionButton:
-            FloatingActionButton(onPressed: _add, child: const Icon(Icons.add)),
+        floatingActionButton: FloatingActionButton(
+            tooltip: 'Ajouter', onPressed: _edit, child: const Icon(Icons.add)),
         body: PageBody(
             child: ListView(children: [
           for (final item in _items)
             ListTile(
                 title: Text(item['name'] as String),
-                trailing: next == null ? null : const Icon(Icons.chevron_right),
+                trailing: Row(mainAxisSize: MainAxisSize.min, children: [
+                  IconButton(
+                      tooltip: 'Renommer',
+                      icon: const Icon(Icons.edit_outlined),
+                      onPressed: () => _edit(item)),
+                  IconButton(
+                      tooltip: 'Supprimer',
+                      icon: const Icon(Icons.delete_outline),
+                      onPressed: () => _delete(item)),
+                  if (next != null) const Icon(Icons.chevron_right),
+                ]),
                 onTap: next == null
                     ? null
                     : () => Navigator.push(

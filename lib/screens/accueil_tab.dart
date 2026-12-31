@@ -15,6 +15,7 @@ import '../navigation/shell_nav.dart';
 import '../state/app_state.dart';
 import '../theme/app_theme.dart';
 import '../utils/app_logger.dart';
+import '../widgets/ads_card.dart';
 import '../widgets/app_shell.dart';
 import '../widgets/exam_date.dart';
 import '../widgets/page_body.dart';
@@ -232,6 +233,7 @@ class _AccueilTabState extends State<AccueilTab> {
                 padding: EdgeInsets.all(32),
                 child: Center(child: CircularProgressIndicator()),
               ),
+            const AdsCard(),
           ],
         ),
       ),
