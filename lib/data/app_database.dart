@@ -36,7 +36,7 @@ class AppDatabase {
   // - tarif attendu par formation ;
   // - lien paiement -> formation ;
   // - statut d'accès à la formation piloté par le paiement.
-  static const int _dbVersion = 20;
+  static const int _dbVersion = 21;
 
   Database? _db;
 
@@ -695,6 +695,12 @@ class AppDatabase {
     if (oldVersion < 20) {
       await _safeExecute(db, _createContentSyncSql);
     }
+
+    // V21 : accès modifié par un paiement, à envoyer au serveur.
+    if (oldVersion < 21) {
+      await _safeExecute(db,
+          '''ALTER TABLE formation_participants ADD COLUMN access_pending INTEGER NOT NULL DEFAULT 0 ''');
+    }
   }
 
   // =============================================================
@@ -795,6 +801,7 @@ class AppDatabase {
       access_status  TEXT NOT NULL DEFAULT 'active',
       enrollment_status TEXT NOT NULL DEFAULT 'PENDING',
       access_status_v2 TEXT NOT NULL DEFAULT 'LOCKED',
+      access_pending INTEGER NOT NULL DEFAULT 0,
       decision_note TEXT,
       joined_at      TEXT,
       updated_at     TEXT,

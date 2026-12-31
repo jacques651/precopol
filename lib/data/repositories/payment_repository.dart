@@ -1,7 +1,11 @@
+import 'dart:async';
+
 import 'package:uuid/uuid.dart';
 
 import '../../models/payment.dart';
+import '../account_service.dart';
 import '../app_database.dart';
+import '../training_sync.dart';
 import 'settings_repository.dart';
 
 /// CRUD local du suivi des paiements.
@@ -204,6 +208,7 @@ class PaymentRepository {
       {
         'access_status': accessStatus,
         'access_status_v2': accessStatus == 'active' ? 'ACTIVE' : 'LOCKED',
+        if (AccountService.instance != null) 'access_pending': 1,
       },
       where: '''
         formation_id = ?
@@ -214,6 +219,11 @@ class PaymentRepository {
         participant,
       ],
     );
+    if (AccountService.instance != null) {
+      // Hors ligne, l'envoi se fera à la prochaine mise à jour.
+      unawaited(TrainingSync.instance.pull(force: true));
+      return;
+    }
 
     final selfId = await _settings.get('participant_self_id');
 

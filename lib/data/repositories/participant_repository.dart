@@ -1,6 +1,7 @@
 import 'package:uuid/uuid.dart';
 
 import '../../models/participant.dart';
+import '../account_service.dart';
 import '../app_database.dart';
 
 /// CRUD local des participants d'un formateur.
@@ -60,6 +61,17 @@ class ParticipantRepository {
     final db = await AppDatabase.instance.database;
     await db
         .update('participants', p.toMap(), where: 'id = ?', whereArgs: [p.id]);
+  }
+
+  /// Inscription validée sur le serveur : elle se retire depuis la session.
+  Future<bool> isEnrolledOnline(String id) async {
+    if (AccountService.instance == null) return false;
+    final db = await AppDatabase.instance.database;
+    final rows = await db.query('formation_participants',
+        where: "participant_id = ? AND enrollment_status = 'APPROVED'",
+        whereArgs: [id],
+        limit: 1);
+    return rows.isNotEmpty;
   }
 
   Future<void> delete(String id) async {

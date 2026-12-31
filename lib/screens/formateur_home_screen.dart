@@ -5,6 +5,7 @@ import '../data/repositories/formation_participant_repository.dart';
 import '../data/repositories/participant_repository.dart';
 import '../data/repositories/payment_repository.dart';
 import '../data/repositories/settings_repository.dart';
+import '../data/training_sync.dart';
 import '../navigation/app_sections.dart';
 import '../navigation/leave_space.dart';
 import '../navigation/shell_nav.dart';
@@ -76,7 +77,13 @@ class _TrainerDashboardState extends State<_TrainerDashboard> {
     super.dispose();
   }
 
+  /// Affiche d'abord la copie locale, puis les nouveautés du serveur.
   Future<void> _loadStats() async {
+    await _readStats();
+    if (await TrainingSync.instance.pull() && mounted) await _readStats();
+  }
+
+  Future<void> _readStats() async {
     try {
       final appState = context.read<AppState>();
       List participants;

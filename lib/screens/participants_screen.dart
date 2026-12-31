@@ -82,6 +82,12 @@ class _ParticipantsScreenState extends State<ParticipantsScreen> {
   }
 
   Future<void> _delete(Participant p) async {
+    if (await _repo.isEnrolledOnline(p.id)) {
+      _snack('Retirez d\'abord son inscription dans « Sessions encadrées », '
+          'bouton « Demandes ».');
+      return;
+    }
+    if (!mounted) return;
     final ok = await showDialog<bool>(
       context: context,
       builder: (_) => AlertDialog(
