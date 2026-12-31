@@ -97,6 +97,13 @@ abstract class AccountService {
   Future<void> setTrainingAccess(String enrollmentId,
       {required bool opensAccess});
 
+  /// Carnet de révision du compte, ou null avant le premier envoi.
+  Future<({int version, Map<String, Object?> log})?> studyLog();
+
+  /// Remplace la version [seen] du carnet. Renvoie la nouvelle version, ou 0
+  /// si un autre appareil a écrit entre-temps.
+  Future<int> saveStudyLog(int seen, Map<String, Object?> log);
+
   Future<List<Map<String, dynamic>>> premiumPlans();
 
   /// Demandes et abonnements de ce compte.
@@ -476,6 +483,24 @@ class SupabaseAccountService implements AccountService {
         'sync_my_progress',
         params: {'device': deviceId, 'totals': totals}));
     return others.cast<Map<String, dynamic>>();
+  }
+
+  @override
+  Future<({int version, Map<String, Object?> log})?> studyLog() async {
+    final row = await _run(
+        () => _client.from('study_logs').select('version, log').maybeSingle());
+    if (row == null) return null;
+    return (
+      version: (row['version'] as num).toInt(),
+      log: (row['log'] as Map).cast<String, Object?>()
+    );
+  }
+
+  @override
+  Future<int> saveStudyLog(int seen, Map<String, Object?> log) async {
+    final version = await _run(() => _client
+        .rpc<num>('save_my_study_log', params: {'seen': seen, 'new_log': log}));
+    return version.toInt();
   }
 
   @override

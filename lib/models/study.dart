@@ -103,9 +103,9 @@ class StudyLog {
   /// ancienne.
   final List<int> mistakes;
 
-  static const _maxDays = 400;
-  static const _maxMistakes = 200;
-  static const _maxResults = 20;
+  static const maxDays = 400;
+  static const maxMistakes = 200;
+  static const maxResults = 20;
 
   static const String exam = 'examen';
   static const String mixedQuiz = 'quiz';
@@ -161,7 +161,7 @@ class StudyLog {
           for (final entry in answers.entries)
             if (!entry.value) entry.key,
           ...mistakes.where((id) => !answers.containsKey(id)),
-        ].take(_maxMistakes).toList(),
+        ].take(maxMistakes).toList(),
       );
 
   StudyLog withActivity(String activity, DateTime day, [StudyResult? result]) {
@@ -173,7 +173,7 @@ class StudyLog {
         key: {...?days[key], activity},
       }),
       results:
-          [if (result != null) result, ...results].take(_maxResults).toList(),
+          [if (result != null) result, ...results].take(maxResults).toList(),
       plan: plan,
       mistakes: mistakes,
     );
@@ -188,15 +188,15 @@ class StudyLog {
         }),
         results: ([...results, ...other.results]
               ..sort((a, b) => b.date.compareTo(a.date)))
-            .take(_maxResults)
+            .take(maxResults)
             .toList(),
         plan: plan ?? other.plan,
-        mistakes: {...mistakes, ...other.mistakes}.take(_maxMistakes).toList(),
+        mistakes: {...mistakes, ...other.mistakes}.take(maxMistakes).toList(),
       );
 
   static Map<String, Set<String>> _recent(Map<String, Set<String>> days) {
     final keys = days.keys.toList()..sort((a, b) => b.compareTo(a));
-    return {for (final key in keys.take(_maxDays)) key: days[key]!};
+    return {for (final key in keys.take(maxDays)) key: days[key]!};
   }
 
   Map<String, Object?> toJson() => {

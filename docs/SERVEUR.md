@@ -51,6 +51,10 @@ Chaque appareil envoie ses propres totaux par thème et affiche la somme de tous
 les appareils du compte. Personne d'autre ne peut les lire. L'historique des
 examens blancs, que l'application n'affiche pas, reste sur l'appareil.
 
+Le carnet de révision (jours, derniers résultats, erreurs à revoir, programme du
+jour, date du concours) est réuni de la même façon. Une erreur corrigée sur un
+appareil disparaît aussi des autres.
+
 ## Forum
 
 Le forum général est ouvert à tous les comptes. Celui d'une session s'ouvre au

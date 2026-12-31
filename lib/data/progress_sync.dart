@@ -4,11 +4,13 @@ import '../utils/app_logger.dart';
 import 'account_service.dart';
 import 'app_database.dart';
 import 'repositories/settings_repository.dart';
+import 'study_sync.dart';
 
 /// Rassemble les progrès d'un compte ouvert sur plusieurs appareils.
 ///
 /// `user_progress` contient les totaux obtenus ici, `remote_progress` ceux des
-/// autres appareils. Les écrans affichent leur somme.
+/// autres appareils. Les écrans affichent leur somme. Le carnet de révision
+/// suit dans le même échange.
 class ProgressSync {
   ProgressSync._();
   static final ProgressSync instance = ProgressSync._();
@@ -77,6 +79,7 @@ class ProgressSync {
         });
       }
     });
+    await StudySync().sync(service, me.id);
     _last = DateTime.now();
     _lastAccount = me.id;
     return true;

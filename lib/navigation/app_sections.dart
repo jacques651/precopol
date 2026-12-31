@@ -206,7 +206,7 @@ final List<NavSection> trainerSections = <NavSection>[
       NavItem(
         id: 'groupes',
         icon: Icons.forum_outlined,
-        label: 'Forums de session',
+        label: 'Groupes de discussion',
         subtitle: 'Échanges avec les participants',
         builder: (_) => const GroupsScreen(),
       ),
