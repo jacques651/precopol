@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 import 'package:uuid/uuid.dart';
 
 import '../data/account_service.dart';
+import '../config/public_test.dart';
 import '../data/ai_quiz_service.dart';
 import '../data/local_subject_generator.dart';
 import '../data/repositories/ai_exam_repository.dart';
@@ -73,7 +74,7 @@ class _GenerateSubjectScreenState extends State<GenerateSubjectScreen> {
   /// Un corrigé réservé au Premium ne doit pas ressortir dans un sujet.
   Future<List<PastPaper>> _openPapers(Cycle cycle, String type) async => [
         for (final paper in await _annales.forCycle(cycle, concoursType: type))
-          if (!paper.isPremium) paper,
+          if (kPublicTest || !paper.isPremium) paper,
       ];
 
   /// Style/format : anciens sujets & corrigés du cycle.

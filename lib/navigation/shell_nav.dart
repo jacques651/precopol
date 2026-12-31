@@ -1,9 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
 
-import '../config/public_test.dart';
 import '../models/enums.dart';
-import '../screens/coming_soon_screen.dart';
 
 /// Une fonction de l'application, présente à un seul endroit du menu.
 class NavItem {
@@ -13,7 +11,6 @@ class NavItem {
     required this.label,
     required this.subtitle,
     required this.builder,
-    this.needsServer = false,
   });
 
   final String id;
@@ -22,13 +19,7 @@ class NavItem {
   final String subtitle;
   final WidgetBuilder builder;
 
-  /// Fonction qui attend un serveur : fermée dans la version de test publique.
-  final bool needsServer;
-
-  bool get closed => kPublicTest && needsServer;
-  String get caption => closed ? 'Bientôt disponible' : subtitle;
-  Widget build(BuildContext context) =>
-      closed ? ComingSoonScreen(title: label) : builder(context);
+  Widget build(BuildContext context) => builder(context);
 }
 
 /// Une rubrique du menu : un onglet sur téléphone, un groupe sur ordinateur.
@@ -126,6 +117,9 @@ class ShellNav extends ChangeNotifier {
     // Même remplacée, la page fermée peut avoir changé des données affichées.
     notifyListeners();
   }
+
+  /// Faux si la personne préfère rester sur son épreuve.
+  Future<bool> closePages() => _leaveCurrent();
 
   /// Ferme les pages ouvertes. Demande d'abord confirmation si une épreuve
   /// est en cours, car ses réponses seraient perdues.

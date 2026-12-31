@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 
+import '../config/public_test.dart';
 import '../data/account_service.dart';
+import '../data/sharing_service.dart';
 import '../models/enums.dart';
 import '../screens/admis_screen.dart';
 import '../screens/ads_screen.dart';
@@ -99,7 +101,6 @@ final List<NavSection> candidateSections = <NavSection>[
         label: 'Questions par IA',
         subtitle: 'Créer des exercices ou des sujets',
         builder: (_) => const AiGenerateScreen(),
-        needsServer: true,
       ),
     ],
   ),
@@ -120,7 +121,6 @@ final List<NavSection> candidateSections = <NavSection>[
         label: 'Forum',
         subtitle: 'Entraide et questions ouvertes à tous',
         builder: (_) => const ForumScreen(),
-        needsServer: true,
       ),
     ],
   ),
@@ -169,7 +169,7 @@ final List<NavSection> trainerSections = <NavSection>[
         subtitle: 'Liste des reçus',
         builder: (_) => const AdmisScreen(),
       ),
-      if (AccountService.instance != null) _reports,
+      if (SharingService.instance != null) _reports,
     ],
   ),
   NavSection(
@@ -234,7 +234,7 @@ final List<NavSection> adminSections = <NavSection>[
           subtitle: 'Comptes inscrits',
           builder: (_) => const CandidatesAdminScreen(),
         ),
-      if (AccountService.instance != null) _reports,
+      if (SharingService.instance != null) _reports,
     ],
   ),
   NavSection(
@@ -277,13 +277,15 @@ final List<NavSection> adminSections = <NavSection>[
         subtitle: 'Anciens sujets et corrigés',
         builder: (_) => const PastPaperAdminScreen(),
       ),
-      if (AccountService.instance != null)
+      if (AccountService.instance != null || kPublicTest)
         NavItem(
           id: 'annonces',
           icon: Icons.campaign_outlined,
           label: 'Annonces',
-          subtitle: 'Valider celles des formateurs',
-          builder: (_) => const AdsScreen(review: true),
+          subtitle: kPublicTest
+              ? 'Celles de l\'accueil des candidats'
+              : 'Valider celles des formateurs',
+          builder: (_) => const AdsScreen(review: !kPublicTest),
         ),
     ],
   ),

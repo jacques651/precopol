@@ -1,3 +1,5 @@
+import 'public_test.dart';
+
 /// Adresse du serveur commun (Supabase), fournie à la compilation :
 /// `--dart-define-from-file=serveur.json` (voir docs/SERVEUR.md).
 ///
@@ -12,5 +14,7 @@ abstract final class ServerConfig {
   /// À activer quand le serveur peut envoyer des e-mails aux utilisateurs.
   static const bool emailEnabled = bool.fromEnvironment('SERVEUR_EMAIL');
 
-  static const bool isConfigured = url != '' && publicKey != '';
+  /// La version de test publique donne tous les droits à chacun : elle reste
+  /// toujours séparée du serveur, même si son adresse est fournie.
+  static const bool isConfigured = !kPublicTest && url != '' && publicKey != '';
 }

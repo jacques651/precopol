@@ -13,6 +13,7 @@ import 'state/app_state.dart';
 import 'theme/app_theme.dart';
 import 'theme/theme_controller.dart';
 import 'widgets/app_shell.dart';
+import 'widgets/space_bar.dart';
 
 class PoliceConcoursApp extends StatefulWidget {
   const PoliceConcoursApp({super.key});
@@ -70,7 +71,7 @@ class _PoliceConcoursAppState extends State<PoliceConcoursApp>
       navigatorObservers: [_popups],
       theme: AppTheme.theme,
       themeAnimationDuration: Duration.zero,
-      builder: (context, child) => AppShell(child: child!),
+      builder: (context, child) => SpaceBar(child: AppShell(child: child!)),
       home: const _RootRouter(),
     );
   }

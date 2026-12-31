@@ -15,6 +15,7 @@ import '../models/ad.dart';
 import '../models/shared_content.dart';
 import '../models/training_document.dart';
 import '../utils/app_logger.dart';
+import 'sharing_service.dart';
 
 /// Erreur à afficher telle quelle à l'utilisateur.
 class AccountException implements Exception {
@@ -45,7 +46,7 @@ typedef AiLimits = ({bool enabled, int candidate, int staff, int total});
 typedef PaymentPage = ({String id, Uri url, int amount});
 
 /// Comptes en ligne et droits d'accès.
-abstract class AccountService {
+abstract class AccountService implements SharingService {
   /// Null tant qu'aucun serveur n'est configuré : tout reste sur l'appareil.
   static AccountService? instance = ServerConfig.isConfigured
       ? SupabaseAccountService(ServerConfig.url, ServerConfig.publicKey)
@@ -130,9 +131,13 @@ abstract class AccountService {
   Future<void> saveTrainingPayment(Map<String, Object?> payment);
   Future<void> deleteTrainingPayment(String id);
 
+  @override
   Future<List<TrainingDocument>> trainingDocuments(String sessionId);
+  @override
   Future<void> addTrainingDocument(TrainingDocument document, Uint8List bytes);
+  @override
   Future<Uint8List> readTrainingDocument(TrainingDocument document);
+  @override
   Future<void> deleteTrainingDocument(TrainingDocument document);
   Future<void> cancelTraining(String enrollmentId);
   Future<void> reviewTraining(String enrollmentId,
@@ -178,23 +183,31 @@ abstract class AccountService {
   static const forumPageSize = 30;
 
   /// Sujets du forum général, du plus récent au plus ancien.
+  @override
   Future<List<ForumPost>> forumTopics({DateTime? before});
+  @override
   Future<List<ForumPost>> forumReplies(String topicId);
 
   /// Derniers messages d'une session, du plus récent au plus ancien.
+  @override
   Future<List<ForumPost>> sessionMessages(String sessionId);
 
   /// Sujet ([title]), réponse ([parentId]) ou message de session.
+  @override
   Future<void> createForumPost(
       {required String body,
       String? title,
       String? sessionId,
       String? parentId});
+  @override
   Future<void> deleteForumPost(String id);
+  @override
   Future<void> reportForumPost(String id);
 
   /// Messages signalés que ce compte peut modérer.
+  @override
   Future<List<ForumPost>> reportedForumPosts();
+  @override
   Future<void> keepForumPost(String id);
 
   /// Annonces à montrer aux candidats, les plus récentes d'abord.

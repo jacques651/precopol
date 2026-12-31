@@ -6,7 +6,7 @@ import '../data/repositories/formation_participant_repository.dart';
 import '../data/repositories/formation_repository.dart';
 import '../data/repositories/settings_repository.dart';
 import '../data/training_sync.dart';
-import '../data/account_service.dart';
+import '../data/sharing_service.dart';
 import '../models/enums.dart';
 import '../models/formation.dart';
 import '../navigation/app_sections.dart';
@@ -469,7 +469,7 @@ class _TrainerSessionsScreenState extends State<TrainerSessionsScreen> {
               _listButton(session, 'admis', Icons.emoji_events_outlined,
                   'Admis', AdmisScreen(formation: session)),
             ],
-            if (AccountService.instance != null) ...[
+            if (SharingService.instance != null) ...[
               OutlinedButton.icon(
                   style: _compact,
                   onPressed: () => _editDetails(session),
@@ -481,7 +481,7 @@ class _TrainerSessionsScreenState extends State<TrainerSessionsScreen> {
                   icon: const Icon(Icons.folder_open_outlined),
                   label: const Text('Documents')),
             ],
-            if (AccountService.instance != null &&
+            if (SharingService.instance != null &&
                 session.sessionStatus != TrainingSessionStatus.draft)
               OutlinedButton.icon(
                   style: _compact,

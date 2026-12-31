@@ -4,6 +4,7 @@ import '../state/app_state.dart';
 import '../theme/app_theme.dart';
 import '../widgets/page_body.dart';
 
+import '../config/public_test.dart';
 import '../data/ai_quiz_service.dart';
 import '../data/repositories/knowledge_repository.dart';
 import '../data/repositories/quiz_repository.dart';
@@ -157,6 +158,14 @@ class _AiGenerateScreenState extends State<AiGenerateScreen> {
               : ListView(
                   padding: const EdgeInsets.all(16),
                   children: [
+                    if (kPublicTest) ...[
+                      Text(AiQuizService.notReady,
+                          style: TextStyle(
+                              color: AppTheme.warning,
+                              fontWeight: FontWeight.w600,
+                              height: 1.4)),
+                      const SizedBox(height: 12),
+                    ],
                     Text(
                       'L\'IA lit les textes de la banque de données et propose des '
                       'QCM. Les questions arrivent en BROUILLON : relis-les et '

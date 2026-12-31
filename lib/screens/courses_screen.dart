@@ -59,7 +59,7 @@ class _CoursesScreenState extends State<CoursesScreen>
                     PastelTile(
                       icon: item.icon,
                       title: item.label,
-                      subtitle: item.caption,
+                      subtitle: item.subtitle,
                       onTap: () => ShellNav.instance.open(item, section: 1),
                     ),
                 ],

@@ -66,9 +66,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
       final themes = await ProgressRepository()
           .progressForUser(user.id, cycle: state.cycle);
       final premium = PremiumRepository();
-      final offered = !kPublicTest &&
-          ((await premium.plans()).isNotEmpty ||
-              (await premium.statusFor(user.id)).isActive);
+      final offered = kPublicTest ||
+          (await premium.plans()).isNotEmpty ||
+          (await premium.statusFor(user.id)).isActive;
       if (!mounted) return;
       setState(() {
         _premium = offered;
@@ -233,7 +233,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
             subtitle: 'Offres et abonnement en cours',
             onTap: () => _push(context, const PremiumScreen()),
           ),
-        if (!kPublicTest) _trainerEntry(context, state),
+        _trainerEntry(context, state),
         _tile(
           context,
           icon: Icons.help_outline,
@@ -293,7 +293,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
           subtitle: Text('${account.email} · ${account.role.label}'),
         ),
       ),
-      if (!kPublicTest && account.role == UserRole.admin)
+      if (account.role == UserRole.admin)
         _tile(
           context,
           icon: Icons.admin_panel_settings_outlined,
