@@ -204,6 +204,36 @@ class _ProfileScreenState extends State<ProfileScreen> {
           ],
         ),
       ),
+      if (_log.results.isNotEmpty) ...[
+        const SizedBox(height: 16),
+        StudyCard(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              const CardTitle('Derniers résultats'),
+              for (final result in _log.results.take(5))
+                Padding(
+                  padding: const EdgeInsets.only(top: 12),
+                  child: Row(
+                    children: [
+                      Expanded(
+                          child: Text(result.title,
+                              style: TextStyle(color: AppTheme.ink))),
+                      const SizedBox(width: 12),
+                      Text('${result.correct}/${result.total}',
+                          style: TextStyle(
+                              color: AppTheme.ink,
+                              fontWeight: FontWeight.w700,
+                              fontFeatures: const [
+                                FontFeature.tabularFigures()
+                              ])),
+                    ],
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ],
     ];
   }
 

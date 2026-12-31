@@ -38,8 +38,8 @@
   <style id="splash-screen-style">
     @font-face {
       font-family: "Inter Accueil";
-      src: url("assets/assets/fonts/Inter_800ExtraBold.ttf");
-      font-weight: 800;
+      src: url("assets/assets/fonts/Inter_600SemiBold.ttf");
+      font-weight: 600;
     }
     @font-face {
       font-family: "Inter Accueil";
@@ -55,48 +55,61 @@
       display: flex;
       flex-direction: column;
       align-items: center;
-      justify-content: center;
       box-sizing: border-box;
-      padding: 24px;
       text-align: center;
       font-family: "Inter Accueil", system-ui, sans-serif;
-      background: linear-gradient(#0F2F2C, #134E4A);
+      background: linear-gradient(#0A1F1D, #0F2F2C 50%, #14514B);
       transition: opacity .35s ease;
     }
     #splash.fini { opacity: 0; pointer-events: none; }
-    #splash img { width: 112px; height: 112px; border-radius: 24px; }
+    #splash .texte {
+      flex: 5;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      padding: 24px;
+    }
     #splash h1 {
-      margin: 22px 0 8px;
+      margin: 0 0 8px;
       color: #FFFFFF;
-      font-size: 30px;
-      font-weight: 800;
+      font-size: 40px;
+      font-weight: 600;
       line-height: 1.2;
+      letter-spacing: -1px;
     }
     #splash p { margin: 0; color: #9EE6D3; font-size: 15px; line-height: 1.5; }
+    #splash .ciel { width: 220px; height: 123px; overflow: hidden; }
+    #splash .disque {
+      width: 220px;
+      height: 220px;
+      border-radius: 50%;
+      background: #6EE7C8;
+      animation: lever 1.1s cubic-bezier(.2, .7, .2, 1);
+    }
     #splash .barre {
-      width: 180px;
-      height: 4px;
-      margin-top: 28px;
+      width: 100%;
+      height: 2px;
       overflow: hidden;
-      border-radius: 4px;
-      background: rgba(255, 255, 255, .3);
+      background: #6EE7C8;
     }
     #splash .barre::after {
       content: "";
       display: block;
       width: 40%;
       height: 100%;
-      border-radius: 4px;
-      background: #6EE7C8;
+      background: #FFFFFF;
       animation: avance 1.4s ease-in-out infinite;
     }
+    #splash .sol { flex: 2; width: 100%; background: #0F2F2C; }
+    @keyframes lever { from { transform: translateY(123px); } }
     @keyframes avance {
       from { transform: translateX(-100%); }
       to { transform: translateX(250%); }
     }
     @media (prefers-reduced-motion: reduce) {
       #splash { transition: none; }
-      #splash .barre::after { animation: none; width: 100%; opacity: .6; }
+      #splash .disque { animation: none; }
+      #splash .barre::after { animation: none; }
     }
   </style>
   <script id="splash-screen-script">
@@ -111,10 +124,13 @@
 </head>
 <body>
   <div id="splash" role="status">
-    <img src="assets/assets/images/preco_pn_logo.jpeg" alt="">
-    <h1>PRECO-POL</h1>
-    <p>Votre concours de la Police nationale se prépare ici</p>
+    <div class="texte">
+      <h1>PRECO-POL</h1>
+      <p>Votre concours de la Police nationale se prépare ici</p>
+    </div>
+    <div class="ciel" aria-hidden="true"><div class="disque"></div></div>
     <div class="barre" aria-hidden="true"></div>
+    <div class="sol" aria-hidden="true"></div>
   </div>
   
   <!--

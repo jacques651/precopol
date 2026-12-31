@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../navigation/app_sections.dart';
 import '../navigation/shell_nav.dart';
 import '../widgets/app_shell.dart';
+import '../widgets/horizon.dart';
 import '../widgets/offline_banner.dart';
 import 'accueil_tab.dart';
 import 'courses_screen.dart';
@@ -14,7 +15,7 @@ class MainScaffold extends StatelessWidget {
   const MainScaffold({super.key});
 
   @override
-  Widget build(BuildContext context) => SectionScaffold(
+  Widget build(BuildContext context) => HorizonScaffold(
         sections: candidateSections,
         pages: [
           const AccueilTab(),

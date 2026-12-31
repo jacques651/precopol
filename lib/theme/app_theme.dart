@@ -48,6 +48,17 @@ class AppTheme {
   static Color get fieldBorder => _pick(0xFF7C8F8B, 0xFF6B8580);
   static Color get shadow => _pick(0x0F0F2F2C, 0x59000000);
 
+  /// Ciel du candidat, identique dans les deux modes.
+  static const List<Color> sky = [
+    Color(0xFF0A1F1D),
+    frame,
+    Color(0xFF14514B),
+  ];
+
+  // Disque d'avancement, dans les pages.
+  static Color get sun => _pick(0xFF0F766E, 0xFF6EE7C8);
+  static Color get sunRing => _pick(0xFF6B8F86, 0xFF5E7D76);
+
   // Textes et icônes.
   static Color get ink => _pick(0xFF0F172A, 0xFFF1F5F4);
   static Color get muted => _pick(0xFF475569, 0xFFA9BBB7);
@@ -66,7 +77,7 @@ class AppTheme {
     if (states.contains(WidgetState.disabled)) return child!;
     return Ink(
       decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(999),
         gradient: const LinearGradient(colors: [fill, fillEnd]),
       ),
       child: child,
@@ -190,8 +201,7 @@ class AppTheme {
           disabledBackgroundColor: surfaceAlt,
           disabledForegroundColor: muted,
           elevation: 0,
-          shape:
-              RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+          shape: const StadiumBorder(),
           textStyle: const TextStyle(
               fontFamily: 'Inter', fontSize: 15, fontWeight: FontWeight.w600),
         ),
@@ -202,8 +212,7 @@ class AppTheme {
           backgroundColor: card,
           foregroundColor: accent,
           side: BorderSide(color: border),
-          shape:
-              RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+          shape: const StadiumBorder(),
         ),
       ),
       textButtonTheme: TextButtonThemeData(
