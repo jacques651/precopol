@@ -22,6 +22,8 @@ import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 /// Faux serveur Supabase : comptes en mémoire, réseau coupable.
 class _Server {
   String? lastSearch;
+  http.Request? assistantRequest;
+  int assistantStatus = 200;
   bool online = true;
   bool sessionRevoked = false;
   int tokenLifetime = 3600;
@@ -96,6 +98,14 @@ class _Server {
         return http.Response('', 204, request: request);
       }
       return json([if (profiles[id] != null) profiles[id]]);
+    }
+    if (path.endsWith('/functions/v1/assistant')) {
+      assistantRequest = request;
+      return switch (assistantStatus) {
+        200 => json({'answer': 'Bonjour'}),
+        429 => json({'erreur': 'Revenez demain.'}, 429),
+        final status => json({'message': 'Function not found'}, status),
+      };
     }
     if (path.endsWith('/rpc/delete_my_account')) {
       profiles.clear();
@@ -294,6 +304,28 @@ void main() {
         signIn('awa'),
         throwsA(isA<AccountException>()
             .having((e) => e.offline, 'offline', isTrue)));
+  });
+
+  test('l\'assistant passe par le serveur, sous le compte', () async {
+    addProfile('awa');
+    await signIn('awa');
+    Future<String> ask() => AccountService.instance!
+        .askAssistant(system: 'Règles', user: 'Question', maxTokens: 100);
+    Matcher refused(String message, {bool offline = false}) =>
+        throwsA(isA<AccountException>()
+            .having((e) => e.message, 'message', contains(message))
+            .having((e) => e.offline, 'offline', offline));
+
+    expect(await ask(), 'Bonjour');
+    final headers = server.assistantRequest!.headers;
+    expect(headers['apikey'], 'publique');
+    expect(headers['Authorization'], 'Bearer ${server._token('awa')}');
+    server.assistantStatus = 429;
+    await expectLater(ask(), refused('Revenez demain.'));
+    server.assistantStatus = 404;
+    await expectLater(ask(), refused('n\'a pas pu répondre'));
+    server.online = false;
+    await expectLater(ask(), refused('injoignable', offline: true));
   });
 
   group('écrans', () {

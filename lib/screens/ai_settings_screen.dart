@@ -2,7 +2,18 @@ import 'package:flutter/material.dart';
 import '../theme/app_theme.dart';
 import '../widgets/page_body.dart';
 
+import '../data/account_service.dart';
 import '../data/repositories/settings_repository.dart';
+import '../state/app_state.dart';
+import 'ai_limits_screen.dart';
+
+/// Avec un serveur, seul l'administrateur règle l'assistant pour tous.
+bool canSetAi(AppState state) =>
+    AccountService.instance == null ? !state.isCandidat : state.isAdmin;
+
+Widget aiSettingsPage() => AccountService.instance == null
+    ? const AiSettingsScreen()
+    : const AiLimitsScreen();
 
 /// Réglages de l'API IA (compatible OpenAI) : URL, clé, modèle.
 class AiSettingsScreen extends StatefulWidget {

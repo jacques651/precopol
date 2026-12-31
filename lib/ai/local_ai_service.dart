@@ -20,15 +20,14 @@ class LocalAiService implements AiService {
     if (body.isEmpty) {
       if (imageDataUrl != null) {
         return const AiAnswer(
-          'Hors connexion, je ne peux pas analyser une image : cette analyse '
-          'nécessite un modèle en ligne. Pose une question texte fondée sur '
+          'Sans l\'IA en ligne, je ne peux pas analyser une image. Pose une question texte fondée sur '
           'la banque de données.',
         );
       }
       return const AiAnswer(
         'Aucun texte de la banque de données ne fonde de réponse à cette '
-        'question. Reformule, enrichis la banque, ou connecte-toi pour '
-        'utiliser l\'IA en ligne.',
+        'question. Reformule, enrichis la banque, ou réessaie avec '
+        'l\'IA en ligne.',
       );
     }
 
@@ -36,8 +35,8 @@ class LocalAiService implements AiService {
 
     final text = 'Réponse hors ligne · extraite directement de la banque de '
         'données locale :\n\n$formatted\n\n'
-        '· Ce sont les passages exacts de la banque. Connecte un modèle IA '
-        '(réglages) pour une explication reformulée.';
+        '· Ce sont les passages exacts de la banque. L\'IA en ligne peut les '
+        'reformuler et les expliquer.';
 
     return AiAnswer(text, sources: sources, usedRemote: false);
   }

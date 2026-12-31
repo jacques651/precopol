@@ -3,6 +3,8 @@ import 'dart:convert';
 
 import 'package:http/http.dart' as http;
 import '../utils/app_logger.dart';
+import 'account_service.dart';
+import 'repositories/settings_repository.dart';
 
 /// Service de génération de contenus par IA.
 ///
@@ -28,7 +30,37 @@ class AiQuizService {
     required this.baseUrl,
     required this.apiKey,
     required this.model,
-  });
+  }) : _server = null;
+
+  /// Passe par le serveur commun : la clé n'est jamais sur l'appareil.
+  AiQuizService.server(AccountService server)
+      : _server = server,
+        baseUrl = '',
+        apiKey = '',
+        model = '';
+
+  /// Avec un serveur, il faut un compte. Sinon, l'appareil utilise le modèle
+  /// saisi dans les réglages. Null si rien n'est prêt : voir [notReady].
+  static Future<AiQuizService?> resolve(SettingsRepository settings) async {
+    final server = AccountService.instance;
+    if (server != null) {
+      return await server.cached() == null
+          ? null
+          : AiQuizService.server(server);
+    }
+    final config = await settings.aiConfig();
+    if (config['apiKey']!.trim().isEmpty) return null;
+    return AiQuizService(
+        baseUrl: config['baseUrl']!,
+        apiKey: config['apiKey']!,
+        model: config['model']!);
+  }
+
+  static String get notReady => AccountService.instance == null
+      ? 'Configurez d\'abord un modèle dans les réglages IA.'
+      : 'Connectez-vous à votre compte pour utiliser l\'assistant en ligne.';
+
+  final AccountService? _server;
 
   /// Délai maximal d'une requête.
   static const Duration _timeout = Duration(seconds: 180);
@@ -99,6 +131,7 @@ class AiQuizService {
 
   /// Vérifie la configuration minimale du service.
   void _validateConfiguration() {
+    if (_server != null) return;
     if (apiKey.trim().isEmpty) {
       throw Exception(
         'Clé d\'API manquante. Renseignez-la dans les réglages.',
@@ -126,6 +159,12 @@ class AiQuizService {
     int maxTokens = 2000,
   }) async {
     _validateConfiguration();
+
+    final server = _server;
+    if (server != null) {
+      return server.askAssistant(
+          system: system, user: userContent, maxTokens: maxTokens);
+    }
 
     final uri = _chatCompletionsUri();
 

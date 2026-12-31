@@ -14,6 +14,7 @@ Un champ n'est obligatoire que pour une raison métier notée ici.
 | Informations de la formation | Jour et heure de la séance, si l'un des deux est rempli | Une séance sans heure, ou sans jour, induirait le candidat en erreur |
 | Rejoindre une formation | Code de session | Désigne la session et son formateur |
 | Nouveau sujet du forum | Titre, message | Un sujet vide n'aide personne |
+| Assistant IA (administrateur) | Les trois limites, en nombres entiers | Une limite vide laisserait la dépense sans plafond |
 | Nouvelle offre Premium | Nom, durée, prix | Ce que le candidat accepte de payer |
 
 Le compte lui-même n'est pas obligatoire : un candidat peut réviser sans.

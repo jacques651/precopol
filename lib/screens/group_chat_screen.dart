@@ -119,6 +119,7 @@ class _GroupChatScreenState extends State<GroupChatScreen>
     var answer = 'Aucun texte de la banque de données ne permet de répondre à '
         'cette question.';
     var found = false;
+    String? notice;
     try {
       final rag = await KnowledgeRepository().ragContext(question);
       if (rag.context.trim().isNotEmpty) {
@@ -128,6 +129,7 @@ class _GroupChatScreenState extends State<GroupChatScreen>
           ai.text,
           if (rag.sources.isNotEmpty) 'Sources : ${rag.sources.join(' · ')}',
         ].join('\n\n');
+        notice = ai.notice;
         found = true;
       }
     } catch (error) {
@@ -142,7 +144,9 @@ class _GroupChatScreenState extends State<GroupChatScreen>
         title: const Text('Réponse de l\'assistant'),
         content: SizedBox(
           width: double.maxFinite,
-          child: SingleChildScrollView(child: SelectableText(answer)),
+          child: SingleChildScrollView(
+              child: SelectableText(
+                  [if (notice != null) notice, answer].join('\n\n'))),
         ),
         actions: [
           TextButton(
