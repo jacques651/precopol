@@ -124,10 +124,14 @@ void main() {
   testWidgets('la page de démarrage propose une question d\'essai',
       (tester) async {
     await show(tester, const DiscoverScreen());
-    expect(find.text('Commencer gratuitement'), findsOneWidget);
+    expect(find.text('Je suis candidat'), findsOneWidget);
+    await tester.scrollUntilVisible(find.text('Le gouverneur'), 300);
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Le procureur du Faso'));
     await tester.pump();
     expect(find.textContaining('Bonne réponse'), findsOneWidget);
+    await tester.ensureVisible(find.text('Continuer l\'entraînement'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Continuer l\'entraînement'));
     await tester.pumpAndSettle();
     expect(find.text('Créer mon parcours'), findsOneWidget);

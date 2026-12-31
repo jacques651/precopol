@@ -3,24 +3,28 @@ import 'package:flutter/material.dart';
 import '../config/public_test.dart';
 import '../data/account_service.dart';
 import '../theme/app_theme.dart';
+import '../widgets/ads_card.dart';
 import '../widgets/horizon.dart';
 import '../widgets/page_body.dart';
 import '../widgets/sample_question.dart';
 import '../widgets/space_bar.dart';
 import '../widgets/theme_mode_button.dart';
-import '../widgets/tile_grid.dart';
+import '../widgets/trainers_list.dart';
 import 'account_screen.dart';
 import 'identification_screen.dart';
+import 'trainer_application_screen.dart';
 import 'welcome_screen.dart';
 
-/// Page de démarrage : présente l'application avant de créer son parcours.
+/// Accueil ouvert à tous : la plateforme, les annonces, et le choix entre
+/// candidat et formateur.
 class DiscoverScreen extends StatelessWidget {
   const DiscoverScreen({super.key});
 
-  void _start(BuildContext context) => Navigator.push(
-        context,
-        MaterialPageRoute<void>(builder: (_) => const IdentificationScreen()),
-      );
+  void _candidate(BuildContext context) =>
+      _push(context, const IdentificationScreen());
+
+  void _push(BuildContext context, Widget screen) =>
+      Navigator.push(context, MaterialPageRoute<void>(builder: (_) => screen));
 
   @override
   Widget build(BuildContext context) => Scaffold(
@@ -29,44 +33,31 @@ class DiscoverScreen extends StatelessWidget {
           padding: EdgeInsets.zero,
           children: [
             _hero(context),
-            PageBody(
+            PageBody.narrow(
               child: Padding(
-                padding: const EdgeInsets.fromLTRB(20, 32, 20, 32),
+                padding: const EdgeInsets.fromLTRB(24, 40, 24, 32),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    _title('Tout pour réviser au même endroit'),
-                    const SizedBox(height: 16),
-                    const TileGrid(
-                      children: [
-                        _Feature(
-                          icon: Icons.library_books_outlined,
-                          title: 'Cours et fiches',
-                          text: 'L\'essentiel du programme, classé par matière',
-                        ),
-                        _Feature(
-                          icon: Icons.quiz_outlined,
-                          title: 'Quiz corrigés',
-                          text: 'La bonne réponse expliquée à chaque question',
-                        ),
-                        _Feature(
-                          icon: Icons.timer_outlined,
-                          title: 'Examens blancs',
-                          text: 'Des sujets chronométrés, comme le jour J',
-                        ),
-                        _Feature(
-                          icon: Icons.insights_outlined,
-                          title: 'Votre progression',
-                          text: 'Vos points forts et ce qu\'il faut revoir',
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 32),
-                    _title('Prêt en moins d\'une minute'),
-                    const SizedBox(height: 16),
-                    const _Step(1, 'Indiquez votre nom et votre concours'),
-                    const _Step(2, 'Révisez les cours et les annales'),
-                    const _Step(3, 'Entraînez-vous et suivez vos progrès'),
+                    if (kPublicTest) ...[
+                      const SpaceChoices(),
+                      const SizedBox(height: 44),
+                    ],
+                    _title('Ce que vous trouverez ici'),
+                    const SizedBox(height: 8),
+                    const _Feature('Cours et fiches',
+                        'L\'essentiel du programme, classé par matière.'),
+                    const _Feature('Quiz corrigés',
+                        'La bonne réponse, expliquée à chaque question.'),
+                    const _Feature('Examens blancs',
+                        'Des sujets chronométrés, comme le jour du concours.'),
+                    const _Feature('Des formateurs',
+                        'Suivez celui de votre choix et rejoignez ses membres.'),
+                    const SizedBox(height: 44),
+                    TrainersList(title: _title('Nos formateurs')),
+                    SampleQuestion(onStart: () => _candidate(context)),
+                    const SizedBox(height: 44),
+                    const AdsCard(),
                     // Avec un serveur, chacun entre par son compte.
                     if (!kPublicTest && AccountService.instance == null) ...[
                       const SizedBox(height: 16),
@@ -96,64 +87,63 @@ class DiscoverScreen extends StatelessWidget {
           text,
           style: TextStyle(
             color: AppTheme.ink,
-            fontSize: 20,
-            fontWeight: FontWeight.w800,
+            fontSize: 24,
+            fontWeight: FontWeight.w600,
+            letterSpacing: -.4,
           ),
         ),
       );
 
-  Widget _hero(BuildContext context) {
-    final question = SampleQuestion(onStart: () => _start(context));
-    return Container(
-      decoration: const BoxDecoration(
-        border: Border(bottom: BorderSide(color: AppTheme.frameAccent)),
-        gradient: LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: AppTheme.sky,
+  Widget _hero(BuildContext context) => Container(
+        decoration: const BoxDecoration(
+          border: Border(bottom: BorderSide(color: AppTheme.frameAccent)),
+          gradient: LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: AppTheme.sky,
+          ),
         ),
-      ),
-      child: SafeArea(
-        bottom: false,
-        child: PageBody(
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(20, 14, 20, 0),
-            child: LayoutBuilder(
-              builder: (context, constraints) {
-                final wide = constraints.maxWidth >= 820;
-                return Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    _brand(),
-                    SizedBox(height: wide ? 48 : 28),
-                    if (kPublicTest) ...[
-                      const SpaceChoices(),
-                      const SizedBox(height: 32),
+        child: SafeArea(
+          bottom: false,
+          child: PageBody(
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(24, 14, 24, 0),
+              child: LayoutBuilder(
+                builder: (context, constraints) {
+                  final wide = constraints.maxWidth >= 820;
+                  return Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      _brand(),
+                      if (wide)
+                        Row(
+                          crossAxisAlignment: CrossAxisAlignment.end,
+                          children: [
+                            Expanded(
+                              child: Padding(
+                                padding:
+                                    const EdgeInsets.symmetric(vertical: 72),
+                                child: _pitch(context, 52),
+                              ),
+                            ),
+                            const SizedBox(width: 48),
+                            const Sunrise(radius: 190),
+                          ],
+                        )
+                      else ...[
+                        const SizedBox(height: 44),
+                        _pitch(context, 34),
+                        const SizedBox(height: 44),
+                        const Center(child: Sunrise(radius: 100)),
+                      ],
                     ],
-                    if (wide)
-                      Row(
-                        children: [
-                          Expanded(flex: 6, child: _pitch(context, 42)),
-                          const SizedBox(width: 48),
-                          Expanded(flex: 5, child: question),
-                        ],
-                      )
-                    else ...[
-                      _pitch(context, 30),
-                      const SizedBox(height: 28),
-                      question,
-                    ],
-                    const SizedBox(height: 44),
-                    Center(child: Sunrise(radius: wide ? 130 : 90)),
-                  ],
-                );
-              },
+                  );
+                },
+              ),
             ),
           ),
         ),
-      ),
-    );
-  }
+      );
 
   Widget _brand() => Row(
         children: [
@@ -186,7 +176,7 @@ class DiscoverScreen extends StatelessWidget {
           Semantics(
             header: true,
             child: Text(
-              'Préparez votre concours de la Police nationale',
+              'Bienvenue.\nVotre concours de la Police se prépare ici.',
               style: TextStyle(
                 color: AppTheme.onFill,
                 fontSize: size,
@@ -198,28 +188,40 @@ class DiscoverScreen extends StatelessWidget {
           ),
           const SizedBox(height: 14),
           const Text(
-            'Révisez les cours, entraînez-vous avec des quiz corrigés et '
-            'mesurez vos progrès, sur téléphone comme sur ordinateur.',
+            'Révisez à votre rythme, seul ou avec un formateur, sur téléphone '
+            'comme sur ordinateur.',
             style: TextStyle(
                 color: AppTheme.frameText, fontSize: 16, height: 1.55),
           ),
           const SizedBox(height: 24),
-          FilledButton.icon(
-            style: FilledButton.styleFrom(
-              backgroundBuilder: AppTheme.plainBackground,
-              backgroundColor: AppTheme.frameAccent,
-              foregroundColor: AppTheme.frame,
-              minimumSize: const Size(0, 54),
-              padding: const EdgeInsets.symmetric(horizontal: 26),
-            ),
-            onPressed: () => _start(context),
-            icon: const Icon(Icons.arrow_forward),
-            label: const Text('Commencer gratuitement'),
-          ),
-          const SizedBox(height: 12),
-          const Text(
-            'Sans mot de passe ni adresse e-mail',
-            style: TextStyle(color: AppTheme.frameIcon, fontSize: 13),
+          Wrap(
+            spacing: 12,
+            runSpacing: 12,
+            children: [
+              FilledButton(
+                style: FilledButton.styleFrom(
+                  backgroundBuilder: AppTheme.plainBackground,
+                  backgroundColor: AppTheme.frameAccent,
+                  foregroundColor: AppTheme.frame,
+                  minimumSize: const Size(0, 54),
+                  padding: const EdgeInsets.symmetric(horizontal: 28),
+                ),
+                onPressed: () => _candidate(context),
+                child: const Text('Je suis candidat'),
+              ),
+              OutlinedButton(
+                style: OutlinedButton.styleFrom(
+                  backgroundColor: Colors.transparent,
+                  foregroundColor: AppTheme.frameAccent,
+                  side: const BorderSide(color: AppTheme.frameAccent),
+                  minimumSize: const Size(0, 54),
+                  padding: const EdgeInsets.symmetric(horizontal: 28),
+                ),
+                onPressed: () =>
+                    _push(context, const TrainerApplicationScreen()),
+                child: const Text('Je suis formateur'),
+              ),
+            ],
           ),
           if (AccountService.instance != null) ...[
             const SizedBox(height: 8),
@@ -240,62 +242,35 @@ class DiscoverScreen extends StatelessWidget {
 }
 
 class _Feature extends StatelessWidget {
-  const _Feature({required this.icon, required this.title, required this.text});
+  const _Feature(this.title, this.text);
 
-  final IconData icon;
   final String title;
   final String text;
 
   @override
-  Widget build(BuildContext context) => Card(
-        margin: EdgeInsets.zero,
-        child: Padding(
-          padding: const EdgeInsets.all(14),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Icon(icon, color: AppTheme.accent, size: 26),
-              const SizedBox(height: 10),
-              Text(title,
-                  style: TextStyle(
-                      color: AppTheme.ink,
-                      fontSize: 14.5,
-                      fontWeight: FontWeight.w700)),
-              const SizedBox(height: 4),
-              Flexible(
-                child: Text(text,
-                    overflow: TextOverflow.fade,
-                    style: TextStyle(
-                        color: AppTheme.muted, fontSize: 12.5, height: 1.35)),
-              ),
-            ],
-          ),
-        ),
-      );
-}
-
-class _Step extends StatelessWidget {
-  const _Step(this.number, this.text);
-
-  final int number;
-  final String text;
-
-  @override
-  Widget build(BuildContext context) => Padding(
-        padding: const EdgeInsets.only(bottom: 12),
+  Widget build(BuildContext context) => Container(
+        padding: const EdgeInsets.symmetric(vertical: 18),
+        decoration: BoxDecoration(
+            border: Border(bottom: BorderSide(color: AppTheme.border))),
         child: Row(
           children: [
-            CircleAvatar(
-              radius: 16,
-              backgroundColor: AppTheme.fill,
-              child: Text('$number',
-                  style: const TextStyle(
-                      color: AppTheme.onFill, fontWeight: FontWeight.w800)),
-            ),
-            const SizedBox(width: 12),
+            const SunDisc(value: 1, size: 12),
+            const SizedBox(width: 18),
             Expanded(
-              child: Text(text,
-                  style: TextStyle(color: AppTheme.ink, fontSize: 15)),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(title,
+                      style: TextStyle(
+                          color: AppTheme.ink,
+                          fontSize: 18,
+                          fontWeight: FontWeight.w600)),
+                  const SizedBox(height: 4),
+                  Text(text,
+                      style: TextStyle(
+                          color: AppTheme.muted, fontSize: 15, height: 1.4)),
+                ],
+              ),
             ),
           ],
         ),
