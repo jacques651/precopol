@@ -125,14 +125,14 @@ class _AccueilTabState extends State<AccueilTab> {
           icon: Icons.style_outlined,
           title: 'Revoir une fiche',
           subtitle: card.title,
-          done: data.log.isDone(StudyLog.flashcard, today),
+          done: data.log.isDone(StudyLog.flashcard(card.id), today),
           open: () => _open(
             'fiche-du-jour',
             'Fiche du jour',
             (_) => Builder(
               builder: (page) => FlashcardsScreen(
                 only: card.id,
-                onRead: () => _markRead(page, StudyLog.flashcard),
+                onRead: () => _markRead(page, StudyLog.flashcard(card.id)),
               ),
             ),
           ),
@@ -150,14 +150,14 @@ class _AccueilTabState extends State<AccueilTab> {
           icon: Icons.menu_book_outlined,
           title: 'Lire un cours',
           subtitle: course.title,
-          done: data.log.isDone(StudyLog.course, today),
+          done: data.log.isDone(StudyLog.course(course.id!), today),
           open: () => _open(
             'cours-du-jour',
             'Cours du jour',
             (_) => Builder(
               builder: (page) => KnowledgeEntryDetailScreen(
                 entry: course,
-                onRead: () => _markRead(page, StudyLog.course),
+                onRead: () => _markRead(page, StudyLog.course(course.id!)),
               ),
             ),
           ),

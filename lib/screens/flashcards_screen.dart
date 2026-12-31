@@ -12,7 +12,7 @@ import '../widgets/page_body.dart';
 class FlashcardsScreen extends StatefulWidget {
   const FlashcardsScreen({super.key, this.only, this.onRead});
 
-  /// Limite l'écran à la fiche du programme du jour.
+  /// Limite l'écran à la fiche du programme ou d'un thème.
   final int? only;
   final VoidCallback? onRead;
 
@@ -47,8 +47,9 @@ class _FlashcardsScreenState extends State<FlashcardsScreen> {
     return Scaffold(
       backgroundColor: AppTheme.surface,
       appBar: AppBar(
-          title: Text(
-              widget.onRead == null ? 'Fiches de révision' : 'Fiche du jour')),
+          title: Text(widget.onRead == null
+              ? 'Fiches de révision'
+              : 'Fiche de révision')),
       bottomNavigationBar: widget.onRead == null
           ? null
           : PageActionBar(

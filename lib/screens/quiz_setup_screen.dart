@@ -33,6 +33,7 @@ class _QuizSetupScreenState extends State<QuizSetupScreen> {
   Future<void> _load() async {
     final cycle = context.read<AppState>().cycle ?? Cycle.officier;
     final cats = await _repo.categoriesForCycle(cycle);
+    if (!mounted) return;
     setState(() {
       _categories = cats;
       _selected = cats.isNotEmpty ? cats.first : null;
@@ -45,7 +46,7 @@ class _QuizSetupScreenState extends State<QuizSetupScreen> {
     return Scaffold(
       backgroundColor: AppTheme.surface,
       appBar: AppBar(
-        title: const Text('Quiz et QCM'),
+        title: const Text('Composer mon quiz'),
       ),
       body: PageBody.narrow(
           child: _loading

@@ -68,8 +68,8 @@ final List<NavSection> candidateSections = <NavSection>[
       NavItem(
         id: 'quiz',
         icon: Icons.quiz_outlined,
-        label: 'Quiz et QCM',
-        subtitle: 'Pratique par thème et difficulté',
+        label: 'Composer mon quiz',
+        subtitle: 'Choisir le thème et le nombre de questions',
         builder: (_) => const QuizSetupScreen(),
       ),
       NavItem(

@@ -5,7 +5,8 @@ import '../navigation/shell_nav.dart';
 import '../widgets/app_shell.dart';
 import '../widgets/offline_banner.dart';
 import 'accueil_tab.dart';
-import 'section_hub_screen.dart';
+import 'courses_screen.dart';
+import 'practice_screen.dart';
 import 'training_hub_screen.dart';
 
 /// Espace candidat.
@@ -17,14 +18,8 @@ class MainScaffold extends StatelessWidget {
         sections: candidateSections,
         pages: [
           const AccueilTab(),
-          const SectionHubScreen(
-            section: 1,
-            tagline: 'Les textes, les cours et les fiches de votre concours',
-          ),
-          const SectionHubScreen(
-            section: 2,
-            tagline: 'Choisissez selon le temps dont vous disposez',
-          ),
+          const CoursesScreen(),
+          const PracticeScreen(),
           const TrainingHubScreen(),
           Builder(builder: candidateSections[4].items.first.build),
         ],

@@ -35,6 +35,24 @@ class QuizRepository {
     return _attachOptions(qRows);
   }
 
+  /// Questions mélangées de tous les thèmes du concours. Avec [ids], seulement
+  /// celles-là : une question retirée entre-temps est ignorée.
+  Future<List<Question>> questionsForCycle(Cycle cycle,
+      {int? limit, List<int>? ids, String concoursType = 'TOUS'}) async {
+    if (ids != null && ids.isEmpty) return const [];
+    final db = await AppDatabase.instance.database;
+    final qRows = await db.rawQuery('''
+      SELECT q.* FROM questions q
+      JOIN categories c ON c.id = q.category_id
+      WHERE q.is_draft = 0
+        AND c.cycle_restrict IN ('TOUS', ?)
+        AND q.concours_type IN ('TOUS', ?)
+        ${ids == null ? '' : 'AND q.id IN (${List.filled(ids.length, '?').join(',')})'}
+      ORDER BY RANDOM() LIMIT ?
+    ''', [cycle.code, concoursType, ...?ids, limit ?? -1]);
+    return _attachOptions(qRows);
+  }
+
   /// Nombre de questions publiées par thème.
   Future<Map<int, int>> questionCounts({String concoursType = 'TOUS'}) async {
     final db = await AppDatabase.instance.database;

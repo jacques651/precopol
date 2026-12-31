@@ -5,6 +5,14 @@ library;
 /// Seuil sous lequel un thème est « à renforcer » (en %).
 const double kWeakRate = 70;
 
+/// Part de bonnes réponses qui valide le test d'un thème (14 sur 20).
+const double kTestPassRate = 70;
+
+/// Le test compte jusqu'à 20 questions. En dessous de 10, il ne prouverait
+/// rien : il n'est pas proposé.
+const int kTestQuestions = 20;
+const int kTestMinQuestions = 10;
+
 /// Clé d'un jour, au format AAAA-MM-JJ.
 String dayKey(DateTime date) => '${date.year.toString().padLeft(4, '0')}-'
     '${date.month.toString().padLeft(2, '0')}-'
@@ -78,6 +86,7 @@ class StudyLog {
     this.days = const {},
     this.results = const [],
     this.plan,
+    this.mistakes = const [],
   });
 
   /// Facultative : règle seulement le compte à rebours.
@@ -90,16 +99,28 @@ class StudyLog {
   final List<StudyResult> results;
   final StudyPlan? plan;
 
+  /// Questions manquées et pas encore réussies, de la plus récente à la plus
+  /// ancienne.
+  final List<int> mistakes;
+
   static const _maxDays = 400;
+  static const _maxMistakes = 200;
   static const _maxResults = 20;
 
-  static const String flashcard = 'fiche';
-  static const String course = 'cours';
   static const String exam = 'examen';
+  static const String mixedQuiz = 'quiz';
+  static const String review = 'erreurs';
+  static String flashcard(int id) => 'fiche:$id';
+  static String course(int id) => 'cours:$id';
+  static String test(int themeId) => 'test:$themeId';
   static String quiz(int themeId) => 'quiz:$themeId';
 
   bool isDone(String activity, DateTime day) =>
       days[dayKey(day)]?.contains(activity) ?? false;
+
+  /// Vrai si l'activité a déjà été terminée, quel que soit le jour.
+  bool wasDone(String activity) =>
+      days.values.any((done) => done.contains(activity));
 
   bool studiedOn(DateTime day) => days[dayKey(day)]?.isNotEmpty ?? false;
 
@@ -115,11 +136,33 @@ class StudyLog {
     return count;
   }
 
-  StudyLog withExamDate(DateTime? date) =>
-      StudyLog(examDate: date, days: days, results: results, plan: plan);
+  StudyLog withExamDate(DateTime? date) => StudyLog(
+      examDate: date,
+      days: days,
+      results: results,
+      plan: plan,
+      mistakes: mistakes);
 
-  StudyLog withPlan(StudyPlan value) =>
-      StudyLog(examDate: examDate, days: days, results: results, plan: value);
+  StudyLog withPlan(StudyPlan value) => StudyLog(
+      examDate: examDate,
+      days: days,
+      results: results,
+      plan: value,
+      mistakes: mistakes);
+
+  /// Une question réussie quitte la liste des erreurs, une question manquée y
+  /// entre.
+  StudyLog withAnswers(Map<int, bool> answers) => StudyLog(
+        examDate: examDate,
+        days: days,
+        results: results,
+        plan: plan,
+        mistakes: [
+          for (final entry in answers.entries)
+            if (!entry.value) entry.key,
+          ...mistakes.where((id) => !answers.containsKey(id)),
+        ].take(_maxMistakes).toList(),
+      );
 
   StudyLog withActivity(String activity, DateTime day, [StudyResult? result]) {
     final key = dayKey(day);
@@ -132,6 +175,7 @@ class StudyLog {
       results:
           [if (result != null) result, ...results].take(_maxResults).toList(),
       plan: plan,
+      mistakes: mistakes,
     );
   }
 
@@ -147,6 +191,7 @@ class StudyLog {
             .take(_maxResults)
             .toList(),
         plan: plan ?? other.plan,
+        mistakes: {...mistakes, ...other.mistakes}.take(_maxMistakes).toList(),
       );
 
   static Map<String, Set<String>> _recent(Map<String, Set<String>> days) {
@@ -159,6 +204,7 @@ class StudyLog {
         'days': days.map((key, value) => MapEntry(key, value.toList())),
         'results': [for (final result in results) result.toJson()],
         'plan': plan?.toJson(),
+        'erreurs': mistakes,
       };
 
   static StudyLog fromJson(Map<String, Object?> json) => StudyLog(
@@ -176,6 +222,7 @@ class StudyLog {
         plan: json['plan'] == null
             ? null
             : StudyPlan.fromJson((json['plan'] as Map).cast<String, Object?>()),
+        mistakes: (json['erreurs'] as List? ?? const []).cast<int>().toList(),
       );
 }
 

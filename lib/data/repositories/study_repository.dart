@@ -23,9 +23,19 @@ class StudyRepository {
   Future<void> savePlan(String userId, StudyPlan plan) =>
       _update(userId, (log) => log.withPlan(plan));
 
-  Future<void> record(String userId, String activity, {StudyResult? result}) =>
-      _update(
-          userId, (log) => log.withActivity(activity, DateTime.now(), result));
+  /// [answers] donne, pour chaque question, si la réponse était bonne.
+  Future<void> record(String userId, String activity,
+          {StudyResult? result,
+          Map<int, bool> answers = const {},
+          List<String> also = const []}) =>
+      _update(userId, (log) {
+        final now = DateTime.now();
+        var next = log.withAnswers(answers).withActivity(activity, now, result);
+        for (final other in also) {
+          next = next.withActivity(other, now);
+        }
+        return next;
+      });
 
   Future<void> _update(String userId, StudyLog Function(StudyLog) change) {
     final done = _queue.then((_) async {

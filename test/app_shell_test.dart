@@ -55,7 +55,7 @@ void main() {
       expect(find.text(section.label), findsWidgets, reason: section.id);
     }
     // Les fonctions sont dans leur rubrique, plus dans le menu.
-    expect(find.text('Quiz et QCM'), findsNothing);
+    expect(find.text('Composer mon quiz'), findsNothing);
     await _close(tester);
   });
 

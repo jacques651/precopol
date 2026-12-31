@@ -10,7 +10,7 @@ import '../widgets/page_body.dart';
 class KnowledgeEntryDetailScreen extends StatelessWidget {
   final KnowledgeEntry entry;
 
-  /// Présent quand la lecture fait partie du programme du jour.
+  /// Présent quand la lecture fait partie d'un programme.
   final VoidCallback? onRead;
 
   const KnowledgeEntryDetailScreen(
@@ -41,7 +41,7 @@ class KnowledgeEntryDetailScreen extends StatelessWidget {
     final hasText = entry.content.trim().isNotEmpty;
     return Scaffold(
       backgroundColor: AppTheme.surface,
-      appBar: AppBar(title: Text(onRead == null ? 'Fiche' : 'Cours du jour')),
+      appBar: AppBar(title: Text(onRead == null ? 'Fiche' : 'Cours')),
       bottomNavigationBar: onRead == null
           ? null
           : PageActionBar(

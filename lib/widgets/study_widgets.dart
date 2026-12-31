@@ -69,14 +69,45 @@ class RateBar extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 6),
-          ClipRRect(
-            borderRadius: BorderRadius.circular(4),
-            child: LinearProgressIndicator(
-              value: (rate ?? 0) / 100,
-              minHeight: 8,
-              backgroundColor: AppTheme.surfaceAlt,
-            ),
-          ),
+          StudyBar(value: (rate ?? 0) / 100),
         ],
+      );
+}
+
+/// Avancement. La valeur est toujours écrite à côté : la barre n'est pas lue,
+/// sinon elle cacherait la carte cliquable aux lecteurs d'écran.
+class StudyBar extends StatelessWidget {
+  const StudyBar({super.key, required this.value});
+
+  final double value;
+
+  @override
+  Widget build(BuildContext context) => ExcludeSemantics(
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(4),
+          child: LinearProgressIndicator(
+            value: value,
+            minHeight: 8,
+            backgroundColor: AppTheme.surfaceAlt,
+          ),
+        ),
+      );
+}
+
+class LoadError extends StatelessWidget {
+  const LoadError({super.key, required this.onRetry});
+
+  final VoidCallback onRetry;
+
+  @override
+  Widget build(BuildContext context) => StudyCard(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text('Cette page n\'a pas pu être chargée.',
+                style: TextStyle(color: AppTheme.ink)),
+            TextButton(onPressed: onRetry, child: const Text('Réessayer')),
+          ],
+        ),
       );
 }
