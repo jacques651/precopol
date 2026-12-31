@@ -112,7 +112,7 @@ class _TrainerCardFormState extends State<TrainerCardForm> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           if (widget.application)
-            _field(_name, 'Nom à afficher comme formateur', 120,
+            _field(_name, 'Nom du formateur ou centre', 120,
                 hint: 'Ex. Centre de formation X', error: _nameError),
           _field(_city, 'Ville', 80),
           _field(_specialties, 'Matières enseignées', 200,

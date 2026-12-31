@@ -190,7 +190,7 @@ class _TrainerApplicationsAdminScreenState
                                                 .isNotEmpty ==
                                             true
                                         ? 'Candidat : ${application.candidateName}'
-                                        : 'Candidat : profil ${application.userId}',
+                                        : 'Sans profil candidat',
                                     style: TextStyle(color: AppTheme.muted),
                                   ),
                                   ..._details(application),
