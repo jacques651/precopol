@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import 'package:share_plus/share_plus.dart';
 
+import '../config/server_config.dart';
 import '../data/account_service.dart';
 import '../data/repositories/formateur_code_repository.dart';
 import '../data/repositories/participant_repository.dart';
@@ -26,6 +27,7 @@ import '../widgets/study_widgets.dart';
 import '../widgets/tile_grid.dart';
 import 'ai_settings_screen.dart';
 import 'main_scaffold.dart';
+import 'backup_screen.dart';
 import 'premium_admin_screen.dart';
 import 'section_hub_screen.dart';
 import 'trainer_access_screen.dart';
@@ -1761,6 +1763,15 @@ Structure des concours :
   // PARAMÈTRES
   // ============================================================
 
+  Future<void> _checkServer() async {
+    try {
+      await AccountService.instance!.contentsAfter(0, limit: 1);
+      if (mounted) _showSnackbar('Le serveur répond.');
+    } on AccountException catch (error) {
+      if (mounted) _showSnackbar(error.message, color: AppTheme.dangerFill);
+    }
+  }
+
   Widget _buildSettings() {
     return SingleChildScrollView(
       padding: const EdgeInsets.all(16),
@@ -1820,9 +1831,38 @@ Structure des concours :
           // ------------------------------------------------------
 
           _buildSettingsCard(
+            title: 'Serveur',
+            icon: Icons.cloud_outlined,
+            items: [
+              SettingsItem(
+                title: _hasServer
+                    ? Uri.tryParse(ServerConfig.url)?.host ?? 'Serveur commun'
+                    : 'Aucun serveur',
+                subtitle: _hasServer
+                    ? 'Toucher pour vérifier la connexion'
+                    : 'Les données restent sur cet appareil. L\'adresse du '
+                        'serveur se règle à la compilation.',
+                icon: Icons.dns_outlined,
+                onTap: _hasServer ? _checkServer : null,
+              ),
+            ],
+          ),
+
+          const SizedBox(height: 16),
+
+          _buildSettingsCard(
             title: 'Données',
             icon: Icons.data_usage_outlined,
             items: [
+              SettingsItem(
+                title: 'Sauvegarde',
+                subtitle: 'Enregistrer une copie ou y revenir',
+                icon: Icons.save_alt,
+                onTap: () => Navigator.push(
+                    context,
+                    MaterialPageRoute<void>(
+                        builder: (_) => const BackupScreen())),
+              ),
               SettingsItem(
                 title: 'Exporter les données',
                 subtitle: 'Générer un rapport complet',

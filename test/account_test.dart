@@ -21,6 +21,7 @@ import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
 /// Faux serveur Supabase : comptes en mémoire, réseau coupable.
 class _Server {
+  String? lastSearch;
   bool online = true;
   bool sessionRevoked = false;
   int tokenLifetime = 3600;
@@ -83,6 +84,7 @@ class _Server {
     if (path.endsWith('/profiles')) {
       final role = request.url.queryParameters['role']?.substring(3);
       if (role != null) {
+        lastSearch = request.url.queryParameters['name'];
         return json([
           for (final profile in profiles.values)
             if (profile['role'] == role) profile
@@ -355,5 +357,15 @@ void main() {
       expect(server.profiles, isEmpty);
       expect(tester.takeException(), isNull);
     });
+  });
+
+  test('l\'administrateur retrouve les candidats par leur nom', () async {
+    addProfile('awa');
+    addProfile('centre', role: 'FORMATEUR');
+    final all = await AccountService.instance!.candidates();
+    expect([for (final account in all) account.id], ['awa']);
+    expect(server.lastSearch, isNull);
+    await AccountService.instance!.candidates(search: '50%_a');
+    expect(server.lastSearch, r'ilike.%50\%\_a%');
   });
 }
