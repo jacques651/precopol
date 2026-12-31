@@ -36,7 +36,7 @@ class AppDatabase {
   // - tarif attendu par formation ;
   // - lien paiement -> formation ;
   // - statut d'accès à la formation piloté par le paiement.
-  static const int _dbVersion = 24;
+  static const int _dbVersion = 25;
 
   Database? _db;
 
@@ -732,6 +732,47 @@ class AppDatabase {
       await _safeExecute(
           db, "ALTER TABLE payments ADD COLUMN pending TEXT DEFAULT 'v24'");
       await _safeExecute(db, _createPaymentDeletionsSql);
+    }
+
+    // V25 : accents des matières et des thèmes livrés avec l'application.
+    if (oldVersion < 25) {
+      for (final (table, column, before, after) in const [
+        (
+          'subjects',
+          'title',
+          'Matiere Professionnelle',
+          'Matière professionnelle'
+        ),
+        (
+          'subjects',
+          'title',
+          'Culture Generale de la Police',
+          'Culture générale de la Police'
+        ),
+        ('categories', 'name', 'Police Judiciaire', 'Police judiciaire'),
+        (
+          'categories',
+          'name',
+          'Police Administrative',
+          'Police administrative'
+        ),
+        ('categories', 'name', 'Deontologie', 'Déontologie'),
+        (
+          'categories',
+          'name',
+          'Organisation & Discipline',
+          'Organisation et discipline'
+        ),
+        (
+          'categories',
+          'name',
+          'Actualite securitaire',
+          'Actualité sécuritaire'
+        ),
+      ]) {
+        await _safeExecute(db,
+            "UPDATE $table SET $column = '$after' WHERE $column = '$before'");
+      }
     }
   }
 

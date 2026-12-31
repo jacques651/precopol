@@ -3,13 +3,13 @@
   "subjects": [
     {
       "id": 1,
-      "title": "Matiere Professionnelle",
+      "title": "Matière professionnelle",
       "coefficient": 3,
       "duration_mins": 120
     },
     {
       "id": 2,
-      "title": "Culture Generale de la Police",
+      "title": "Culture générale de la Police",
       "coefficient": 2,
       "duration_mins": 120
     }
@@ -18,31 +18,31 @@
     {
       "id": 1,
       "subject_id": 1,
-      "name": "Police Judiciaire",
+      "name": "Police judiciaire",
       "cycle_restrict": "TOUS"
     },
     {
       "id": 2,
       "subject_id": 1,
-      "name": "Police Administrative",
+      "name": "Police administrative",
       "cycle_restrict": "TOUS"
     },
     {
       "id": 3,
       "subject_id": 1,
-      "name": "Deontologie",
+      "name": "Déontologie",
       "cycle_restrict": "TOUS"
     },
     {
       "id": 4,
       "subject_id": 2,
-      "name": "Organisation & Discipline",
+      "name": "Organisation et discipline",
       "cycle_restrict": "TOUS"
     },
     {
       "id": 5,
       "subject_id": 2,
-      "name": "Actualite securitaire",
+      "name": "Actualité sécuritaire",
       "cycle_restrict": "TOUS"
     }
   ],

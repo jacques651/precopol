@@ -11,7 +11,7 @@ void main() {
     databaseFactory = databaseFactoryFfi;
   });
 
-  test('cree la base v22 avec les index des parcours critiques', () async {
+  test('cree la base v25 avec les index des parcours critiques', () async {
     final directory = await Directory.systemTemp.createTemp('preco_pn_db_');
     final database = AppDatabase.forTesting('${directory.path}/preco_test.db');
 
@@ -24,11 +24,37 @@ void main() {
       ''');
       final names = indexes.map((row) => row['name']).toSet();
 
-      expect(version.single['user_version'], 24);
+      expect(version.single['user_version'], 25);
       expect(names, contains('idx_formations_discovery'));
       expect(names, contains('idx_formation_participants_formation'));
       expect(names, contains('idx_payments_formation_participant'));
       expect(names, contains('idx_trainer_applications_status'));
+    } finally {
+      await database.close();
+      await directory.delete(recursive: true);
+    }
+  });
+
+  test('une base déjà installée retrouve les accents des thèmes', () async {
+    final directory = await Directory.systemTemp.createTemp('preco_pn_db_');
+    final path = '${directory.path}/preco_test.db';
+    var database = AppDatabase.forTesting(path);
+    try {
+      var db = await database.database;
+      await db.update('subjects', {'title': 'Matiere Professionnelle'},
+          where: 'id = 1');
+      await db.update('categories', {'name': 'Deontologie'}, where: 'id = 3');
+      await db.update('categories', {'name': 'Nom choisi'}, where: 'id = 5');
+      await db.execute('PRAGMA user_version = 24');
+      await database.close();
+
+      database = AppDatabase.forTesting(path);
+      db = await database.database;
+      final subjects = await db.query('subjects', orderBy: 'id');
+      final themes = await db.query('categories', orderBy: 'id');
+      expect(subjects.first['title'], 'Matière professionnelle');
+      expect(themes[2]['name'], 'Déontologie');
+      expect(themes[4]['name'], 'Nom choisi');
     } finally {
       await database.close();
       await directory.delete(recursive: true);
