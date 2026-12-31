@@ -73,10 +73,10 @@ class _AiGenerateScreenState extends State<AiGenerateScreen> {
     setState(() => _busy = true);
 
     try {
-      final cfg = await _settings.aiConfig();
+      final service = await AiQuizService.resolve(_settings);
 
-      if ((cfg['apiKey'] ?? '').isEmpty) {
-        _snack('Configurez d\'abord la clé d\'API (icône réglages).');
+      if (service == null) {
+        _snack(AiQuizService.notReady);
         return;
       }
 
@@ -91,12 +91,6 @@ class _AiGenerateScreenState extends State<AiGenerateScreen> {
 
       final source =
           entries.map((e) => '${e.title}\n${e.content}').join('\n\n---\n\n');
-
-      final service = AiQuizService(
-        baseUrl: cfg['baseUrl']!,
-        apiKey: cfg['apiKey']!,
-        model: cfg['model']!,
-      );
 
       final generated = await service.generate(
         matiere: _rubrique ?? 'Toutes rubriques',
@@ -140,7 +134,7 @@ class _AiGenerateScreenState extends State<AiGenerateScreen> {
         title: const Text('Génération par IA'),
         actions: [
           // La clé et le modèle sont réglés par l'administration.
-          if (!context.watch<AppState>().isCandidat)
+          if (canSetAi(context.watch<AppState>()))
             IconButton(
               tooltip: 'Réglages IA',
               icon: const Icon(Icons.settings_outlined),
@@ -148,7 +142,7 @@ class _AiGenerateScreenState extends State<AiGenerateScreen> {
                 Navigator.push(
                   context,
                   MaterialPageRoute(
-                    builder: (_) => const AiSettingsScreen(),
+                    builder: (_) => aiSettingsPage(),
                   ),
                 );
               },

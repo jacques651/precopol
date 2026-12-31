@@ -1,3 +1,5 @@
+import '../data/account_service.dart';
+import '../data/ai_quiz_service.dart';
 import '../data/repositories/settings_repository.dart';
 import 'ai_service.dart';
 import 'local_ai_service.dart';
@@ -23,19 +25,13 @@ class ResilientAiService implements AiService {
     List<String> sources = const [],
     String? imageDataUrl,
   }) async {
-    final cfg = await settings.aiConfig();
-    final hasKey = (cfg['apiKey'] ?? '').isNotEmpty;
-
+    String? notice;
     final hasContent = context.trim().isNotEmpty || imageDataUrl != null;
 
-    if (hasKey && hasContent) {
+    final service = hasContent ? await AiQuizService.resolve(settings) : null;
+    if (service != null) {
       try {
-        final remote = RemoteAiService(
-          baseUrl: cfg['baseUrl']!,
-          apiKey: cfg['apiKey']!,
-          model: cfg['model']!,
-        );
-        return await remote.ask(
+        return await RemoteAiService(service).ask(
           question: question,
           context: context,
           sources: sources,
@@ -43,15 +39,18 @@ class ResilientAiService implements AiService {
         );
       } catch (error, stackTrace) {
         logRecoverableError('resilient_ai_service', error, stackTrace);
+        // Un refus du serveur est expliqué ; une coupure ne l'est pas.
+        if (error is AccountException && !error.offline) notice = error.message;
         // Hors ligne / modèle indisponible → repli local ci-dessous.
       }
     }
 
-    return const LocalAiService().ask(
+    final local = await const LocalAiService().ask(
       question: question,
       context: context,
       sources: sources,
       imageDataUrl: imageDataUrl,
     );
+    return AiAnswer(local.text, sources: local.sources, notice: notice);
   }
 }

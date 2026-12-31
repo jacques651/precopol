@@ -34,6 +34,12 @@ typedef TrainingRows = ({
   List<Map<String, dynamic>> payments,
 });
 
+typedef AiAllowance = ({bool enabled, int used, int limit});
+
+/// Demandes par jour : par candidat, par formateur ou administrateur, et pour
+/// toute la plateforme.
+typedef AiLimits = ({bool enabled, int candidate, int staff, int total});
+
 /// Comptes en ligne et droits d'accès.
 abstract class AccountService {
   /// Null tant qu'aucun serveur n'est configuré : tout reste sur l'appareil.
@@ -177,6 +183,18 @@ abstract class AccountService {
   /// Envoie les totaux de cet appareil et renvoie ceux des autres.
   Future<List<Map<String, dynamic>>> syncProgress(
       String deviceId, List<Map<String, Object?>> totals);
+
+  /// Interroge l'IA à travers le serveur, qui garde la clé et compte la
+  /// demande. [user] est un texte, ou une liste de textes et d'images.
+  Future<String> askAssistant(
+      {required String system, required Object user, required int maxTokens});
+
+  /// Questions déjà posées aujourd'hui par ce compte, et sa limite.
+  Future<AiAllowance> aiAllowance();
+
+  /// Limites de l'assistant. Réservé à l'administrateur.
+  Future<AiLimits> aiLimits();
+  Future<void> saveAiLimits(AiLimits limits);
 }
 
 class SupabaseAccountService implements AccountService {
@@ -762,6 +780,58 @@ class SupabaseAccountService implements AccountService {
   Future<void> keepForumPost(String id) => _run(
       () => _client.rpc<void>('keep_forum_post', params: {'target_post': id}));
 
+  @override
+  Future<String> askAssistant({
+    required String system,
+    required Object user,
+    required int maxTokens,
+  }) async {
+    final response = await _run(
+        () => _client.functions.invoke('assistant',
+            body: {'system': system, 'user': user, 'max_tokens': maxTokens}),
+        // Un peu plus long que le délai du serveur.
+        timeout: const Duration(seconds: 130));
+    final data = response.data;
+    if (data is Map && data['answer'] is String) {
+      return data['answer'] as String;
+    }
+    throw const AccountException(_assistantDown);
+  }
+
+  @override
+  Future<AiAllowance> aiAllowance() async {
+    final row = await _run(() =>
+        _client.rpc<Map<String, dynamic>>('my_ai_allowance', params: const {}));
+    return (
+      enabled: row['enabled'] as bool,
+      used: row['used'] as int,
+      limit: row['limit'] as int,
+    );
+  }
+
+  @override
+  Future<AiLimits> aiLimits() async {
+    final row = await _run(() => _client.from('ai_settings').select().single());
+    return (
+      enabled: row['enabled'] as bool,
+      candidate: row['candidate_limit'] as int,
+      staff: row['staff_limit'] as int,
+      total: row['daily_total'] as int,
+    );
+  }
+
+  @override
+  Future<void> saveAiLimits(AiLimits limits) =>
+      _run(() => _client.from('ai_settings').update({
+            'enabled': limits.enabled,
+            'candidate_limit': limits.candidate,
+            'staff_limit': limits.staff,
+            'daily_total': limits.total,
+          }).eq('only_row', true));
+
+  static const _assistantDown =
+      'L\'assistant en ligne n\'a pas pu répondre. Réessayez plus tard.';
+
   /// Traduit les erreurs du serveur en messages clairs.
   Future<T> _run<T>(Future<T> Function() action,
       {Duration timeout = _timeout}) async {
@@ -784,6 +854,13 @@ class SupabaseAccountService implements AccountService {
       throw AccountException(error.statusCode == '413'
           ? 'Ce fichier dépasse 10 Mo.'
           : 'Ce document n\'est pas disponible. Réessayez plus tard.');
+    } on FunctionException catch (error) {
+      // Statut 0 : la demande n'est pas partie.
+      if (error.status == 0) throw _offline;
+      final details = error.details;
+      throw AccountException(details is Map && details['erreur'] is String
+          ? details['erreur'] as String
+          : _assistantDown);
     } on http.ClientException {
       throw _offline;
     } on TimeoutException {

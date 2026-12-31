@@ -1,0 +1,3 @@
+# La base vérifie elle-même le compte (take_ai_request) avant tout appel payant.
+[functions.assistant]
+verify_jwt = false

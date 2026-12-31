@@ -91,6 +91,26 @@ l'application reste présente dans ses fichiers, même réservée ensuite.
 L'appareil garde la date de fin pour fonctionner hors ligne. Les
 offres créées avant le serveur sont à recréer.
 
+## Assistant IA
+
+La clé du fournisseur d'IA reste sur le serveur, dans la fonction `assistant`.
+L'application ne la reçoit jamais. Sans cette étape, sans Internet ou une fois la
+limite atteinte, l'assistant répond avec la banque de l'appareil.
+
+1. Créer un compte payant chez un fournisseur qui accepte le format
+   « chat/completions ». Y fixer aussi un plafond de dépense.
+2. Installer la fonction avec l'outil Supabase, depuis `backend/` :
+   `npx supabase functions deploy assistant --project-ref REFERENCE`.
+3. Dans « Edge Functions », « Secrets », ajouter `IA_ADRESSE` (par exemple
+   `https://api.exemple.com/v1`), `IA_CLE` et `IA_MODELE`. Si le modèle refuse
+   `max_tokens`, ajouter `IA_CHAMP_LONGUEUR` = `max_completion_tokens`.
+4. Dans l'application, l'administrateur ouvre « Réglages IA », choisit les
+   limites, puis active l'assistant. Il est fermé au départ.
+
+Limites de départ : 10 demandes par jour pour un candidat, 50 pour un formateur
+ou un administrateur, 300 pour toute la plateforme. Une demande sans réponse est
+comptée. Un sujet complet compte pour deux demandes.
+
 ## Tests des règles d'accès
 
 `npm install` puis `npm test`.

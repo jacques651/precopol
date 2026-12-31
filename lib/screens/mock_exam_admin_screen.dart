@@ -86,9 +86,9 @@ class _MockExamAdminScreenState extends State<MockExamAdminScreen> {
   Future<void> _generate() async {
     setState(() => _busy = true);
     try {
-      final cfg = await _settings.aiConfig();
-      if ((cfg['apiKey'] ?? '').isEmpty) {
-        _snack('Configure d\'abord la clé d\'API (icône réglages).');
+      final service = await AiQuizService.resolve(_settings);
+      if (service == null) {
+        _snack(AiQuizService.notReady);
         return;
       }
       final annales = await _annales.adminForCycle(_cycle.code);
@@ -108,11 +108,6 @@ class _MockExamAdminScreenState extends State<MockExamAdminScreen> {
               '${a.title}\nENONCE: ${a.statement}\nCORRIGE: ${a.correction}')
           .join('\n\n=====\n\n');
 
-      final service = AiQuizService(
-        baseUrl: cfg['baseUrl']!,
-        apiKey: cfg['apiKey']!,
-        model: cfg['model']!,
-      );
       final gen = await service.generateExam(
         matiere: _matiere,
         cycle: _cycle.label,
@@ -222,12 +217,13 @@ class _MockExamAdminScreenState extends State<MockExamAdminScreen> {
       appBar: AppBar(
         title: const Text('Gérer les épreuves'),
         actions: [
-          IconButton(
-            tooltip: 'Réglages IA',
-            icon: const Icon(Icons.settings_outlined),
-            onPressed: () => Navigator.push(context,
-                MaterialPageRoute(builder: (_) => const AiSettingsScreen())),
-          ),
+          if (canSetAi(context.watch<AppState>()))
+            IconButton(
+              tooltip: 'Réglages IA',
+              icon: const Icon(Icons.settings_outlined),
+              onPressed: () => Navigator.push(
+                  context, MaterialPageRoute(builder: (_) => aiSettingsPage())),
+            ),
         ],
       ),
       floatingActionButton: FloatingActionButton.extended(

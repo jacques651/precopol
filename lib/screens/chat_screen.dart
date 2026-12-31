@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
@@ -7,6 +8,7 @@ import 'package:provider/provider.dart';
 import 'package:speech_to_text/speech_to_text.dart' as stt;
 
 import '../ai/resilient_ai_service.dart';
+import '../data/account_service.dart';
 import '../data/document_importer.dart';
 import '../data/repositories/knowledge_repository.dart';
 import '../data/repositories/settings_repository.dart';
@@ -64,6 +66,9 @@ class _ChatScreenState extends State<ChatScreen> {
     ),
   ];
 
+  /// Questions en ligne du jour. Null hors ligne ou sans compte.
+  AiAllowance? _allowance;
+
   bool _busy = false;
   bool _speechReady = false;
   bool _listening = false;
@@ -89,6 +94,19 @@ class _ChatScreenState extends State<ChatScreen> {
   void initState() {
     super.initState();
     _initSpeech();
+    _loadAllowance();
+  }
+
+  Future<void> _loadAllowance() async {
+    final server = AccountService.instance;
+    if (server == null || await server.cached() == null) return;
+    AiAllowance? allowance;
+    try {
+      allowance = await server.aiAllowance();
+    } on AccountException {
+      // Hors ligne : le compteur est simplement masqué.
+    }
+    if (mounted) setState(() => _allowance = allowance);
   }
 
   Future<void> _initSpeech() async {
@@ -505,7 +523,11 @@ class _ChatScreenState extends State<ChatScreen> {
         imageDataUrl: attachmentImage,
       );
 
-      final String answer = aiAnswer.text;
+      final String answer = [
+        if (aiAnswer.notice != null) aiAnswer.notice!,
+        aiAnswer.text,
+      ].join('\n\n');
+      unawaited(_loadAllowance());
 
       if (!mounted) return;
 
@@ -529,19 +551,14 @@ class _ChatScreenState extends State<ChatScreen> {
           ),
         );
       });
+    } finally {
+      // Aussi quand aucun texte n'est trouvé : la question suivante reste
+      // possible.
+      if (mounted) {
+        setState(() => _busy = false);
+        _scrollToEnd();
+      }
     }
-
-    // -------------------------------------------------------------------------
-    // FIN DU TRAITEMENT
-    // -------------------------------------------------------------------------
-
-    if (!mounted) return;
-
-    setState(() {
-      _busy = false;
-    });
-
-    _scrollToEnd();
   }
 
   // ---------------------------------------------------------------------------
@@ -560,7 +577,7 @@ class _ChatScreenState extends State<ChatScreen> {
         title: const Text('Assistant IA'),
         actions: [
           // La clé et le modèle sont réglés par l'administration.
-          if (!context.watch<AppState>().isCandidat)
+          if (canSetAi(context.watch<AppState>()))
             IconButton(
               tooltip: 'Réglages IA',
               icon: const Icon(
@@ -572,7 +589,7 @@ class _ChatScreenState extends State<ChatScreen> {
                       Navigator.push(
                         context,
                         MaterialPageRoute(
-                          builder: (_) => const AiSettingsScreen(),
+                          builder: (_) => aiSettingsPage(),
                         ),
                       );
                     },
@@ -598,7 +615,8 @@ class _ChatScreenState extends State<ChatScreen> {
             child: Text(
               'Réponses basées uniquement sur la banque de données '
               'et la pièce jointe. Vérifie toujours les informations '
-              'avec les textes officiels.',
+              'avec les textes officiels.${_allowance?.enabled ?? false ? ' Questions en ligne aujourd\'hui : '
+                  '${_allowance!.used} sur ${_allowance!.limit}.' : ''}',
               style: TextStyle(
                 fontSize: 11.5,
                 color: AppTheme.warning,

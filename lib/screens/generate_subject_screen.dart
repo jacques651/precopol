@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:uuid/uuid.dart';
 
+import '../data/account_service.dart';
 import '../data/ai_quiz_service.dart';
 import '../data/local_subject_generator.dart';
 import '../data/repositories/ai_exam_repository.dart';
@@ -60,14 +61,13 @@ class _GenerateSubjectScreenState extends State<GenerateSubjectScreen> {
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(m)));
   }
 
+  /// Pourquoi le serveur n'a pas généré le dernier sujet.
+  String? _serverRefusal;
+
   Future<AiQuizService?> _svc() async {
-    final cfg = await _settings.aiConfig();
-    if ((cfg['apiKey'] ?? '').isEmpty) {
-      _snack('Configure d\'abord un modèle dans les réglages (Assistant IA).');
-      return null;
-    }
-    return AiQuizService(
-        baseUrl: cfg['baseUrl']!, apiKey: cfg['apiKey']!, model: cfg['model']!);
+    final service = await AiQuizService.resolve(_settings);
+    if (service == null) _snack(AiQuizService.notReady);
+    return service;
   }
 
   /// Un corrigé réservé au Premium ne doit pas ressortir dans un sujet.
@@ -123,15 +123,8 @@ class _GenerateSubjectScreenState extends State<GenerateSubjectScreen> {
       final st = context.read<AppState>();
       final cycle = st.cycle ?? Cycle.officier;
       final type = st.concoursType?.code ?? 'PRO';
-      final cfg = await _settings.aiConfig();
-      final hasRemoteModel = (cfg['apiKey'] ?? '').trim().isNotEmpty;
-      final service = hasRemoteModel
-          ? AiQuizService(
-              baseUrl: cfg['baseUrl']!,
-              apiKey: cfg['apiKey']!,
-              model: cfg['model']!,
-            )
-          : null;
+      final service = await AiQuizService.resolve(_settings);
+      _serverRefusal = null;
       final annales = await _openPapers(cycle, type);
       final localSources = await _knowledge.search();
       final sources = await _sources();
@@ -182,8 +175,9 @@ class _GenerateSubjectScreenState extends State<GenerateSubjectScreen> {
         });
       }
       await _autoSave();
-      _snack(service == null
-          ? 'Sujet hors ligne généré et enregistré dans « Mes sujets ». '
+      _snack(service == null || _serverRefusal != null
+          ? '${_serverRefusal == null ? '' : '$_serverRefusal '}'
+              'Sujet hors ligne généré et enregistré dans « Mes sujets ». '
               'Vérifiez les références avant diffusion.'
           : 'Sujet généré et enregistré dans « Mes sujets ».');
     } catch (e) {
@@ -202,17 +196,22 @@ class _GenerateSubjectScreenState extends State<GenerateSubjectScreen> {
     required List<PastPaper> annales,
     required List<KnowledgeEntry> localSources,
   }) async {
-    if (service != null) {
+    if (service != null && _serverRefusal == null) {
       final inspiration = await _inspiration(cycle, type, matiere);
-      final generated = await service.generateOriginalExam(
-        matiere: matiere,
-        cycle: cycle.label,
-        inspiration: inspiration,
-        sources: sources,
-        instructions: _instructions.text,
-      );
-      return generated
-          .map((key, value) => MapEntry(key, value?.toString() ?? ''));
+      try {
+        final generated = await service.generateOriginalExam(
+          matiere: matiere,
+          cycle: cycle.label,
+          inspiration: inspiration,
+          sources: sources,
+          instructions: _instructions.text,
+        );
+        return generated
+            .map((key, value) => MapEntry(key, value?.toString() ?? ''));
+      } on AccountException catch (error) {
+        // Sans Internet ou limite atteinte : le sujet est composé sur place.
+        _serverRefusal = error.message;
+      }
     }
 
     return _localGenerator.generate(

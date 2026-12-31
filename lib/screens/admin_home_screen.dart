@@ -1814,12 +1814,12 @@ Structure des concours :
             items: [
               SettingsItem(
                 title: 'Réglages IA',
-                subtitle: 'Modèle et clé de l\'assistant',
+                subtitle: AccountService.instance == null
+                    ? 'Modèle et clé de l\'assistant'
+                    : 'Ouverture et limites par personne',
                 icon: Icons.tune,
-                onTap: () => Navigator.push(
-                    context,
-                    MaterialPageRoute<void>(
-                        builder: (_) => const AiSettingsScreen())),
+                onTap: () => Navigator.push(context,
+                    MaterialPageRoute<void>(builder: (_) => aiSettingsPage())),
               ),
             ],
           ),

@@ -18,10 +18,14 @@ class AiAnswer {
   /// true si la réponse vient de l'IA distante, false si du moteur local.
   final bool usedRemote;
 
+  /// Pourquoi l'IA en ligne n'a pas répondu, par exemple la limite du jour.
+  final String? notice;
+
   const AiAnswer(
     this.text, {
     this.sources = const [],
     this.usedRemote = false,
+    this.notice,
   });
 }
 
