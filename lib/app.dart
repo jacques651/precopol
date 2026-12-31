@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -33,6 +35,13 @@ class _PoliceConcoursAppState extends State<PoliceConcoursApp>
     ThemeController.instance.removeListener(_applyTheme);
     WidgetsBinding.instance.removeObserver(this);
     super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      unawaited(context.read<AppState>().syncContents());
+    }
   }
 
   @override

@@ -38,7 +38,7 @@ Future<void> main() async {
   await ThemeController.instance.load();
 
   // En arrière-plan : le démarrage ne doit jamais attendre le réseau.
-  unawaited(appState.refreshAccount());
+  unawaited(appState.refreshAccount().then((_) => appState.syncContents()));
 
   runApp(
     ChangeNotifierProvider<AppState>.value(

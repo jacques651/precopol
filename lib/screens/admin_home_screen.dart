@@ -18,6 +18,7 @@ import '../state/app_state.dart';
 import '../theme/app_theme.dart';
 import '../widgets/admin_header_bar.dart';
 import '../widgets/admin_loading_skeleton.dart';
+import '../widgets/content_publish_card.dart';
 import '../widgets/header_banner.dart';
 import '../widgets/page_body.dart';
 import '../widgets/pastel_tile.dart';
@@ -873,6 +874,11 @@ Structure des concours :
           ),
 
           const SizedBox(height: 20),
+
+          if (_hasServer) ...const [
+            ContentPublishCard(),
+            SizedBox(height: 20),
+          ],
 
           // ------------------------------------------------------
           // VUE D'ENSEMBLE
