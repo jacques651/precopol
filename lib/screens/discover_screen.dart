@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../config/public_test.dart';
 import '../data/account_service.dart';
 import '../theme/app_theme.dart';
+import '../widgets/horizon.dart';
 import '../widgets/page_body.dart';
 import '../widgets/sample_question.dart';
 import '../widgets/space_bar.dart';
@@ -103,19 +104,20 @@ class DiscoverScreen extends StatelessWidget {
 
   Widget _hero(BuildContext context) {
     final question = SampleQuestion(onStart: () => _start(context));
-    return DecoratedBox(
+    return Container(
       decoration: const BoxDecoration(
+        border: Border(bottom: BorderSide(color: AppTheme.frameAccent)),
         gradient: LinearGradient(
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
-          colors: AppTheme.heroGradient,
+          colors: AppTheme.sky,
         ),
       ),
       child: SafeArea(
         bottom: false,
         child: PageBody(
           child: Padding(
-            padding: const EdgeInsets.fromLTRB(20, 14, 20, 36),
+            padding: const EdgeInsets.fromLTRB(20, 14, 20, 0),
             child: LayoutBuilder(
               builder: (context, constraints) {
                 final wide = constraints.maxWidth >= 820;
@@ -141,6 +143,8 @@ class DiscoverScreen extends StatelessWidget {
                       const SizedBox(height: 28),
                       question,
                     ],
+                    const SizedBox(height: 44),
+                    Center(child: Sunrise(radius: wide ? 130 : 90)),
                   ],
                 );
               },
@@ -187,7 +191,7 @@ class DiscoverScreen extends StatelessWidget {
                 color: AppTheme.onFill,
                 fontSize: size,
                 height: 1.15,
-                fontWeight: FontWeight.w800,
+                fontWeight: FontWeight.w600,
                 letterSpacing: -0.5,
               ),
             ),

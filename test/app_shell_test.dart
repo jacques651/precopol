@@ -10,6 +10,7 @@ import 'package:police_concours_bf/state/app_state.dart';
 import 'package:police_concours_bf/theme/app_theme.dart';
 import 'package:police_concours_bf/theme/theme_controller.dart';
 import 'package:police_concours_bf/widgets/app_shell.dart';
+import 'package:police_concours_bf/widgets/horizon.dart';
 import 'package:provider/provider.dart';
 
 class _CandidateState extends AppState {
@@ -26,13 +27,13 @@ class _TrainerState extends _CandidateState {
   String get formateurName => 'Centre Essai';
 }
 
-Future<void> _pump(WidgetTester tester, Size size) async {
+Future<void> _pump(WidgetTester tester, Size size, [AppState? state]) async {
   tester.view.devicePixelRatio = 1;
   tester.view.physicalSize = size;
   addTearDown(tester.view.reset);
   ThemeController.instance.refresh();
   await tester.pumpWidget(ChangeNotifierProvider<AppState>(
-    create: (_) => _CandidateState(),
+    create: (_) => state ?? _CandidateState(),
     child: const PoliceConcoursApp(),
   ));
   await tester.pump(const Duration(seconds: 3));
@@ -54,9 +55,11 @@ void main() {
     await _close(tester);
   });
 
-  testWidgets('ordinateur : menu latéral, sans onglets en bas', (tester) async {
+  testWidgets('ordinateur : le menu du candidat est sur l\'horizon',
+      (tester) async {
     await _pump(tester, const Size(1366, 768));
-    expect(find.text('Espace candidat'), findsOneWidget);
+    expect(find.text('Espace candidat'), findsNothing);
+    expect(find.byType(HorizonMenu), findsOneWidget);
     expect(find.byType(NavigationBar), findsNothing);
     for (final section in candidateSections) {
       expect(find.text(section.label), findsWidgets, reason: section.id);
@@ -68,18 +71,18 @@ void main() {
 
   testWidgets('revenir sur la fenêtre ne met pas « Accueil » en évidence',
       (tester) async {
-    await _pump(tester, const Size(1366, 768));
+    await _pump(tester, const Size(1366, 768), _TrainerState());
     FocusManager.instance.highlightStrategy =
         FocusHighlightStrategy.alwaysTraditional;
     addTearDown(() => FocusManager.instance.highlightStrategy =
         FocusHighlightStrategy.automatic);
-    final entry =
-        find.ancestor(of: find.text('Cours'), matching: find.byType(InkWell));
+    final entry = find.ancestor(
+        of: find.text('Contenus'), matching: find.byType(InkWell));
     Border border() => ((tester
             .widget<Ink>(find.descendant(of: entry, matching: find.byType(Ink)))
             .decoration! as BoxDecoration)
         .border! as Border);
-    final node = Focus.of(tester.element(find.text('Cours')));
+    final node = Focus.of(tester.element(find.text('Contenus')));
     node.requestFocus();
     await tester.pump();
     expect(node.hasFocus, isTrue);
@@ -88,10 +91,11 @@ void main() {
     await _close(tester);
   });
 
-  testWidgets('téléphone : onglets en bas, sans menu latéral', (tester) async {
+  testWidgets('téléphone : même menu, sans onglets en bas', (tester) async {
     await _pump(tester, const Size(390, 844));
     expect(find.text('Espace candidat'), findsNothing);
-    expect(find.byType(NavigationBar), findsOneWidget);
+    expect(find.byType(NavigationBar), findsNothing);
+    expect(find.byType(HorizonMenu), findsOneWidget);
 
     await tester.tap(find.text('Cours'));
     await tester.pump(const Duration(milliseconds: 500));
@@ -103,16 +107,20 @@ void main() {
   testWidgets('le mode sombre s\'applique aux pages déjà affichées',
       (tester) async {
     await _pump(tester, const Size(1366, 768));
+    await ShellNav.instance.selectSection(1);
+    await tester.pump(const Duration(milliseconds: 600));
     Color title() =>
-        tester.widget<Text>(find.text('Bonjour Candidat')).style!.color!;
-    expect(title(), const Color(0xFF0F172A));
+        tester.widget<Text>(find.text('Toute la documentation')).style!.color!;
+    final light = title();
+    expect(light, AppTheme.muted);
 
     AppTheme.isDark = true;
     // Même chemin que le bouton, sans écrire dans la base.
     // ignore: invalid_use_of_visible_for_testing_member, invalid_use_of_protected_member
     ThemeController.instance.notifyListeners();
     await tester.pump();
-    expect(title(), const Color(0xFFF1F5F4));
+    expect(title(), AppTheme.muted);
+    expect(title(), isNot(light));
 
     AppTheme.isDark = false;
     await _close(tester);
@@ -133,6 +141,77 @@ void main() {
       await _close(tester);
     }
     semantics.dispose();
+  });
+
+  testWidgets(
+      'une page ouverte garde le menu sur ordinateur, pas sur téléphone',
+      (tester) async {
+    final semantics = tester.ensureSemantics();
+    for (final (size, menus) in const [
+      (Size(1366, 768), 1),
+      (Size(390, 844), 0),
+    ]) {
+      await _pump(tester, size);
+      unawaited(ShellNav.instance.open(accountItem, section: 0));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 600));
+      expect(find.byType(HorizonMenu), findsNWidgets(menus));
+      expect(find.bySemanticsLabel('Cours'), findsNWidgets(menus));
+      ShellNav.instance.navigatorKey.currentState!.pop();
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 600));
+      expect(find.byType(HorizonMenu), findsOneWidget);
+      await _close(tester);
+    }
+    semantics.dispose();
+  });
+
+  testWidgets('le menu tient sur les petits écrans et avec un texte agrandi',
+      (tester) async {
+    tester.platformDispatcher.textScaleFactorTestValue = 2;
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    for (final size in const [Size(320, 568), Size(740, 360)]) {
+      await _pump(tester, size);
+      for (var i = 0; i < 2; i++) {
+        await ShellNav.instance.selectSection(i);
+        await tester.pump(const Duration(milliseconds: 600));
+        expect(tester.takeException(), isNull);
+      }
+      await _close(tester);
+    }
+  });
+
+  testWidgets('en descendant, le ciel se replie et le menu reste',
+      (tester) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(390, 844);
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(ChangeNotifierProvider<AppState>(
+      create: (_) => AppState(),
+      child: MaterialApp(
+        home: HorizonScaffold(
+          sections: candidateSections,
+          pages: [
+            for (final section in candidateSections)
+              ListView(children: [
+                for (var i = 0; i < 40; i++)
+                  SizedBox(height: 60, child: Text('${section.id} $i')),
+              ]),
+          ],
+        ),
+      ),
+    ));
+    await tester.pump(const Duration(milliseconds: 600));
+    double menu() => tester.getTopLeft(find.byType(HorizonMenu)).dy;
+    final open = menu();
+    expect(open, greaterThan(300));
+    await tester.drag(find.byType(ListView), const Offset(0, -200));
+    await tester.pumpAndSettle();
+    expect(menu(), kToolbarHeight);
+    await tester.drag(find.byType(ListView), const Offset(0, 900));
+    await tester.pumpAndSettle();
+    expect(menu(), open);
+    await _close(tester);
   });
 
   testWidgets('pendant une épreuve, l\'assistant et le profil sont masqués',

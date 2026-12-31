@@ -54,6 +54,7 @@ void main() {
 
   test('textes lisibles sur le cadre et les fonds pleins', () {
     for (final background in [
+      ...AppTheme.sky,
       AppTheme.frame,
       AppTheme.frameEnd,
       AppTheme.fill,

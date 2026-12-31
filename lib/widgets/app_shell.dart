@@ -12,6 +12,7 @@ import '../screens/trainer_profile_screen.dart';
 import '../state/app_state.dart';
 import '../theme/app_theme.dart';
 import '../theme/theme_controller.dart';
+import 'horizon.dart';
 import 'offline_banner.dart';
 
 /// Indique aux pages si le menu latéral est affiché.
@@ -54,8 +55,9 @@ final NavItem assistantItem = NavItem(
   builder: (_) => const ChatScreen(),
 );
 
-/// Cadre commun : à partir de 960 px de large, un menu latéral reste visible
-/// à gauche de toutes les pages.
+/// Cadre commun. Le formateur et l'administrateur ont un menu latéral à partir
+/// de 960 px de large. Le candidat a son menu sur l'horizon, rappelé en haut des
+/// pages ouvertes quand l'écran est large.
 class AppShell extends StatelessWidget {
   const AppShell({super.key, required this.child});
 
@@ -79,12 +81,14 @@ class AppShell extends StatelessWidget {
     final wide = signedIn && media.size.width >= breakpoint;
     final candidate = role == UserRole.candidat;
 
+    final sidebar = wide && !candidate;
+
     return ShellScope(
-      hasSidebar: wide,
+      hasSidebar: sidebar,
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          if (wide)
+          if (sidebar)
             SizedBox(
               width: sidebarWidth,
               child: _Sidebar(role: role, state: state),
@@ -97,26 +101,32 @@ class AppShell extends StatelessWidget {
               container: true,
               explicitChildNodes: true,
               child: MediaQuery(
-                data: wide
+                data: sidebar
                     ? media.copyWith(
                         size: Size(
                             media.size.width - sidebarWidth, media.size.height))
                     : media,
                 child: Column(
                   children: [
+                    if (wide && candidate) const _OpenPageMenu(),
                     Expanded(
-                        child: signedIn && role != UserRole.admin
-                            ? _TopFrame(
-                                wide: wide,
-                                assistant: candidate,
-                                profile: candidate
-                                    ? accountItem
-                                    : trainerProfileItem,
-                                initials: _initials(candidate
-                                    ? state.userName
-                                    : state.formateurName),
-                                child: child)
-                            : child),
+                        key: const ValueKey('page'),
+                        // Même raison : le menu rappelé au-dessus reste lisible.
+                        child: Semantics(
+                            container: true,
+                            explicitChildNodes: true,
+                            child: signedIn && role != UserRole.admin
+                                ? _TopFrame(
+                                    wide: wide,
+                                    assistant: candidate,
+                                    profile: candidate
+                                        ? accountItem
+                                        : trainerProfileItem,
+                                    initials: _initials(candidate
+                                        ? state.userName
+                                        : state.formateurName),
+                                    child: child)
+                                : child)),
                     if (wide) const OfflineBanner(),
                   ],
                 ),
@@ -125,6 +135,29 @@ class AppShell extends StatelessWidget {
           ),
         ],
       ),
+    );
+  }
+}
+
+/// Rappelle le menu du candidat au-dessus d'une page ouverte.
+class _OpenPageMenu extends StatelessWidget {
+  const _OpenPageMenu();
+
+  @override
+  Widget build(BuildContext context) {
+    final nav = ShellNav.instance;
+    return ListenableBuilder(
+      listenable: Listenable.merge([nav, nav.covered]),
+      builder: (context, _) {
+        if (!nav.covered.value) return const SizedBox.shrink();
+        final open = nav.openItem?.id;
+        return HorizonMenu(
+          sections: candidateSections,
+          index: open == accountItem.id || open == assistantItem.id
+              ? null
+              : nav.tab,
+        );
+      },
     );
   }
 }

@@ -71,6 +71,15 @@ void main() {
         kPublicTest ? findsNothing : findsOneWidget);
   });
 
+  test('dans la version normale, la barre suit les droits du compte', () {
+    int count(UserRole? account) =>
+        openSpaces(test: false, account: account).length;
+    expect(count(null), 1);
+    expect(count(UserRole.candidat), 1);
+    expect(count(UserRole.formateur), 2);
+    expect(count(UserRole.admin), 3);
+  });
+
   testWidgets('la barre passe d\'un espace à l\'autre sans code',
       (tester) async {
     tester.view.devicePixelRatio = 1;
