@@ -551,19 +551,14 @@ class _ChatScreenState extends State<ChatScreen> {
           ),
         );
       });
+    } finally {
+      // Aussi quand aucun texte n'est trouvé : la question suivante reste
+      // possible.
+      if (mounted) {
+        setState(() => _busy = false);
+        _scrollToEnd();
+      }
     }
-
-    // -------------------------------------------------------------------------
-    // FIN DU TRAITEMENT
-    // -------------------------------------------------------------------------
-
-    if (!mounted) return;
-
-    setState(() {
-      _busy = false;
-    });
-
-    _scrollToEnd();
   }
 
   // ---------------------------------------------------------------------------
