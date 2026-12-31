@@ -9,6 +9,7 @@ import 'package:police_concours_bf/models/account.dart';
 import 'package:police_concours_bf/models/enums.dart';
 import 'package:police_concours_bf/models/past_paper.dart';
 import 'package:police_concours_bf/screens/past_paper_detail_screen.dart';
+import 'package:police_concours_bf/screens/payment_screen.dart';
 import 'package:police_concours_bf/screens/premium_admin_screen.dart';
 import 'package:police_concours_bf/screens/premium_screen.dart';
 import 'package:police_concours_bf/state/app_state.dart';
@@ -27,6 +28,56 @@ class _Server extends Fake implements AccountService {
   var online = true;
   final plans = <Map<String, dynamic>>[];
   final requests = <Map<String, dynamic>>[];
+
+  var open = false;
+  final payments = <Map<String, dynamic>>[];
+
+  /// État que le prestataire donnera à la prochaine vérification.
+  var outcome = 'PENDING';
+
+  @override
+  Future<bool> paymentsOpen() async {
+    _connect();
+    return open;
+  }
+
+  @override
+  Future<void> savePaymentsOpen(bool value) async => open = value;
+
+  @override
+  Future<PaymentPage> startPayment(String planId) async {
+    _connect();
+    if (!requests.any((row) => row['status'] == 'PENDING')) {
+      await requestPremium(planId);
+    }
+    final id = 'pay${payments.length}';
+    payments.add({
+      'id': id,
+      'user_name': 'Awa',
+      'plan_name': 'Mensuel',
+      'amount': 2000,
+      'status': 'PENDING',
+      'test': true,
+      'created_at': '2026-12-31T10:00:00Z',
+    });
+    return (id: id, url: Uri.parse('https://pay.test/1'), amount: 2000);
+  }
+
+  @override
+  Future<void> checkPayments() async {
+    _connect();
+    payments.last['status'] = outcome;
+    if (outcome == 'PAID') {
+      await reviewPremium(requests.last['id'] as String, approved: true);
+    }
+  }
+
+  @override
+  Future<List<Map<String, dynamic>>> premiumPayments(
+      {required bool mine}) async {
+    _connect();
+    return payments;
+  }
 
   void _connect() {
     if (!online) throw const AccountException('Hors ligne', offline: true);
@@ -211,6 +262,101 @@ void main() {
     await tester.tap(find.text('2000 F'), warnIfMissed: false);
     await tester.pump(const Duration(milliseconds: 50));
     expect(server.requests, hasLength(1));
+  });
+
+  testWidgets('le paiement en ligne active le Premium après vérification',
+      (tester) async {
+    final server = _Server()..open = true;
+    AccountService.instance = server;
+    await server.createPremiumPlan(
+        name: 'Mensuel', durationDays: 30, price: 2000);
+    final opened = <Uri>[];
+    await show(
+        tester,
+        PaymentScreen(
+            plan: const PremiumPlan(
+                id: 'p0', name: 'Mensuel', durationDays: 30, price: 2000),
+            open: (url) async {
+              opened.add(url);
+              return true;
+            }));
+    await waitFor(tester, find.text('Ouvrir la page de paiement'));
+    expect(find.textContaining('aucun argent réel'), findsOneWidget);
+    expect(find.textContaining('vérifier'), findsNothing);
+    await tester.tap(find.text('Ouvrir la page de paiement'));
+    await waitFor(tester, find.text('J\'ai payé, vérifier'));
+    expect(opened.single.host, 'pay.test');
+
+    await tester.tap(find.text('J\'ai payé, vérifier'));
+    await waitFor(tester, find.textContaining('pas encore reçu'));
+    expect(find.textContaining('est actif'), findsNothing);
+
+    // Le retour dans l'application vérifie tout seul.
+    server.outcome = 'PAID';
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    await waitFor(tester, find.text('Paiement reçu. Votre Premium est actif.'));
+    final status =
+        await tester.runAsync(() => PremiumRepository().statusFor('awa'));
+    expect(status!.isActive, isTrue);
+  });
+
+  testWidgets('un paiement annulé n\'active rien et peut être repris',
+      (tester) async {
+    final server = _Server()
+      ..open = true
+      ..outcome = 'FAILED';
+    AccountService.instance = server;
+    await server.createPremiumPlan(
+        name: 'Mensuel', durationDays: 30, price: 2000);
+    await show(
+        tester,
+        PaymentScreen(
+            plan: const PremiumPlan(
+                id: 'p0', name: 'Mensuel', durationDays: 30, price: 2000),
+            open: (_) async => true));
+    await waitFor(tester, find.text('Ouvrir la page de paiement'));
+    await tester.tap(find.text('Ouvrir la page de paiement'));
+    await waitFor(tester, find.text('J\'ai payé, vérifier'));
+    await tester.tap(find.text('J\'ai payé, vérifier'));
+    await waitFor(tester, find.textContaining('annulé ou refusé'));
+    expect(server.requests.single['status'], 'PENDING');
+    await tester.tap(find.text('Réessayer'));
+    await waitFor(tester, find.text('Ouvrir la page de paiement'));
+    expect(server.payments, hasLength(2));
+  });
+
+  testWidgets('le candidat choisit entre payer et voir l\'administrateur',
+      (tester) async {
+    final server = _Server()..open = true;
+    AccountService.instance = server;
+    await server.createPremiumPlan(
+        name: 'Mensuel', durationDays: 30, price: 2000);
+    // Paiement laissé en cours, terminé entre-temps chez le prestataire.
+    await server.startPayment('p0');
+    server.outcome = 'PAID';
+    await show(tester, const PremiumScreen());
+    await waitFor(tester, find.textContaining('Premium actif jusqu'));
+    await tester.tap(find.text('2000 F'));
+    await waitFor(tester, find.text('Payer en ligne'));
+    await tester.tap(find.text('Voir l\'administrateur'));
+    await waitFor(tester, find.textContaining('Votre demande est en attente'));
+    expect(server.requests, hasLength(2));
+  });
+
+  testWidgets('l\'administrateur ouvre le paiement et voit les essais',
+      (tester) async {
+    final server = _Server();
+    AccountService.instance = server;
+    await server.startPayment('p0');
+    await show(tester, const PremiumAdminScreen());
+    await waitFor(tester, find.text('Orange Money et Moov Money'));
+    expect(find.text('Mensuel · 2000 F · 31/12/2026 · En cours · Essai'),
+        findsOneWidget);
+    await tester.tap(find.text('Orange Money et Moov Money'));
+    await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 100)));
+    expect(server.open, isTrue);
   });
 
   testWidgets('un corrigé réservé s\'ouvre avec l\'abonnement', (tester) async {

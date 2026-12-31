@@ -7,6 +7,7 @@ import '../state/app_state.dart';
 import '../theme/app_theme.dart';
 import '../widgets/account_needed.dart';
 import '../widgets/page_body.dart';
+import 'payment_screen.dart';
 
 /// Offres Premium et situation du candidat.
 class PremiumScreen extends StatefulWidget {
@@ -21,6 +22,9 @@ class _PremiumScreenState extends State<PremiumScreen> {
   PremiumStatus _status = const PremiumStatus();
   bool _loading = true;
   bool _busy = false;
+
+  /// Paiement en ligne possible. Faux hors ligne ou sans compte.
+  bool _payments = false;
   String? _loadedFor;
 
   @override
@@ -41,7 +45,49 @@ class _PremiumScreenState extends State<PremiumScreen> {
     } on AccountException {
       return; // Hors ligne : la dernière copie reste affichée.
     }
-    if (mounted) await _read();
+    if (!mounted) return;
+    await _read();
+    if (!mounted || context.read<AppState>().account == null) {
+      _payments = false;
+      return;
+    }
+    try {
+      final open = await _repo.paymentsOpen();
+      if (mounted) setState(() => _payments = open);
+      if (await _repo.settlePayments()) {
+        await _repo.refresh();
+        if (mounted) await _read();
+      }
+    } on AccountException {
+      // La demande à l'administrateur reste possible sans ce service.
+    }
+  }
+
+  /// Laisse choisir entre le paiement en ligne et l'administrateur.
+  Future<void> _choose(PremiumPlan plan) async {
+    if (!_payments || plan.price < 1) return _request(plan);
+    final online = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text('${plan.name} · ${plan.price.toStringAsFixed(0)} F'),
+        content: const Text('Payez par Orange Money ou Moov Money, ou réglez '
+            'directement avec l\'administrateur, qui activera votre Premium.'),
+        actions: [
+          TextButton(
+              onPressed:
+                  _status.pending ? null : () => Navigator.pop(context, false),
+              child: const Text('Voir l\'administrateur')),
+          FilledButton(
+              onPressed: () => Navigator.pop(context, true),
+              child: const Text('Payer en ligne')),
+        ],
+      ),
+    );
+    if (online == null || !mounted) return;
+    if (!online) return _request(plan);
+    await Navigator.push<bool>(
+        context, MaterialPageRoute(builder: (_) => PaymentScreen(plan: plan)));
+    if (mounted) await _load();
   }
 
   Future<void> _read() async {
@@ -81,7 +127,9 @@ class _PremiumScreenState extends State<PremiumScreen> {
       if (until != null)
         'Premium actif jusqu\'au ${two(until.day)}/${two(until.month)}/${until.year}.',
       if (_status.pending)
-        'Votre demande est en attente de validation.'
+        _payments
+            ? 'Votre demande est en attente. Vous pouvez aussi payer en ligne.'
+            : 'Votre demande est en attente de validation.'
       else if (until == null)
         'Premium améliore l\'autoformation. Il ne donne pas accès aux '
             'formations encadrées.',
@@ -130,10 +178,12 @@ class _PremiumScreenState extends State<PremiumScreen> {
                               trailing: FilledButton(
                                   style: FilledButton.styleFrom(
                                       minimumSize: const Size(96, 44)),
-                                  onPressed:
-                                      _busy || _status.pending || needsAccount
-                                          ? null
-                                          : () => _request(plan),
+                                  onPressed: _busy ||
+                                          needsAccount ||
+                                          _status.pending &&
+                                              (!_payments || plan.price < 1)
+                                      ? null
+                                      : () => _choose(plan),
                                   child: Text(
                                       '${plan.price.toStringAsFixed(0)} F')))),
                     if (_plans.isEmpty)

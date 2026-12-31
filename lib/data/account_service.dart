@@ -40,6 +40,9 @@ typedef AiAllowance = ({bool enabled, int used, int limit});
 /// toute la plateforme.
 typedef AiLimits = ({bool enabled, int candidate, int staff, int total});
 
+/// Page où le candidat paie, préparée par le serveur.
+typedef PaymentPage = ({String id, Uri url, int amount});
+
 /// Comptes en ligne et droits d'accès.
 abstract class AccountService {
   /// Null tant qu'aucun serveur n'est configuré : tout reste sur l'appareil.
@@ -156,6 +159,19 @@ abstract class AccountService {
   Future<void> setPremiumPlanActive(String id, {required bool active});
   Future<void> requestPremium(String planId);
   Future<void> reviewPremium(String id, {required bool approved});
+
+  /// Paiement en ligne du Premium, ouvert ou non par l'administrateur.
+  Future<bool> paymentsOpen();
+  Future<void> savePaymentsOpen(bool open);
+
+  /// Prépare le paiement d'une offre, au prix connu du serveur.
+  Future<PaymentPage> startPayment(String planId);
+
+  /// Demande au serveur de relire les paiements en cours chez le prestataire.
+  Future<void> checkPayments();
+
+  /// Derniers paiements de ce compte, ou de tous pour l'administrateur.
+  Future<List<Map<String, dynamic>>> premiumPayments({required bool mine});
 
   /// Nombre de sujets lus à la fois.
   static const forumPageSize = 30;
@@ -719,6 +735,57 @@ class SupabaseAccountService implements AccountService {
       _run(() => _client.rpc<void>('review_premium_request',
           params: {'target_request': id, 'approved': approved}));
 
+  @override
+  Future<bool> paymentsOpen() async {
+    if (_client.auth.currentUser == null) return false;
+    final row =
+        await _run(() => _client.from('payment_settings').select().single());
+    return row['enabled'] as bool;
+  }
+
+  @override
+  Future<void> savePaymentsOpen(bool open) => _run(() => _client
+      .from('payment_settings')
+      .update({'enabled': open}).eq('only_row', true));
+
+  @override
+  Future<PaymentPage> startPayment(String planId) async {
+    final data = await _payment({'action': 'start', 'plan': planId});
+    final url = Uri.tryParse('${data['url']}');
+    if (url == null || !url.isScheme('https') && !url.isScheme('http')) {
+      throw const AccountException(_paymentDown);
+    }
+    return (
+      id: data['id'] as String,
+      url: url,
+      amount: (data['amount'] as num).toInt(),
+    );
+  }
+
+  @override
+  Future<void> checkPayments() => _payment({'action': 'check'});
+
+  Future<Map<dynamic, dynamic>> _payment(Map<String, Object> body) async {
+    // Le serveur interroge plusieurs fois le prestataire.
+    final response = await _run(
+        () => _client.functions.invoke('paiement', body: body),
+        timeout: const Duration(seconds: 60),
+        functionDown: _paymentDown);
+    final data = response.data;
+    if (data is Map) return data;
+    throw const AccountException(_paymentDown);
+  }
+
+  @override
+  Future<List<Map<String, dynamic>>> premiumPayments(
+      {required bool mine}) async {
+    final id = _client.auth.currentUser?.id;
+    if (id == null) return const [];
+    var query = _client.from('premium_payments').select();
+    if (mine) query = query.eq('user_id', id);
+    return _run(() => query.order('created_at', ascending: false).limit(50));
+  }
+
   static List<ForumPost> _posts(List<dynamic> rows) =>
       [for (final row in rows) ForumPost.fromMap(row as Map<String, dynamic>)];
 
@@ -832,9 +899,13 @@ class SupabaseAccountService implements AccountService {
   static const _assistantDown =
       'L\'assistant en ligne n\'a pas pu répondre. Réessayez plus tard.';
 
+  static const _paymentDown =
+      'Le service de paiement ne répond pas. Réessayez plus tard.';
+
   /// Traduit les erreurs du serveur en messages clairs.
   Future<T> _run<T>(Future<T> Function() action,
-      {Duration timeout = _timeout}) async {
+      {Duration timeout = _timeout,
+      String functionDown = _assistantDown}) async {
     try {
       // `async` transforme aussi les requêtes de lecture en vrai Future.
       return await Future<T>(() async => await action()).timeout(timeout);
@@ -860,7 +931,7 @@ class SupabaseAccountService implements AccountService {
       final details = error.details;
       throw AccountException(details is Map && details['erreur'] is String
           ? details['erreur'] as String
-          : _assistantDown);
+          : functionDown);
     } on http.ClientException {
       throw _offline;
     } on TimeoutException {
