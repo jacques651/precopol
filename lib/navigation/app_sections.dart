@@ -24,6 +24,7 @@ import '../screens/payments_screen.dart';
 import '../screens/quiz_admin_screen.dart';
 import '../screens/quiz_setup_screen.dart';
 import '../screens/trainer_applications_admin_screen.dart';
+import '../screens/trainer_members_screen.dart';
 import 'shell_nav.dart';
 
 /// Plan du menu pour chaque espace. Chaque fonction n'y figure qu'une fois.
@@ -148,6 +149,14 @@ final List<NavSection> trainerSections = <NavSection>[
     icon: Icons.school_outlined,
     label: 'Mes formations',
     items: [
+      if (SharingService.instance != null)
+        NavItem(
+          id: 'membres',
+          icon: Icons.group_add_outlined,
+          label: 'Membres',
+          subtitle: 'Demandes des candidats et fiche publique',
+          builder: (_) => const TrainerMembersScreen(),
+        ),
       NavItem(
         id: 'participants',
         icon: Icons.people_alt_outlined,

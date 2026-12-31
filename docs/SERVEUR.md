@@ -38,6 +38,22 @@ Brancher un service d'envoi d'e-mails (SMTP), réactiver « Confirm email »,
 afficher le code `{{ .Token }}` dans les modèles « Confirm signup » et « Reset
 password », puis passer `SERVEUR_EMAIL` à `true`.
 
+## Formateurs et membres
+
+La demande de profil contient des renseignements ; l'expérience n'est lue que par
+l'administrateur. Une fois validée, elle devient la fiche du formateur. La liste
+publique se lit sans compte et ne montre que les formateurs qui l'acceptent ; le
+téléphone n'y figure que s'ils le choisissent. Un formateur modifie ensuite sa
+fiche sans nouvelle validation.
+
+Un candidat connecté demande à s'associer à un formateur, qui accepte ou refuse.
+Cette association n'ouvre l'accès à aucune formation. Après un refus ou un
+retrait, le candidat attend une semaine avant de redemander. Retirer l'accès d'un
+formateur efface sa fiche et ses associations.
+
+La migration `20270102100000_formateurs_membres.sql` doit être installée avant de
+diffuser une application qui l'utilise.
+
 ## Formations
 
 Le serveur choisit le code de chaque session et garde les demandes. Le formateur

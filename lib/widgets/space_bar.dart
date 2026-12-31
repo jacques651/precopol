@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../config/public_test.dart';
+import '../data/local_sharing.dart';
 import '../models/enums.dart';
 import '../navigation/shell_nav.dart';
 import '../state/app_state.dart';
@@ -21,7 +22,10 @@ Future<void> openTestSpace(AppState state, UserRole space) async {
     case UserRole.formateur:
       final name = state.formateurName;
       await state.enterFormateur(
-          name: name.isEmpty ? 'Centre de test' : name, code: 'FORM-DEMO-01');
+          name: name.isEmpty
+              ? (await LocalSharing().myTrainerCard())!.name
+              : name,
+          code: LocalSharing.trainerCode);
     case UserRole.admin:
       await state.enterAdmin();
   }

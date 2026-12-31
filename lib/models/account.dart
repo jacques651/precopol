@@ -1,4 +1,5 @@
 import 'enums.dart';
+import 'trainer_card.dart';
 
 /// Compte en ligne. Le rôle vient toujours du serveur.
 class Account {
@@ -50,6 +51,7 @@ class TrainerRequest {
     required this.displayName,
     required this.status,
     this.candidateName,
+    this.card,
   });
 
   final String id;
@@ -58,11 +60,15 @@ class TrainerRequest {
   final String status;
   final String? candidateName;
 
+  /// Renseignements donnés avec la demande.
+  final TrainerCard? card;
+
   factory TrainerRequest.fromMap(Map<String, dynamic> map) => TrainerRequest(
         id: map['id'] as String,
         userId: map['user_id'] as String,
         displayName: map['display_name'] as String,
         status: map['status'] as String,
         candidateName: map['candidate_name'] as String?,
+        card: TrainerCard.fromMap({...map, 'name': map['display_name']}),
       );
 }

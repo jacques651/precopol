@@ -13,6 +13,7 @@ import '../models/enums.dart';
 import '../models/open_training.dart';
 import '../models/ad.dart';
 import '../models/shared_content.dart';
+import '../models/trainer_card.dart';
 import '../models/training_document.dart';
 import '../utils/app_logger.dart';
 import 'sharing_service.dart';
@@ -85,7 +86,7 @@ abstract class AccountService implements SharingService {
   Future<void> signOut();
   Future<void> deleteAccount();
 
-  Future<void> requestTrainerAccess(String displayName);
+  Future<void> requestTrainerAccess(TrainerCard card);
   Future<TrainerRequest?> latestTrainerRequest();
   Future<List<TrainerRequest>> pendingTrainerRequests();
   Future<void> reviewTrainerRequest(String id, {required bool approved});
@@ -437,9 +438,52 @@ class SupabaseAccountService implements AccountService {
   }
 
   @override
-  Future<void> requestTrainerAccess(String displayName) => _run(() => _client
-      .from('trainer_applications')
-      .insert({'display_name': displayName.trim()}));
+  Future<void> requestTrainerAccess(TrainerCard card) =>
+      _run(() => _client.from('trainer_applications').insert({
+            ...card.details(),
+            'display_name': card.name.trim(),
+            'experience': card.experience.trim(),
+          }));
+
+  Future<List<Map<String, dynamic>>> _rows(String function) async =>
+      (await _run(() => _client.rpc<List<dynamic>>(function)))
+          .cast<Map<String, dynamic>>();
+
+  @override
+  Future<List<TrainerCard>> publicTrainers() async =>
+      (await _rows('public_trainers')).map(TrainerCard.fromMap).toList();
+
+  @override
+  Future<TrainerCard?> myTrainerCard() async =>
+      (await _rows('my_trainer_card')).map(TrainerCard.fromMap).firstOrNull;
+
+  @override
+  Future<void> saveTrainerCard(TrainerCard card) => _run(() => _client
+      .rpc<void>('save_my_trainer_card', params: {'card': card.details()}));
+
+  @override
+  Future<void> requestTrainerLink(String trainerId, {String message = ''}) =>
+      _run(() => _client.rpc<String>('request_trainer_link', params: {
+            'target_trainer': trainerId,
+            'link_message': message.trim(),
+          }));
+
+  @override
+  Future<List<TrainerLink>> myTrainers() async =>
+      (await _rows('my_trainers')).map(TrainerLink.fromMap).toList();
+
+  @override
+  Future<List<TrainerLink>> myMembers() async =>
+      (await _rows('my_members')).map(TrainerLink.fromMap).toList();
+
+  @override
+  Future<void> reviewTrainerLink(String id, {required bool approved}) =>
+      _run(() => _client.rpc<void>('review_trainer_link',
+          params: {'target_link': id, 'approved': approved}));
+
+  @override
+  Future<void> endTrainerLink(String id) => _run(
+      () => _client.rpc<void>('end_trainer_link', params: {'target_link': id}));
 
   @override
   Future<TrainerRequest?> latestTrainerRequest() async {

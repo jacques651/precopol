@@ -1,28 +1,40 @@
+import 'dart:convert';
+
 import 'package:uuid/uuid.dart';
+import '../../config/public_test.dart';
 import '../../models/account.dart';
+import '../../models/trainer_card.dart';
 import '../account_service.dart';
 import '../app_database.dart';
+import '../local_sharing.dart';
 import 'formateur_code_repository.dart';
+import 'settings_repository.dart';
 
 class TrainerApplication {
   final String id, userId, name, status;
   final String? code;
   final String? candidateName;
+
+  /// Renseignements donnés avec la demande.
+  final TrainerCard card;
   const TrainerApplication(
       {required this.id,
       required this.userId,
       required this.name,
       required this.status,
       this.code,
-      this.candidateName});
-  factory TrainerApplication.fromMap(Map<String, Object?> m) =>
+      this.candidateName,
+      required this.card});
+  factory TrainerApplication.fromMap(
+          Map<String, Object?> m, Map<String, dynamic> details) =>
       TrainerApplication(
           id: m['id'] as String,
           userId: m['user_id'] as String,
           name: m['display_name'] as String,
           status: m['status'] as String,
           code: m['formateur_code'] as String?,
-          candidateName: m['candidate_name'] as String?);
+          candidateName: m['candidate_name'] as String?,
+          card: TrainerCard.fromMap({...details, 'name': m['display_name']}));
 }
 
 /// Demandes d'accès formateur : sur le serveur s'il est configuré, sinon dans
@@ -36,10 +48,24 @@ class TrainerApplicationRepository {
       name: r.displayName,
       status: r.status,
       code: r.status == 'APPROVED' ? r.userId : null,
-      candidateName: r.candidateName);
+      candidateName: r.candidateName,
+      card: r.card ?? TrainerCard(name: r.displayName, listed: false));
 
   final _uuid = const Uuid();
   final _codes = FormateurCodeRepository();
+  final _settings = SettingsRepository();
+
+  static String _detailsKey(String id) => 'trainer_application_$id';
+
+  Future<TrainerApplication> _local(Map<String, Object?> row) async {
+    final saved = await _settings.get(_detailsKey(row['id'] as String));
+    return TrainerApplication.fromMap(
+        row,
+        saved == null || saved.isEmpty
+            ? const {}
+            : jsonDecode(saved) as Map<String, dynamic>);
+  }
+
   Future<TrainerApplication?> latest(String userId) async {
     final server = _server;
     if (server != null) {
@@ -57,17 +83,20 @@ class TrainerApplicationRepository {
       ORDER BY ta.requested_at DESC
       LIMIT 1
     ''', [userId]);
-    return r.isEmpty ? null : TrainerApplication.fromMap(r.first);
+    return r.isEmpty ? null : _local(r.first);
   }
 
-  Future<void> request(String userId, String name) async {
+  Future<void> request(String userId, TrainerCard card) async {
     final server = _server;
-    if (server != null) return server.requestTrainerAccess(name);
+    if (server != null) return server.requestTrainerAccess(card);
     final db = await AppDatabase.instance.database;
+    final id = _uuid.v4();
+    await _settings.set(_detailsKey(id),
+        jsonEncode({...card.details(), 'experience': card.experience.trim()}));
     await db.insert('trainer_applications', {
-      'id': _uuid.v4(),
+      'id': id,
       'user_id': userId,
-      'display_name': name,
+      'display_name': card.name.trim(),
       'status': 'PENDING',
       'requested_at': DateTime.now().toIso8601String()
     });
@@ -88,7 +117,7 @@ class TrainerApplicationRepository {
       WHERE ta.status = 'PENDING'
       ORDER BY ta.requested_at ASC
     ''');
-    return r.map(TrainerApplication.fromMap).toList();
+    return [for (final row in r) await _local(row)];
   }
 
   Future<void> review(TrainerApplication a, bool approved) async {
@@ -98,7 +127,12 @@ class TrainerApplicationRepository {
     }
     final db = await AppDatabase.instance.database;
     String? code;
-    if (approved) code = (await _codes.generate(label: a.name)).code;
+    if (approved && kPublicTest) {
+      code = LocalSharing.trainerCode;
+      await LocalSharing().approveTrainer(a.card);
+    } else if (approved) {
+      code = (await _codes.generate(label: a.name)).code;
+    }
     await db.update(
         'trainer_applications',
         {
