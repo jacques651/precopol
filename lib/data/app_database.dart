@@ -668,7 +668,7 @@ class AppDatabase {
     }
 
     // -------------------------------------------------------------
-    // V17 : socle métier PRECO-PN (Premium, programmes, forums).
+    // V17 : socle métier PRECO-POL (Premium, programmes, forums).
     // -------------------------------------------------------------
     if (oldVersion < 17) {
       await _safeExecute(db, _createLearningProgramsSql);

@@ -9,7 +9,10 @@ import 'app_database.dart';
 /// Les réglages n'y figurent pas : ils contiennent la clé de l'assistant et le
 /// code administrateur.
 class LocalBackup {
-  static const _app = 'PRECO-PN';
+  static const _app = 'PRECO-POL';
+
+  /// Nom des copies faites avant le changement de nom.
+  static const _formerApp = 'PRECO-PN';
   static const _settingsTable = 'app_settings';
 
   /// Repères de réception des contenus : ils doivent suivre les contenus.
@@ -90,11 +93,11 @@ class LocalBackup {
       data = null;
     }
     if (data is! Map<String, dynamic> ||
-        data['application'] != _app ||
+        (data['application'] != _app && data['application'] != _formerApp) ||
         data['version'] is! int ||
         data['tables'] is! Map<String, dynamic>) {
       throw const FormatException(
-          'Ce fichier n\'est pas une sauvegarde de PRECO-PN.');
+          'Ce fichier n\'est pas une sauvegarde de PRECO-POL.');
     }
     final db = await AppDatabase.instance.database;
     if ((data['version'] as int) > await db.getVersion()) {

@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-/// Thème Vert-Ardoise de PRECO-PN, en mode clair et en mode sombre.
+/// Thème Vert-Ardoise de PRECO-POL, en mode clair et en mode sombre.
 ///
 /// Trois familles de couleurs :
 /// - le CADRE (menu, bannières, en-têtes) : identique dans les deux modes ;

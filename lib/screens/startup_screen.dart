@@ -32,7 +32,7 @@ class StartupScreen extends StatelessWidget {
                   ),
                   const SizedBox(height: 22),
                   const Text(
-                    'PRECO-PN',
+                    'PRECO-POL',
                     style: TextStyle(
                       color: AppTheme.onFill,
                       fontSize: 30,

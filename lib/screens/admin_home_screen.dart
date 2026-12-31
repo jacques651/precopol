@@ -477,7 +477,7 @@ class _AdminHomeScreenState extends State<AdminHomeScreen>
 
                           Share.share(
                             '🔑 Ton code d\'accès Formateur · '
-                            'PRECO-PN :\n\n'
+                            'PRECO-POL :\n\n'
                             '━━━━━━━━━━━━━━━━━━━━━━\n'
                             '  ${fc.code}\n'
                             '━━━━━━━━━━━━━━━━━━━━━━\n\n'
@@ -767,7 +767,7 @@ class _AdminHomeScreenState extends State<AdminHomeScreen>
       );
 
       final String summary = '''
-PRECO-PN - Export des données
+PRECO-POL - Export des données
 ========================================
 Date : ${DateTime.now()}
 
@@ -1464,7 +1464,7 @@ Structure des concours :
                 case 'share':
                   Share.share(
                     '🔑 Code Formateur · '
-                    'PRECO-PN :\n'
+                    'PRECO-POL :\n'
                     '━━━━━━━━━━━━━━━━━━━━━━\n'
                     '  ${fc.code}\n'
                     '━━━━━━━━━━━━━━━━━━━━━━\n'
@@ -1915,7 +1915,7 @@ Structure des concours :
             items: [
               const SettingsItem(
                 title: 'Version',
-                subtitle: 'PRECO-PN v1.0.0',
+                subtitle: 'PRECO-POL v1.0.0',
                 icon: Icons.apps,
                 onTap: null,
               ),
@@ -2076,7 +2076,7 @@ Structure des concours :
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                'PRECO-PN',
+                'PRECO-POL',
                 style: TextStyle(
                   fontSize: 18,
                   fontWeight: FontWeight.bold,

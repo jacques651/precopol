@@ -46,7 +46,7 @@ class CycleSelectionScreen extends StatelessWidget {
               ),
               const SizedBox(height: 16),
               Text(
-                'PRECO-PN',
+                'PRECO-POL',
                 textAlign: TextAlign.center,
                 style: TextStyle(
                   fontSize: 28,

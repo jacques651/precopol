@@ -171,7 +171,7 @@ class _AccountScreenState extends State<AccountScreen> {
 
   String get _intro => switch (_step) {
         _Step.signIn => 'Utilisez l\'adresse et le mot de passe de votre '
-            'compte PRECO-PN.',
+            'compte PRECO-POL.',
         _Step.signUp => 'Votre parcours et vos résultats sur cet appareil '
             'seront rattachés à votre compte.',
         _Step.confirm ||

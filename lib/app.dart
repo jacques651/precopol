@@ -64,7 +64,7 @@ class _PoliceConcoursAppState extends State<PoliceConcoursApp>
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: 'PRECO-PN',
+      title: 'PRECO-POL',
       debugShowCheckedModeBanner: false,
       navigatorKey: ShellNav.instance.navigatorKey,
       navigatorObservers: [_popups],

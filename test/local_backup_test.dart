@@ -72,6 +72,15 @@ void main() {
     expect(await settings.get('content_sync_cursor'), '12');
   });
 
+  test('une copie faite sous l\'ancien nom reste lisible', () async {
+    await add('Awa');
+    final copy = jsonDecode(await backup.export()) as Map<String, dynamic>;
+    expect(copy['application'], 'PRECO-POL');
+    await add('Issa');
+    await backup.restore(jsonEncode({...copy, 'application': 'PRECO-PN'}));
+    expect(await names(), ['Awa']);
+  });
+
   test('un fichier refusé ne change rien', () async {
     await add('Awa');
     final copy = jsonDecode(await backup.export()) as Map<String, dynamic>;

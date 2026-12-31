@@ -12,7 +12,7 @@ import '../widgets/tile_grid.dart';
 import 'knowledge_structure_admin_screen.dart';
 import 'knowledge_entry_detail_screen.dart';
 
-/// Banque documentaire PRECO-PN, organisée par pôles et dossiers métier.
+/// Banque documentaire PRECO-POL, organisée par pôles et dossiers métier.
 class KnowledgeBaseScreen extends StatefulWidget {
   const KnowledgeBaseScreen({super.key});
 

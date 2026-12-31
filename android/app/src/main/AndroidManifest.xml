@@ -3,7 +3,7 @@
 <uses-permission android:name="android.permission.RECORD_AUDIO"/>
 <queries><intent><action android:name="android.speech.RecognitionService" /></intent></queries>
     <application android:usesCleartextTraffic="true"
-        android:label="PRECO-PN"
+        android:label="PRECO-POL"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">
         <activity
