@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import '../data/account_service.dart';
+import '../data/sharing_service.dart';
 import '../models/forum_post.dart';
 import '../theme/app_theme.dart';
 import '../widgets/forum_widgets.dart';
@@ -30,7 +30,7 @@ class _ThreadScreenState extends State<ThreadScreen> {
   Future<void> _load() async {
     try {
       final replies =
-          await AccountService.instance!.forumReplies(widget.topic.id);
+          await SharingService.instance!.forumReplies(widget.topic.id);
       if (!mounted) return;
       setState(() {
         _replies = replies;
@@ -47,7 +47,7 @@ class _ThreadScreenState extends State<ThreadScreen> {
   }
 
   Future<void> _send(String body) async {
-    await AccountService.instance!
+    await SharingService.instance!
         .createForumPost(parentId: widget.topic.id, body: body);
     if (mounted) await _load();
   }

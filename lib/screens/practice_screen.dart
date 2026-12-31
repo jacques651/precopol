@@ -89,7 +89,7 @@ class _PracticeScreenState extends State<PracticeScreen>
                   PastelTile(
                     icon: item.icon,
                     title: item.label,
-                    subtitle: item.caption,
+                    subtitle: item.subtitle,
                     onTap: () => ShellNav.instance.open(item, section: 2),
                   ),
               ],

@@ -4,9 +4,9 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../ai/resilient_ai_service.dart';
-import '../data/account_service.dart';
 import '../data/repositories/knowledge_repository.dart';
 import '../data/repositories/settings_repository.dart';
+import '../data/sharing_service.dart';
 import '../models/forum_post.dart';
 import '../state/app_state.dart';
 import '../theme/app_theme.dart';
@@ -81,7 +81,7 @@ class _GroupChatScreenState extends State<GroupChatScreen>
     _busy = true;
     try {
       final messages =
-          await AccountService.instance!.sessionMessages(widget.sessionId);
+          await SharingService.instance!.sessionMessages(widget.sessionId);
       if (!mounted) return;
       setState(() {
         _messages = messages;
@@ -100,7 +100,7 @@ class _GroupChatScreenState extends State<GroupChatScreen>
   }
 
   Future<void> _send(String body) async {
-    await AccountService.instance!
+    await SharingService.instance!
         .createForumPost(sessionId: widget.sessionId, body: body);
     if (mounted) await _load();
   }
@@ -222,7 +222,8 @@ class _GroupChatScreenState extends State<GroupChatScreen>
       );
 
   Widget _bubble(ForumPost post) {
-    final mine = post.authorId == context.read<AppState>().account?.id;
+    final mine =
+        post.authorId == SharingService.authorId(context.read<AppState>());
     return Align(
       key: ValueKey(post.id),
       alignment: mine ? Alignment.centerRight : Alignment.centerLeft,

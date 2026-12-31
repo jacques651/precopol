@@ -1,9 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../config/public_test.dart';
 import '../data/account_service.dart';
+import '../data/repositories/ad_repository.dart';
 import '../models/ad.dart';
 import '../theme/app_theme.dart';
+import '../utils/app_logger.dart';
 import 'study_widgets.dart';
 
 /// Annonces validées, sur l'accueil du candidat. Rien ne s'affiche hors ligne,
@@ -26,12 +29,16 @@ class _AdsCardState extends State<AdsCard> {
 
   Future<void> _load() async {
     final service = AccountService.instance;
-    if (service == null) return;
+    if (service == null && !kPublicTest) return;
     try {
-      final ads = await service.publishedAds(limit: 3);
+      final ads = service == null
+          ? (await AdRepository().all(activeOnly: true)).take(3).toList()
+          : await service.publishedAds(limit: 3);
       if (mounted) setState(() => _ads = ads);
     } on AccountException {
       // Une annonce manquante ne gêne pas la révision.
+    } catch (error, stackTrace) {
+      logRecoverableError('ads_card', error, stackTrace);
     }
   }
 

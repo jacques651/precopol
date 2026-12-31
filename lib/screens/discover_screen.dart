@@ -5,6 +5,7 @@ import '../data/account_service.dart';
 import '../theme/app_theme.dart';
 import '../widgets/page_body.dart';
 import '../widgets/sample_question.dart';
+import '../widgets/space_bar.dart';
 import '../widgets/theme_mode_button.dart';
 import '../widgets/tile_grid.dart';
 import 'account_screen.dart';
@@ -123,6 +124,10 @@ class DiscoverScreen extends StatelessWidget {
                   children: [
                     _brand(),
                     SizedBox(height: wide ? 48 : 28),
+                    if (kPublicTest) ...[
+                      const SpaceChoices(),
+                      const SizedBox(height: 32),
+                    ],
                     if (wide)
                       Row(
                         children: [

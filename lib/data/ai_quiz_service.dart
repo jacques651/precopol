@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:http/http.dart' as http;
+import '../config/public_test.dart';
 import '../utils/app_logger.dart';
 import 'account_service.dart';
 import 'repositories/settings_repository.dart';
@@ -56,9 +57,12 @@ class AiQuizService {
         model: config['model']!);
   }
 
-  static String get notReady => AccountService.instance == null
-      ? 'Configurez d\'abord un modèle dans les réglages IA.'
-      : 'Connectez-vous à votre compte pour utiliser l\'assistant en ligne.';
+  static String get notReady => kPublicTest
+      ? 'L\'IA en ligne n\'est pas encore branchée dans la version de test : '
+          'elle attend un compte chez un fournisseur d\'IA.'
+      : AccountService.instance == null
+          ? 'Configurez d\'abord un modèle dans les réglages IA.'
+          : 'Connectez-vous à votre compte pour utiliser l\'assistant en ligne.';
 
   final AccountService? _server;
 

@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../config/public_test.dart';
 import '../data/account_service.dart';
+import '../data/sharing_service.dart';
 import '../models/forum_post.dart';
 import '../state/app_state.dart';
 import '../theme/app_theme.dart';
@@ -15,7 +17,7 @@ class ForumScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final id = context.watch<AppState>().account?.id;
+    final id = SharingService.authorId(context.watch<AppState>());
     return id == null
         ? Scaffold(
             appBar: AppBar(title: const Text('Forum général')),
@@ -47,7 +49,7 @@ class _TopicsState extends State<_Topics> {
 
   Future<void> _load({bool older = false}) async {
     try {
-      final page = await AccountService.instance!
+      final page = await SharingService.instance!
           .forumTopics(before: older ? _topics.last.createdAt : null);
       if (!mounted) return;
       setState(() {
@@ -95,6 +97,15 @@ class _TopicsState extends State<_Topics> {
                     physics: const AlwaysScrollableScrollPhysics(),
                     padding: const EdgeInsets.fromLTRB(12, 12, 12, 90),
                     children: [
+                      if (kPublicTest)
+                        Padding(
+                          padding: const EdgeInsets.fromLTRB(4, 0, 4, 12),
+                          child: Text(
+                              'Version de test : vos messages restent sur cet '
+                              'appareil. Les autres testeurs ne les voient pas.',
+                              style: TextStyle(
+                                  color: AppTheme.muted, height: 1.4)),
+                        ),
                       if (_error != null)
                         ForumNotice(message: _error!, onRetry: _load)
                       else if (_topics.isEmpty)
@@ -165,7 +176,7 @@ class _NewTopicDialogState extends State<_NewTopicDialog> {
       _error = null;
     });
     try {
-      await AccountService.instance!
+      await SharingService.instance!
           .createForumPost(title: _title.text, body: _body.text);
       if (mounted) Navigator.pop(context, true);
     } catch (error) {

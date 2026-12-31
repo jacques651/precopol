@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../config/public_test.dart';
 import '../data/account_service.dart';
 import '../data/repositories/premium_repository.dart';
 import '../screens/premium_screen.dart';
@@ -11,7 +12,7 @@ import 'study_widgets.dart';
 
 /// Montre un contenu réservé aux abonnés Premium, ou comment l'obtenir.
 ///
-/// Ce que l'appareil sait déjà suffit hors ligne.
+/// Ce que l'appareil sait déjà suffit hors ligne. La version de test ouvre tout.
 class PremiumGate extends StatefulWidget {
   const PremiumGate({
     super.key,
@@ -49,7 +50,7 @@ class _PremiumGateState extends State<PremiumGate> {
   @override
   void initState() {
     super.initState();
-    if (widget.reserved) _load();
+    if (widget.reserved && !kPublicTest) _load();
   }
 
   Future<void> _load() async {
@@ -86,7 +87,9 @@ class _PremiumGateState extends State<PremiumGate> {
   @override
   Widget build(BuildContext context) {
     final active = _active;
-    if (!widget.reserved || ((active ?? false) && widget.received)) {
+    if (kPublicTest ||
+        !widget.reserved ||
+        ((active ?? false) && widget.received)) {
       return widget.child(context);
     }
     final card = active == null

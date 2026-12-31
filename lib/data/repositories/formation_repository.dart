@@ -179,7 +179,23 @@ class FormationRepository {
     DateTime? nextMeetingAt,
   }) async {
     String? day(DateTime? date) => date?.toIso8601String().substring(0, 10);
-    await AccountService.instance!.setTrainingDetails(id, {
+    final service = AccountService.instance;
+    if (service == null) {
+      final db = await AppDatabase.instance.database;
+      await db.update(
+          'formations',
+          {
+            'listed': listed ? 1 : 0,
+            'center': center,
+            'starts_at': day(startsOn),
+            'ends_at': day(endsOn),
+            'next_meeting_at': nextMeetingAt?.toIso8601String(),
+          },
+          where: 'id = ?',
+          whereArgs: [id]);
+      return;
+    }
+    await service.setTrainingDetails(id, {
       'listed': listed,
       'center': center,
       'starts_on': day(startsOn),

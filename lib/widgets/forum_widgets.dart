@@ -1,7 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
-import '../data/account_service.dart';
+import '../config/public_test.dart';
+import '../data/sharing_service.dart';
 import '../models/enums.dart';
 import '../models/forum_post.dart';
 import '../state/app_state.dart';
@@ -17,7 +18,7 @@ class ForumGate extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final state = context.watch<AppState>();
-    if (state.hasServer && state.account != null) return child;
+    if (SharingService.authorId(state) != null) return child;
     return Padding(
       padding: const EdgeInsets.all(24),
       child: state.hasServer
@@ -91,8 +92,10 @@ class ForumPostMenu extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final account = context.watch<AppState>().account;
-    final mine = post.authorId == account?.id;
+    final state = context.watch<AppState>();
+    final mine = post.authorId == SharingService.authorId(state);
+    final admin =
+        state.account?.role == UserRole.admin || (kPublicTest && state.isAdmin);
     return PopupMenuButton<String>(
       tooltip: 'Options du message',
       icon: Icon(Icons.more_vert, size: 18, color: AppTheme.muted),
@@ -102,7 +105,7 @@ class ForumPostMenu extends StatelessWidget {
       itemBuilder: (_) => [
         if (!mine)
           const PopupMenuItem(value: 'report', child: Text('Signaler')),
-        if (mine || moderator || account?.role == UserRole.admin)
+        if (mine || moderator || admin)
           const PopupMenuItem(value: 'delete', child: Text('Supprimer')),
       ],
     );
@@ -117,7 +120,7 @@ class ForumPostMenu extends StatelessWidget {
         action: 'Signaler');
     if (!confirmed) return;
     try {
-      await AccountService.instance!.reportForumPost(post.id);
+      await SharingService.instance!.reportForumPost(post.id);
       messenger.showSnackBar(const SnackBar(
           content: Text('Message signalé. Merci, un modérateur le relira.')));
     } catch (error) {
@@ -138,7 +141,7 @@ Future<void> deleteForumPost(
       action: 'Supprimer');
   if (!confirmed) return;
   try {
-    await AccountService.instance!.deleteForumPost(post.id);
+    await SharingService.instance!.deleteForumPost(post.id);
     onDeleted();
   } catch (error) {
     messenger.showSnackBar(SnackBar(content: Text('$error')));

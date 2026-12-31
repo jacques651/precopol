@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:file_picker/file_picker.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 
 import '../data/account_service.dart';
@@ -417,8 +418,8 @@ class _AdFormState extends State<_AdForm> {
                       height: 150, width: double.infinity, fit: BoxFit.cover),
                 ),
               const SizedBox(height: 8),
-              // L'image resterait sur cet appareil.
-              if (AccountService.instance == null)
+              // L'image resterait sur cet appareil. Un navigateur ne la garde pas.
+              if (AccountService.instance == null && !kIsWeb)
                 OutlinedButton.icon(
                   icon: const Icon(Icons.image_outlined),
                   label:

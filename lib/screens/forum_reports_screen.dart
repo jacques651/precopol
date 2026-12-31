@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import '../data/account_service.dart';
+import '../data/sharing_service.dart';
 import '../models/forum_post.dart';
 import '../theme/app_theme.dart';
 import '../widgets/forum_widgets.dart';
@@ -28,7 +28,7 @@ class _ForumReportsScreenState extends State<ForumReportsScreen> {
 
   Future<void> _load() async {
     try {
-      final posts = await AccountService.instance!.reportedForumPosts();
+      final posts = await SharingService.instance!.reportedForumPosts();
       if (!mounted) return;
       setState(() {
         _posts = posts;
@@ -46,7 +46,7 @@ class _ForumReportsScreenState extends State<ForumReportsScreen> {
 
   Future<void> _keep(ForumPost post) async {
     try {
-      await AccountService.instance!.keepForumPost(post.id);
+      await SharingService.instance!.keepForumPost(post.id);
     } catch (error) {
       if (mounted) {
         ScaffoldMessenger.of(context)

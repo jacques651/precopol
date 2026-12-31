@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../config/public_test.dart';
 import '../data/repositories/past_paper_repository.dart';
 import '../models/enums.dart';
 import '../models/past_paper.dart';
@@ -56,7 +57,8 @@ class _PastPapersScreenState extends State<PastPapersScreen> {
             p.title.toLowerCase().contains(q) ||
             (p.subject ?? '').toLowerCase().contains(q) ||
             p.statement.toLowerCase().contains(q) ||
-            (!p.isPremium && p.correction.toLowerCase().contains(q)))
+            ((kPublicTest || !p.isPremium) &&
+                p.correction.toLowerCase().contains(q)))
         .toList();
   }
 

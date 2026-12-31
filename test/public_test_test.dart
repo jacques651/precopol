@@ -1,11 +1,46 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:police_concours_bf/config/public_test.dart';
-import 'package:police_concours_bf/navigation/app_sections.dart';
+import 'package:police_concours_bf/config/server_config.dart';
+import 'package:police_concours_bf/data/local_sharing.dart';
+import 'package:police_concours_bf/data/sharing_service.dart';
+import 'package:police_concours_bf/models/enums.dart';
 import 'package:police_concours_bf/screens/discover_screen.dart';
 import 'package:police_concours_bf/screens/welcome_screen.dart';
 import 'package:police_concours_bf/state/app_state.dart';
+import 'package:police_concours_bf/widgets/premium_gate.dart';
+import 'package:police_concours_bf/widgets/space_bar.dart';
 import 'package:provider/provider.dart';
+
+/// Change d'espace sans base de données.
+class _MemoryState extends AppState {
+  var _space = UserRole.candidat;
+
+  void _enter(UserRole space) {
+    _space = space;
+    notifyListeners();
+  }
+
+  @override
+  bool get loading => false;
+  @override
+  bool get hasProfile => true;
+  @override
+  UserRole get role => _space;
+  @override
+  Future<bool> enterFormateur({String name = '', String code = ''}) async {
+    expect(name, isNotEmpty);
+    expect(code, isNotEmpty);
+    _enter(UserRole.formateur);
+    return true;
+  }
+
+  @override
+  Future<bool> enterAdmin() async {
+    _enter(UserRole.admin);
+    return true;
+  }
+}
 
 /// À lancer aussi avec `--dart-define=PUBLIC_TEST=true`.
 void main() {
@@ -20,20 +55,59 @@ void main() {
     await tester.pump();
   }
 
-  test('les fonctions qui attendent un serveur sont fermées en test public',
-      () {
-    final closed = [
-      for (final section in candidateSections)
-        for (final item in section.items)
-          if (item.closed) item.id,
-    ];
-    expect(closed, kPublicTest ? ['generation', 'forum'] : isEmpty);
+  test('la version de test ne se relie jamais au serveur commun', () {
+    if (kPublicTest) expect(ServerConfig.isConfigured, isFalse);
+    expect(SharingService.instance, kPublicTest ? isA<LocalSharing>() : isNull);
   });
 
-  testWidgets('l\'accès réservé disparaît en test public', (tester) async {
+  testWidgets('la page de démarrage montre les trois espaces en test public',
+      (tester) async {
     await show(tester, const DiscoverScreen());
+    for (final space in ['candidat', 'formateur', 'administrateur']) {
+      expect(find.text('Espace $space'),
+          kPublicTest ? findsOneWidget : findsNothing);
+    }
     expect(find.text('Accès Formateur / Administrateur'),
         kPublicTest ? findsNothing : findsOneWidget);
+  });
+
+  testWidgets('la barre passe d\'un espace à l\'autre sans code',
+      (tester) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(360, 740);
+    addTearDown(tester.view.reset);
+    final state = _MemoryState();
+    await tester.pumpWidget(ChangeNotifierProvider<AppState>.value(
+      value: state,
+      child: const MaterialApp(home: SpaceBar(child: SizedBox())),
+    ));
+    if (!kPublicTest) {
+      expect(find.text('Formateur'), findsNothing);
+      return;
+    }
+    expect(find.text('Vous êtes dans l\'espace candidat'), findsOneWidget);
+    await tester.tap(find.text('Formateur'));
+    await tester.pump();
+    expect(find.text('Vous êtes dans l\'espace formateur'), findsOneWidget);
+    await tester.tap(find.text('Administrateur'));
+    await tester.pump();
+    expect(
+        find.text('Vous êtes dans l\'espace administrateur'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('un contenu Premium est ouvert en test public', (tester) async {
+    if (!kPublicTest) return;
+    await show(
+        tester,
+        PremiumGate(
+          reserved: true,
+          received: true,
+          what: 'Ce corrigé',
+          onReceived: () async {},
+          child: (_) => const Text('Corrigé complet'),
+        ));
+    expect(find.text('Corrigé complet'), findsOneWidget);
   });
 
   testWidgets('la page de démarrage propose une question d\'essai',

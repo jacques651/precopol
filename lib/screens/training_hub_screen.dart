@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
-import '../config/public_test.dart';
 import '../data/account_service.dart';
+import '../data/sharing_service.dart';
 import '../data/repositories/candidate_training_repository.dart';
 import '../data/repositories/formation_participant_repository.dart';
 import '../data/repositories/settings_repository.dart';
@@ -17,7 +17,6 @@ import '../widgets/page_body.dart';
 import '../widgets/study_widgets.dart';
 import '../widgets/tile_grid.dart';
 import '../widgets/training_card.dart';
-import 'coming_soon_screen.dart';
 import 'group_chat_screen.dart';
 import 'join_formation_screen.dart';
 import 'open_training_screen.dart';
@@ -112,12 +111,8 @@ class _TrainingHubScreenState extends State<TrainingHubScreen> {
   }
 
   Future<void> _join() async {
-    await Navigator.push(
-        context,
-        MaterialPageRoute(
-            builder: (_) => kPublicTest
-                ? const ComingSoonScreen(title: 'Rejoindre une formation')
-                : const JoinFormationScreen()));
+    await Navigator.push(context,
+        MaterialPageRoute(builder: (_) => const JoinFormationScreen()));
     await _load();
   }
 
@@ -177,7 +172,7 @@ class _TrainingHubScreenState extends State<TrainingHubScreen> {
         builder: (_) => TrainingPaymentsScreen(training: item),
       );
 
-  bool get _online => AccountService.instance != null;
+  bool get _online => SharingService.instance != null;
 
   Widget _card(CandidateTraining item) => Padding(
         padding: const EdgeInsets.only(bottom: 14),

@@ -1,11 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../config/public_test.dart';
 import '../data/repositories/formation_participant_repository.dart';
 import '../data/repositories/formation_repository.dart';
 import '../data/repositories/participant_repository.dart';
 import '../data/repositories/settings_repository.dart';
 import '../models/enums.dart';
+import '../models/formation.dart';
 import '../models/participant.dart';
 import '../state/app_state.dart';
 import '../theme/app_theme.dart';
@@ -29,6 +31,9 @@ class _JoinFormationScreenState extends State<JoinFormationScreen> {
   String? _name;
   String? _code;
 
+  /// Version de test : formations ouvertes sur cet appareil.
+  List<Formation> _nearby = const [];
+
   @override
   void initState() {
     super.initState();
@@ -48,7 +53,15 @@ class _JoinFormationScreenState extends State<JoinFormationScreen> {
       _settings.participantFormationCode(),
     ]);
     if (!mounted) return;
+    final state = context.read<AppState>();
+    final nearby = kPublicTest
+        ? await FormationRepository().discoverableFor(
+            concoursType: state.concoursType?.code ?? 'PRO',
+            cycle: state.cycle?.code)
+        : const <Formation>[];
+    if (!mounted) return;
     setState(() {
+      _nearby = nearby;
       _status = values[0] ?? 'aucun';
       _name = values[1];
       _code = values[2];
@@ -237,6 +250,14 @@ class _JoinFormationScreenState extends State<JoinFormationScreen> {
               border: OutlineInputBorder(),
             ),
           ),
+          for (final formation in _nearby)
+            Padding(
+              padding: const EdgeInsets.only(top: 8),
+              child: ActionChip(
+                label: Text('${formation.name} · ${formation.code}'),
+                onPressed: () => _codeController.text = formation.code,
+              ),
+            ),
           const SizedBox(height: 14),
           FilledButton.icon(
             onPressed: _busy ? null : _request,

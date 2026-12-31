@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../config/public_test.dart';
 import '../data/account_service.dart';
 import '../data/repositories/premium_repository.dart';
 import '../state/app_state.dart';
@@ -124,13 +125,18 @@ class _PremiumScreenState extends State<PremiumScreen> {
     final until = _status.activeUntil;
     String two(int value) => value.toString().padLeft(2, '0');
     return [
+      if (kPublicTest)
+        'Version de test : tout le contenu Premium est déjà ouvert, sans argent '
+            'réel. Une demande envoyée ici se valide dans l\'espace '
+            'administrateur. Le paiement par téléphone attend l\'ouverture d\'un '
+            'compte chez PayDunya.',
       if (until != null)
         'Premium actif jusqu\'au ${two(until.day)}/${two(until.month)}/${until.year}.',
       if (_status.pending)
         _payments
             ? 'Votre demande est en attente. Vous pouvez aussi payer en ligne.'
             : 'Votre demande est en attente de validation.'
-      else if (until == null)
+      else if (until == null && !kPublicTest)
         'Premium améliore l\'autoformation. Il ne donne pas accès aux '
             'formations encadrées.',
     ].join(' ');

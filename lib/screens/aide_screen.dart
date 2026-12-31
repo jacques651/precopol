@@ -45,7 +45,16 @@ class AideScreen extends StatelessWidget {
                 'Pose tes questions : l\'assistant répond à partir de la banque '
                 'locale, même sans Internet. En ligne, il reformule davantage.',
           ),
-          if (!kPublicTest)
+          if (kPublicTest)
+            const _Section(
+              icon: Icons.workspace_premium_outlined,
+              title: 'Les trois espaces',
+              text:
+                  'La barre tout en haut permet de passer de l\'espace candidat à '
+                  'l\'espace formateur ou administrateur, sans code. Vos essais '
+                  'restent sur cet appareil.',
+            )
+          else
             AccountService.instance != null
                 ? const _Section(
                     icon: Icons.workspace_premium_outlined,

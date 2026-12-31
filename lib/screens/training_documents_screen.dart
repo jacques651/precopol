@@ -10,6 +10,7 @@ import 'package:uuid/uuid.dart';
 
 import '../data/account_service.dart';
 import '../data/document_importer.dart';
+import '../data/sharing_service.dart';
 import '../models/training_document.dart';
 import '../theme/app_theme.dart';
 import '../widgets/page_body.dart';
@@ -52,7 +53,7 @@ class _TrainingDocumentsScreenState extends State<TrainingDocumentsScreen> {
     var documents = _documents;
     try {
       documents =
-          await AccountService.instance!.trainingDocuments(widget.sessionId);
+          await SharingService.instance!.trainingDocuments(widget.sessionId);
     } catch (problem) {
       error = '$problem';
     }
@@ -85,7 +86,7 @@ class _TrainingDocumentsScreenState extends State<TrainingDocumentsScreen> {
   Future<void> _open(TrainingDocument document) =>
       _run('Ouverture de « ${document.title} »', () async {
         final bytes =
-            await AccountService.instance!.readTrainingDocument(document);
+            await SharingService.instance!.readTrainingDocument(document);
         if (kIsWeb) {
           // Le navigateur enregistre le fichier dans les téléchargements.
           await XFile.fromData(bytes,
@@ -127,7 +128,7 @@ class _TrainingDocumentsScreenState extends State<TrainingDocumentsScreen> {
     // Un titre laissé vide reprend le nom du fichier.
     final title = details.title.isEmpty ? fileTitle : details.title;
     await _run('Envoi de « $title »', () async {
-      await AccountService.instance!.addTrainingDocument(
+      await SharingService.instance!.addTrainingDocument(
           TrainingDocument(
               id: const Uuid().v4(),
               sessionId: widget.sessionId,
@@ -158,7 +159,7 @@ class _TrainingDocumentsScreenState extends State<TrainingDocumentsScreen> {
     );
     if (confirmed != true || !mounted) return;
     await _run('Suppression', () async {
-      await AccountService.instance!.deleteTrainingDocument(document);
+      await SharingService.instance!.deleteTrainingDocument(document);
       await _load();
     });
   }
