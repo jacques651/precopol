@@ -41,9 +41,21 @@ Le serveur choisit le code de chaque session et garde les demandes. Le formateur
 ne voit que ses sessions et ses inscrits. Créer une session, demander, annuler
 ou valider exige une connexion ; la dernière copie reste lisible hors ligne.
 
-Les paiements restent sur l'appareil du formateur : seul l'accès qui en découle
-est envoyé, dès que le réseau revient. Les sessions créées avant le serveur
-restent sur leur appareil et ne sont pas transférées.
+« Informations » règle le centre, les dates, la prochaine séance et l'annonce aux
+candidats. Une session n'est annoncée que si son formateur le choisit ; son code
+n'est jamais montré dans l'annonce.
+
+Le formateur note les versements, même hors ligne. Chaque candidat lit les
+siens ; la note privée du formateur reste sur son appareil. Aucun argent ne
+passe par l'application.
+
+Les documents (PDF, Word, image, 10 Mo au plus) sont dans l'espace privé
+« formations » de Supabase Storage, créé par la migration. Seuls les inscrits
+dont l'accès est ouvert les lisent, avec Internet. Supprimer le compte d'un
+formateur ne supprime pas ses fichiers : effacez-les dans Storage.
+
+Les sessions créées avant le serveur restent sur leur appareil et ne sont pas
+transférées.
 
 ## Progrès
 

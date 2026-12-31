@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:typed_data';
 
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
@@ -9,7 +10,9 @@ import '../config/server_config.dart';
 import '../models/account.dart';
 import '../models/forum_post.dart';
 import '../models/enums.dart';
+import '../models/open_training.dart';
 import '../models/shared_content.dart';
+import '../models/training_document.dart';
 import '../utils/app_logger.dart';
 
 /// Erreur à afficher telle quelle à l'utilisateur.
@@ -28,6 +31,7 @@ class AccountException implements Exception {
 typedef TrainingRows = ({
   List<Map<String, dynamic>> sessions,
   List<Map<String, dynamic>> enrollments,
+  List<Map<String, dynamic>> payments,
 });
 
 /// Comptes en ligne et droits d'accès.
@@ -82,7 +86,7 @@ abstract class AccountService {
   /// Parties réservées de ces contenus. Vide sans abonnement Premium.
   Future<Map<String, Map<String, Object?>>> premiumContents(List<String> keys);
 
-  /// Sessions et demandes que ce compte a le droit de voir.
+  /// Sessions, demandes et paiements que ce compte a le droit de voir.
   Future<TrainingRows> trainings();
 
   /// Renvoie l'identifiant de la session, dont le serveur choisit le code.
@@ -94,6 +98,23 @@ abstract class AccountService {
   });
   Future<void> setTrainingSessionStatus(String sessionId, String status);
   Future<void> requestTraining(String code);
+
+  /// Remplace le centre, les dates, la prochaine séance et l'annonce.
+  Future<void> setTrainingDetails(
+      String sessionId, Map<String, Object?> details);
+
+  /// Formations annoncées pour le concours du compte.
+  Future<List<OpenTraining>> openTrainings();
+  Future<void> requestOpenTraining(String sessionId);
+
+  /// Ajoute ou remplace un paiement tenu par le formateur.
+  Future<void> saveTrainingPayment(Map<String, Object?> payment);
+  Future<void> deleteTrainingPayment(String id);
+
+  Future<List<TrainingDocument>> trainingDocuments(String sessionId);
+  Future<void> addTrainingDocument(TrainingDocument document, Uint8List bytes);
+  Future<Uint8List> readTrainingDocument(TrainingDocument document);
+  Future<void> deleteTrainingDocument(TrainingDocument document);
   Future<void> cancelTraining(String enrollmentId);
   Future<void> reviewTraining(String enrollmentId,
       {required bool approved, required bool opensAccess});
@@ -430,7 +451,81 @@ class SupabaseAccountService implements AccountService {
   Future<TrainingRows> trainings() async => (
         sessions: await _allRows('training_sessions'),
         enrollments: await _allRows('training_enrollments'),
+        payments: await _allRows('training_payments'),
       );
+
+  @override
+  Future<void> setTrainingDetails(
+          String sessionId, Map<String, Object?> details) =>
+      _run(() => _client.rpc<void>('set_training_session_details',
+          params: {'target_session': sessionId, 'details': details}));
+
+  @override
+  Future<List<OpenTraining>> openTrainings() async {
+    final rows =
+        await _run(() => _client.rpc<List<dynamic>>('open_training_sessions'));
+    return [
+      for (final row in rows) OpenTraining.fromMap(row as Map<String, dynamic>)
+    ];
+  }
+
+  @override
+  Future<void> requestOpenTraining(String sessionId) =>
+      _run(() => _client.rpc<String>('request_listed_training',
+          params: {'target_session': sessionId}));
+
+  @override
+  Future<void> saveTrainingPayment(Map<String, Object?> payment) => _run(() =>
+      _client.rpc<void>('save_training_payment', params: {'payment': payment}));
+
+  @override
+  Future<void> deleteTrainingPayment(String id) => _run(() => _client
+      .rpc<void>('delete_training_payment', params: {'target_payment': id}));
+
+  static const _files = 'formations';
+
+  /// Un fichier peut être long à passer sur un réseau mobile.
+  static const _fileTimeout = Duration(minutes: 3);
+
+  @override
+  Future<List<TrainingDocument>> trainingDocuments(String sessionId) async {
+    final rows = await _run(() => _client
+        .from('training_documents')
+        .select()
+        .eq('session_id', sessionId)
+        .order('created_at', ascending: false)
+        .limit(500));
+    return rows.map(TrainingDocument.fromMap).toList();
+  }
+
+  /// Le fichier d'abord : la liste ne montre jamais un document absent.
+  @override
+  Future<void> addTrainingDocument(
+      TrainingDocument document, Uint8List bytes) async {
+    await _run(
+        () => _client.storage.from(_files).uploadBinary(document.path, bytes,
+            fileOptions: FileOptions(contentType: document.mimeType)),
+        timeout: _fileTimeout);
+    await _run(() => _client.from('training_documents').insert({
+          'id': document.id,
+          'session_id': document.sessionId,
+          'title': document.title,
+          'kind': document.kind.code,
+          'extension': document.extension,
+        }));
+  }
+
+  @override
+  Future<Uint8List> readTrainingDocument(TrainingDocument document) =>
+      _run(() => _client.storage.from(_files).download(document.path),
+          timeout: _fileTimeout);
+
+  @override
+  Future<void> deleteTrainingDocument(TrainingDocument document) async {
+    await _run(() => _client.storage.from(_files).remove([document.path]));
+    await _run(() =>
+        _client.from('training_documents').delete().eq('id', document.id));
+  }
 
   /// Le serveur limite chaque réponse : la table est lue par morceaux.
   Future<List<Map<String, dynamic>>> _allRows(String table) async {
@@ -635,10 +730,11 @@ class SupabaseAccountService implements AccountService {
       () => _client.rpc<void>('keep_forum_post', params: {'target_post': id}));
 
   /// Traduit les erreurs du serveur en messages clairs.
-  Future<T> _run<T>(Future<T> Function() action) async {
+  Future<T> _run<T>(Future<T> Function() action,
+      {Duration timeout = _timeout}) async {
     try {
       // `async` transforme aussi les requêtes de lecture en vrai Future.
-      return await Future<T>(() async => await action()).timeout(_timeout);
+      return await Future<T>(() async => await action()).timeout(timeout);
     } on AuthRetryableFetchException {
       throw _offline;
     } on AuthException catch (error) {
@@ -651,6 +747,10 @@ class SupabaseAccountService implements AccountService {
         'P0001' || 'P0002' => error.message,
         _ => 'Le serveur a refusé la demande. Réessayez plus tard.',
       });
+    } on StorageException catch (error) {
+      throw AccountException(error.statusCode == '413'
+          ? 'Ce fichier dépasse 10 Mo.'
+          : 'Ce document n\'est pas disponible. Réessayez plus tard.');
     } on http.ClientException {
       throw _offline;
     } on TimeoutException {

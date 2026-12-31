@@ -21,6 +21,12 @@ class FormationParticipantRepository {
     await TrainingSync.instance.refresh();
   }
 
+  /// Demande faite depuis « Autres formations ouvertes », sans code.
+  Future<void> requestListed(String sessionId) async {
+    await AccountService.instance!.requestOpenTraining(sessionId);
+    await TrainingSync.instance.refresh();
+  }
+
   Future<FormationParticipant> requestEnrollment({
     required Formation formation,
     required String participantId,

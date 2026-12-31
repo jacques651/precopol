@@ -36,7 +36,7 @@ class AppDatabase {
   // - tarif attendu par formation ;
   // - lien paiement -> formation ;
   // - statut d'accès à la formation piloté par le paiement.
-  static const int _dbVersion = 23;
+  static const int _dbVersion = 24;
 
   Database? _db;
 
@@ -193,6 +193,7 @@ class AppDatabase {
     batch.execute(_createAiExamsSql);
     batch.execute(_createParticipantsSql);
     batch.execute(_createPaymentsSql);
+    batch.execute(_createPaymentDeletionsSql);
     batch.execute(_createAdsSql);
     batch.execute(_createFormateurCodesSql);
     batch.execute(_createFormationsSql);
@@ -717,6 +718,21 @@ class AppDatabase {
         }
       }
     }
+
+    // V24 : informations des sessions et paiements envoyés au serveur.
+    if (oldVersion < 24) {
+      for (final column in const [
+        'center TEXT',
+        'next_meeting_at TEXT',
+        'listed INTEGER NOT NULL DEFAULT 0',
+      ]) {
+        await _safeExecute(db, 'ALTER TABLE formations ADD COLUMN $column');
+      }
+      // Les paiements déjà saisis restent à envoyer.
+      await _safeExecute(
+          db, "ALTER TABLE payments ADD COLUMN pending TEXT DEFAULT 'v24'");
+      await _safeExecute(db, _createPaymentDeletionsSql);
+    }
   }
 
   // =============================================================
@@ -794,6 +810,9 @@ class AppDatabase {
       starts_at      TEXT,
       ends_at        TEXT,
       capacity       INTEGER,
+      center         TEXT,
+      next_meeting_at TEXT,
+      listed         INTEGER NOT NULL DEFAULT 0,
       created_at     TEXT
     );
   ''';
@@ -843,7 +862,16 @@ class AppDatabase {
       period           TEXT,
       note             TEXT,
       paid_at          TEXT,
-      created_at       TEXT
+      created_at       TEXT,
+      pending          TEXT DEFAULT 'v24'
+    );
+  ''';
+
+  /// Paiements supprimés ici, à supprimer aussi du serveur.
+  static const String _createPaymentDeletionsSql = '''
+    CREATE TABLE IF NOT EXISTS payment_deletions (
+      id           TEXT PRIMARY KEY,
+      formation_id TEXT NOT NULL
     );
   ''';
 

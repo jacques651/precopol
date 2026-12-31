@@ -13,8 +13,11 @@ import '../navigation/app_sections.dart';
 import '../navigation/shell_nav.dart';
 import '../state/app_state.dart';
 import '../theme/app_theme.dart';
+import '../widgets/exam_date.dart';
 import '../widgets/page_body.dart';
+import '../widgets/training_details_dialog.dart';
 import 'group_chat_screen.dart';
+import 'training_documents_screen.dart';
 
 /// Pilotage métier des sessions par un formateur ou un administrateur.
 class TrainerSessionsScreen extends StatefulWidget {
@@ -281,6 +284,28 @@ class _TrainerSessionsScreenState extends State<TrainerSessionsScreen> {
     );
   }
 
+  Future<void> _editDetails(Formation session) async {
+    final saved = await showDialog<bool>(
+        context: context,
+        builder: (_) => TrainingDetailsDialog(session: session));
+    if (saved == true && mounted) await _read();
+  }
+
+  void _openDocuments(Formation session) => ShellNav.instance.open(
+        NavItem(
+          id: 'documents-${session.id}',
+          icon: Icons.folder_open_outlined,
+          label: 'Documents du formateur',
+          subtitle: '',
+          builder: (_) => TrainingDocumentsScreen(
+            sessionId: session.id,
+            sessionName: session.name,
+            leads: true,
+          ),
+        ),
+        section: 1,
+      );
+
   void _openGroup(Formation session) => ShellNav.instance.open(
         NavItem(
           id: 'groupe-${session.id}',
@@ -365,6 +390,9 @@ class _TrainerSessionsScreenState extends State<TrainerSessionsScreen> {
 
   Widget _card(Formation session) {
     final next = _next(session.sessionStatus);
+    final center = session.center?.trim() ?? '';
+    final dates = period(DateTime.tryParse(session.startsAt ?? ''),
+        DateTime.tryParse(session.endsAt ?? ''));
     return Card(
       margin: const EdgeInsets.only(bottom: 12),
       child: Padding(
@@ -376,6 +404,11 @@ class _TrainerSessionsScreenState extends State<TrainerSessionsScreen> {
           const SizedBox(height: 4),
           Text(
               '${ConcoursTypeX.fromCode(session.concoursType).short} · ${session.cycle == null ? 'Tous cycles' : CycleX.fromCode(session.cycle!).label}'),
+          if (center.isNotEmpty || dates != null)
+            Text([if (center.isNotEmpty) center, if (dates != null) dates]
+                .join(' · ')),
+          if (session.nextMeetingAt != null)
+            Text('Prochaine séance : ${meetingDate(session.nextMeetingAt!)}'),
           if (session.sessionStatus != TrainingSessionStatus.draft)
             Row(children: [
               Flexible(child: SelectableText('Code : ${session.code}')),
@@ -392,7 +425,11 @@ class _TrainerSessionsScreenState extends State<TrainerSessionsScreen> {
               ),
             ]),
           const SizedBox(height: 10),
-          Chip(label: Text(session.sessionStatus.label)),
+          Wrap(spacing: 8, children: [
+            Chip(label: Text(session.sessionStatus.label)),
+            if (session.listed)
+              const Chip(label: Text('Annoncée aux candidats')),
+          ]),
           const SizedBox(height: 6),
           Wrap(spacing: 8, runSpacing: 8, children: [
             OutlinedButton.icon(
@@ -400,6 +437,18 @@ class _TrainerSessionsScreenState extends State<TrainerSessionsScreen> {
                 onPressed: () => _review(session),
                 icon: const Icon(Icons.how_to_reg_outlined),
                 label: const Text('Demandes')),
+            if (AccountService.instance != null) ...[
+              OutlinedButton.icon(
+                  style: _compact,
+                  onPressed: () => _editDetails(session),
+                  icon: const Icon(Icons.edit_calendar_outlined),
+                  label: const Text('Informations')),
+              OutlinedButton.icon(
+                  style: _compact,
+                  onPressed: () => _openDocuments(session),
+                  icon: const Icon(Icons.folder_open_outlined),
+                  label: const Text('Documents')),
+            ],
             if (AccountService.instance != null &&
                 session.sessionStatus != TrainingSessionStatus.draft)
               OutlinedButton.icon(

@@ -3,19 +3,24 @@ import 'package:flutter/material.dart';
 import '../data/repositories/candidate_training_repository.dart';
 import '../models/enums.dart';
 import '../theme/app_theme.dart';
+import 'exam_date.dart';
 import 'study_widgets.dart';
 
-/// Une formation suivie par le candidat, avec son groupe et ses frais.
+/// Une formation suivie par le candidat : séance, documents, groupe, paiements.
 class TrainingCard extends StatelessWidget {
   const TrainingCard({
     super.key,
     required this.training,
     this.onOpenGroup,
+    this.onOpenDocuments,
+    this.onOpenPayments,
     this.onCancel,
   });
 
   final CandidateTraining training;
   final VoidCallback? onOpenGroup;
+  final VoidCallback? onOpenDocuments;
+  final VoidCallback? onOpenPayments;
   final VoidCallback? onCancel;
 
   /// Refusée, annulée ou terminée : la formation passe en bas de page.
@@ -28,8 +33,9 @@ class TrainingCard extends StatelessWidget {
         _ => false,
       };
 
-  /// Le groupe s'ouvre avec l'accès. Il reste lisible après la formation.
-  static bool canOpenGroup(CandidateTraining training) =>
+  /// Groupe et documents s'ouvrent avec l'accès, et restent lisibles après la
+  /// formation.
+  static bool hasAccess(CandidateTraining training) =>
       training.enrollment.isApproved &&
       training.enrollment.accessStatus != TrainingAccessStatus.locked;
 
@@ -70,7 +76,9 @@ class TrainingCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final formation = training.formation;
     final enrollment = training.enrollment;
-    final open = canOpenGroup(training);
+    final open = hasAccess(training);
+    final center = formation.center?.trim() ?? '';
+    final meeting = formation.nextMeetingAt;
     final refused =
         enrollment.enrollmentStatus == TrainingEnrollmentStatus.refused;
     return StudyCard(
@@ -89,6 +97,7 @@ class TrainingCard extends StatelessWidget {
                     CardTitle(formation.name),
                     const SizedBox(height: 3),
                     Text(
+                        '${center.isEmpty ? '' : '$center · '}'
                         '${enrollment.enrollmentStatus.label} · '
                         '${formation.sessionStatus.label}',
                         style: TextStyle(
@@ -103,6 +112,26 @@ class TrainingCard extends StatelessWidget {
           Text(explain(training),
               style: TextStyle(color: AppTheme.ink, height: 1.4)),
           const SizedBox(height: 12),
+          // Une séance commencée depuis plus de trois heures n'est plus à venir.
+          if (enrollment.isApproved &&
+              !formation.isReadOnly &&
+              meeting != null &&
+              meeting.isAfter(
+                  DateTime.now().toUtc().subtract(const Duration(hours: 3))))
+            _row(
+              icon: Icons.event_outlined,
+              title: 'Prochaine séance',
+              detail: meetingDate(meeting),
+            ),
+          if (enrollment.isApproved && onOpenDocuments != null)
+            _row(
+              icon: Icons.folder_open_outlined,
+              title: 'Documents du formateur',
+              detail: open
+                  ? 'Sujets, corrigés et supports'
+                  : 'Disponibles quand votre accès sera ouvert',
+              onTap: open ? onOpenDocuments : null,
+            ),
           if (enrollment.isApproved)
             _row(
               icon: Icons.groups_outlined,
@@ -114,7 +143,16 @@ class TrainingCard extends StatelessWidget {
                   : 'Disponible quand votre accès sera ouvert',
               onTap: open ? onOpenGroup : null,
             ),
-          if (formation.feeAmount > 0 && !isPast(training))
+          if (enrollment.isApproved &&
+              formation.feeAmount > 0 &&
+              onOpenPayments != null)
+            _row(
+              icon: Icons.payments_outlined,
+              title: 'Mes paiements',
+              detail: 'Versements et reste à payer',
+              onTap: onOpenPayments,
+            )
+          else if (formation.feeAmount > 0 && !isPast(training))
             _row(
               icon: Icons.payments_outlined,
               title: 'Frais : ${money(formation.feeAmount)}',

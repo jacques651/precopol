@@ -15,6 +15,13 @@ class Formation {
   final String? startsAt;
   final String? endsAt;
   final int? capacity;
+  final String? center;
+
+  /// Heure UTC, la même qu'au Burkina Faso.
+  final DateTime? nextMeetingAt;
+
+  /// Annoncée aux candidats dans « Autres formations ouvertes ».
+  final bool listed;
   final String? createdAt;
 
   const Formation({
@@ -31,6 +38,9 @@ class Formation {
     this.startsAt,
     this.endsAt,
     this.capacity,
+    this.center,
+    this.nextMeetingAt,
+    this.listed = false,
     this.createdAt,
   });
 
@@ -58,6 +68,10 @@ class Formation {
       startsAt: map['starts_at'] as String?,
       endsAt: map['ends_at'] as String?,
       capacity: map['capacity'] as int?,
+      center: map['center'] as String?,
+      nextMeetingAt:
+          DateTime.tryParse((map['next_meeting_at'] as String?) ?? '')?.toUtc(),
+      listed: map['listed'] == 1,
       createdAt: map['created_at'] as String?,
     );
   }
@@ -77,6 +91,9 @@ class Formation {
       'starts_at': startsAt,
       'ends_at': endsAt,
       'capacity': capacity,
+      'center': center,
+      'next_meeting_at': nextMeetingAt?.toIso8601String(),
+      'listed': listed ? 1 : 0,
       'created_at': createdAt,
     };
   }

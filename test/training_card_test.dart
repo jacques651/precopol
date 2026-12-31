@@ -11,6 +11,7 @@ CandidateTraining training({
   TrainingAccessStatus access = TrainingAccessStatus.active,
   TrainingSessionStatus session = TrainingSessionStatus.active,
   double fee = 0,
+  DateTime? meeting,
   String? note,
 }) =>
     CandidateTraining(
@@ -20,6 +21,8 @@ CandidateTraining training({
           code: 'FORM-1',
           name: 'Préparation Officier',
           feeAmount: fee,
+          center: 'Centre A',
+          nextMeetingAt: meeting,
           sessionStatus: session),
       enrollment: FormationParticipant(
           id: 'e',
@@ -31,6 +34,36 @@ CandidateTraining training({
     );
 
 void main() {
+  testWidgets('une formation validée montre ses lignes dans l\'ordre',
+      (tester) async {
+    Future<void> show(CandidateTraining item) => tester.pumpWidget(MaterialApp(
+        home: Scaffold(
+            body: SingleChildScrollView(
+                child: TrainingCard(
+                    training: item,
+                    onOpenGroup: () {},
+                    onOpenDocuments: () {},
+                    onOpenPayments: () {})))));
+    const labels = [
+      'Prochaine séance',
+      'Documents du formateur',
+      'Groupe de la formation',
+      'Mes paiements',
+    ];
+    final now = DateTime.now().toUtc();
+    await show(training(fee: 5000, meeting: now.add(const Duration(days: 1))));
+    final tops = [
+      for (final label in labels) tester.getTopLeft(find.text(label)).dy
+    ];
+    expect(tops, [...tops]..sort());
+    expect(find.textContaining('Centre A · '), findsOneWidget);
+
+    // Séance passée : rien n'est annoncé.
+    await show(training(meeting: now.subtract(const Duration(days: 1))));
+    expect(find.text('Prochaine séance'), findsNothing);
+    expect(find.text('Mes paiements'), findsNothing);
+  });
+
   Future<({int groups, int cancels})> tapAll(
       WidgetTester tester, CandidateTraining item) async {
     var groups = 0, cancels = 0;
