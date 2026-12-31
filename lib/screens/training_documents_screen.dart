@@ -192,7 +192,7 @@ class _TrainingDocumentsScreenState extends State<TrainingDocumentsScreen> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-        appBar: AppBar(title: const Text('Documents du formateur')),
+        appBar: AppBar(title: const Text('Documents')),
         floatingActionButton: widget.leads
             ? FloatingActionButton.extended(
                 onPressed: _busy == null && !_loading ? _add : null,
