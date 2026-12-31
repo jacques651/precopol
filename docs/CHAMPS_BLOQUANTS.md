@@ -12,6 +12,7 @@ Un champ n'est obligatoire que pour une raison métier notée ici.
 | Confirmer l'adresse, nouveau mot de passe | Code reçu par e-mail | Preuve que l'adresse appartient à la personne |
 | Nouvelle session | Nom de la session | Permet au candidat de reconnaître sa formation |
 | Informations de la formation | Jour et heure de la séance, si l'un des deux est rempli | Une séance sans heure, ou sans jour, induirait le candidat en erreur |
+| Nouveau paiement, depuis une formation | Participant | Le paiement ouvre l'accès de cette personne |
 | Rejoindre une formation | Code de session | Désigne la session et son formateur |
 | Nouveau sujet du forum | Titre, message | Un sujet vide n'aide personne |
 | Assistant IA (administrateur) | Les trois limites, en nombres entiers | Une limite vide laisserait la dépense sans plafond |

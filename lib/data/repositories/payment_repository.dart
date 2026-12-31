@@ -31,6 +31,28 @@ class PaymentRepository {
     return rows.map(Payment.fromMap).toList();
   }
 
+  Future<List<Payment>> allForFormation(String formationId) async {
+    final db = await AppDatabase.instance.database;
+    final rows = await db.query(
+      'payments',
+      where: 'formation_id = ?',
+      whereArgs: [formationId],
+      orderBy: 'created_at DESC',
+    );
+    return rows.map(Payment.fromMap).toList();
+  }
+
+  /// Encaissé, et attendu de tous les inscrits d'une formation payante.
+  static ({double paid, double total}) formationTotals(
+      List<Payment> payments, double fee, int enrolled) {
+    var paid = 0.0;
+    for (final payment in payments) {
+      if (payment.status != 'DU') paid += payment.amount;
+    }
+    final expected = fee * enrolled;
+    return (paid: paid, total: expected > paid ? expected : paid);
+  }
+
   /// Versements d'un candidat pour une formation, du plus récent au plus ancien.
   Future<List<Payment>> forTraining(
       {required String participantId, required String formationId}) async {

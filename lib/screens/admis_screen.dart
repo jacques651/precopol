@@ -3,16 +3,22 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../data/repositories/settings_repository.dart';
+import '../data/repositories/formation_participant_repository.dart';
 import '../data/repositories/participant_repository.dart';
 import '../models/enums.dart';
+import '../models/formation.dart';
 import '../models/participant.dart';
 import '../state/app_state.dart';
 import '../theme/app_theme.dart';
 import '../widgets/page_body.dart';
+import '../widgets/scoped_title.dart';
 
 /// Liste des admis : participants marqués comme reçus au concours.
 class AdmisScreen extends StatefulWidget {
-  const AdmisScreen({super.key});
+  const AdmisScreen({super.key, this.formation});
+
+  /// Limite la liste aux inscrits de cette formation.
+  final Formation? formation;
 
   @override
   State<AdmisScreen> createState() => _AdmisScreenState();
@@ -44,7 +50,12 @@ class _AdmisScreenState extends State<AdmisScreen> {
       final state = context.read<AppState>();
       late final List<Participant> list;
 
-      if (state.isAdmin) {
+      final formation = widget.formation;
+      if (formation != null) {
+        final enrolled =
+            await FormationParticipantRepository().participantsOf(formation.id);
+        list = enrolled.where((person) => person.admitted).toList();
+      } else if (state.isAdmin) {
         list = await _repo.all(admittedOnly: true);
       } else {
         final formateurCode = await _settings.currentFormateurCode();
@@ -266,7 +277,7 @@ class _AdmisScreenState extends State<AdmisScreen> {
     return Scaffold(
       backgroundColor: AppTheme.surface,
       appBar: AppBar(
-        title: const Text('Liste des admis'),
+        title: ScopedTitle('Admis', formation: widget.formation),
         actions: [
           IconButton(
             onPressed: _loading ? null : _load,
