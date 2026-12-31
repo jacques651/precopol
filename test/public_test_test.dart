@@ -26,6 +26,8 @@ class _MemoryState extends AppState {
   @override
   bool get hasProfile => true;
   @override
+  String get formateurName => 'Centre de test';
+  @override
   UserRole get role => _space;
   @override
   Future<bool> enterFormateur({String name = '', String code = ''}) async {

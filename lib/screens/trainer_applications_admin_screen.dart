@@ -1,7 +1,10 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 
+import '../config/public_test.dart';
 import '../data/account_service.dart';
 import '../data/repositories/trainer_application_repository.dart';
+import '../state/app_state.dart';
 import '../theme/app_theme.dart';
 import '../widgets/page_body.dart';
 
@@ -79,6 +82,10 @@ class _TrainerApplicationsAdminScreenState
         approved ? 'Demande formateur validée.' : 'Demande formateur refusée.';
     try {
       await _repository.review(application, approved);
+      // En test, l'espace formateur du testeur prend le nom validé.
+      if (kPublicTest && approved && mounted) {
+        await context.read<AppState>().setFormateurName(application.name);
+      }
     } on AccountException catch (error) {
       message = error.message;
     }
@@ -87,6 +94,33 @@ class _TrainerApplicationsAdminScreenState
         .showSnackBar(SnackBar(content: Text(message)));
     await _load();
     if (mounted) setState(() => _processingId = null);
+  }
+
+  List<Widget> _details(TrainerApplication application) {
+    final card = application.card;
+    return [
+      for (final (label, value) in [
+        ('Ville', card.city),
+        ('Matières', card.specialties),
+        ('Téléphone', card.phone),
+        ('Présentation', card.bio),
+        ('Expérience', card.experience),
+      ])
+        if (value.isNotEmpty)
+          Padding(
+            padding: const EdgeInsets.only(top: 6),
+            child:
+                Text('$label : $value', style: const TextStyle(height: 1.35)),
+          ),
+      Padding(
+        padding: const EdgeInsets.only(top: 6),
+        child: Text(
+            card.listed
+                ? 'Accepte de figurer dans la liste publique'
+                : 'Ne souhaite pas figurer dans la liste publique',
+            style: TextStyle(color: AppTheme.muted)),
+      ),
+    ];
   }
 
   @override
@@ -159,6 +193,7 @@ class _TrainerApplicationsAdminScreenState
                                         : 'Candidat : profil ${application.userId}',
                                     style: TextStyle(color: AppTheme.muted),
                                   ),
+                                  ..._details(application),
                                   const SizedBox(height: 14),
                                   Row(children: [
                                     Expanded(
