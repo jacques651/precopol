@@ -61,6 +61,13 @@ ou aussi le formateur de la session, dans « Messages signalés ».
 Le forum demande Internet. Les anciens groupes, créés avec une adresse et une
 clé saisies à la main, ne sont pas repris.
 
+## Premium
+
+L'administrateur crée les offres et valide les demandes dans « Premium », après
+avoir été payé en dehors de l'application. Un renouvellement prolonge la période
+en cours. L'appareil garde la date de fin pour fonctionner hors ligne. Les
+offres créées avant le serveur sont à recréer.
+
 ## Tests des règles d'accès
 
 `npm install` puis `npm test`.

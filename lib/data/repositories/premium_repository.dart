@@ -1,5 +1,7 @@
+import 'package:sqflite/sqflite.dart';
 import 'package:uuid/uuid.dart';
 
+import '../account_service.dart';
 import '../app_database.dart';
 
 class PremiumPlan {
@@ -24,24 +26,74 @@ class PremiumPlan {
       active: (map['active'] as int? ?? 1) == 1);
 }
 
-class PremiumSubscription {
-  final String id, userId, planId, status;
-  final String? expiresAt;
-  const PremiumSubscription(
-      {required this.id,
-      required this.userId,
-      required this.planId,
-      required this.status,
-      this.expiresAt});
-  bool get isActive =>
-      status == 'ACTIVE' &&
-      (expiresAt == null ||
-          DateTime.tryParse(expiresAt!)?.isAfter(DateTime.now()) == true);
+/// Situation Premium d'un candidat.
+class PremiumStatus {
+  const PremiumStatus({this.activeUntil, this.pending = false});
+
+  /// Fin de la dernière période validée, si elle n'est pas passée.
+  final DateTime? activeUntil;
+  final bool pending;
+
+  bool get isActive => activeUntil != null;
+}
+
+class PremiumRequest {
+  const PremiumRequest(
+      {required this.id, required this.userName, required this.planName});
+
+  final String id, userName, planName;
 }
 
 /// Premium autonome : séparé du rôle candidat et des formations encadrées.
+///
+/// Avec un serveur, les tables locales sont une copie, lisible hors ligne.
 class PremiumRepository {
   final _uuid = const Uuid();
+
+  /// Copie les offres et la situation du compte. Hors ligne, lève une
+  /// [AccountException] et garde la dernière copie.
+  Future<void> refresh() async {
+    final service = AccountService.instance;
+    if (service == null) return;
+    final plans = await service.premiumPlans();
+    final mine = await service.myPremium();
+    final db = await AppDatabase.instance.database;
+    await db.transaction((txn) async {
+      await txn.delete('premium_subscriptions');
+      await txn.delete('premium_plans');
+      for (final plan in plans) {
+        await txn.insert('premium_plans', {
+          for (final column in const [
+            'id',
+            'name',
+            'duration_days',
+            'price',
+            'benefits',
+            'created_at'
+          ])
+            column: plan[column],
+          'active': plan['active'] == true ? 1 : 0,
+        });
+      }
+      for (final row in mine) {
+        // Offre créée entre les deux lectures : prochaine mise à jour.
+        if (!plans.any((plan) => plan['id'] == row['plan_id'])) continue;
+        await txn.insert('premium_subscriptions', {
+          for (final column in const [
+            'id',
+            'user_id',
+            'plan_id',
+            'status',
+            'requested_at',
+            'reviewed_at',
+            'starts_at',
+            'expires_at'
+          ])
+            column: row[column],
+        });
+      }
+    });
+  }
 
   Future<List<PremiumPlan>> plans({bool activeOnly = true}) async {
     final db = await AppDatabase.instance.database;
@@ -50,59 +102,69 @@ class PremiumRepository {
     return rows.map(PremiumPlan.fromMap).toList();
   }
 
-  Future<PremiumPlan> createPlan(
+  Future<void> createPlan(
       {required String name,
       required int durationDays,
       required double price,
       String? benefits}) async {
+    final service = AccountService.instance;
+    if (service != null) {
+      await service.createPremiumPlan(
+          name: name,
+          durationDays: durationDays,
+          price: price,
+          benefits: benefits);
+      return refresh();
+    }
     final db = await AppDatabase.instance.database;
-    final plan = PremiumPlan(
-        id: _uuid.v4(),
-        name: name.trim(),
-        durationDays: durationDays,
-        price: price,
-        benefits: benefits);
     await db.insert('premium_plans', {
-      'id': plan.id,
-      'name': plan.name,
-      'duration_days': plan.durationDays,
-      'price': plan.price,
-      'benefits': plan.benefits,
+      'id': _uuid.v4(),
+      'name': name.trim(),
+      'duration_days': durationDays,
+      'price': price,
+      'benefits': benefits,
       'active': 1,
       'created_at': DateTime.now().toIso8601String()
     });
-    return plan;
   }
 
-  Future<PremiumSubscription?> currentFor(String userId) async {
+  /// Une offre retirée n'est plus proposée ; les abonnements continuent.
+  Future<void> setPlanActive(String id, {required bool active}) async {
+    final service = AccountService.instance;
+    if (service != null) {
+      await service.setPremiumPlanActive(id, active: active);
+      return refresh();
+    }
+    final db = await AppDatabase.instance.database;
+    await db.update('premium_plans', {'active': active ? 1 : 0},
+        where: 'id = ?', whereArgs: [id]);
+  }
+
+  Future<PremiumStatus> statusFor(String userId) async {
     final db = await AppDatabase.instance.database;
     final rows = await db.query('premium_subscriptions',
-        where: 'user_id = ?',
-        whereArgs: [userId],
-        orderBy: 'requested_at DESC',
-        limit: 1);
-    if (rows.isEmpty) return null;
-    final row = rows.first;
-    final subscription = PremiumSubscription(
-        id: row['id'] as String,
-        userId: row['user_id'] as String,
-        planId: row['plan_id'] as String,
-        status: row['status'] as String,
-        expiresAt: row['expires_at'] as String?);
-    if (subscription.status == 'ACTIVE' && !subscription.isActive) {
-      await db.update('premium_subscriptions', {'status': 'EXPIRED'},
-          where: 'id = ?', whereArgs: [subscription.id]);
-      return PremiumSubscription(
-          id: subscription.id,
-          userId: userId,
-          planId: subscription.planId,
-          status: 'EXPIRED',
-          expiresAt: subscription.expiresAt);
+        where: 'user_id = ?', whereArgs: [userId]);
+    final now = DateTime.now();
+    DateTime? until;
+    for (final row in rows) {
+      final end = DateTime.tryParse(row['expires_at'] as String? ?? '');
+      if (row['status'] == 'ACTIVE' &&
+          end != null &&
+          end.isAfter(until ?? now)) {
+        until = end.toLocal();
+      }
     }
-    return subscription;
+    return PremiumStatus(
+        activeUntil: until,
+        pending: rows.any((row) => row['status'] == 'PENDING'));
   }
 
   Future<void> request({required String userId, required String planId}) async {
+    final service = AccountService.instance;
+    if (service != null) {
+      await service.requestPremium(planId);
+      return refresh();
+    }
     final db = await AppDatabase.instance.database;
     await db.insert('premium_subscriptions', {
       'id': _uuid.v4(),
@@ -113,29 +175,69 @@ class PremiumRepository {
     });
   }
 
-  Future<List<Map<String, Object?>>> pendingRequests() async {
-    final db = await AppDatabase.instance.database;
-    return db.rawQuery(
-        '''SELECT s.*, u.name AS user_name, p.name AS plan_name FROM premium_subscriptions s INNER JOIN users u ON u.id=s.user_id INNER JOIN premium_plans p ON p.id=s.plan_id WHERE s.status='PENDING' ORDER BY s.requested_at ASC''');
+  Future<List<PremiumRequest>> pendingRequests() async {
+    final service = AccountService.instance;
+    final List<Map<String, Object?>> rows;
+    if (service != null) {
+      rows = await service.pendingPremiumRequests();
+    } else {
+      final db = await AppDatabase.instance.database;
+      rows = await db.rawQuery('''
+        SELECT s.id, u.name AS user_name, p.name AS plan_name
+        FROM premium_subscriptions s
+        INNER JOIN users u ON u.id = s.user_id
+        INNER JOIN premium_plans p ON p.id = s.plan_id
+        WHERE s.status = 'PENDING' ORDER BY s.requested_at ASC
+      ''');
+    }
+    return [
+      for (final row in rows)
+        PremiumRequest(
+            id: row['id'] as String,
+            userName: row['user_name'] as String? ?? 'Candidat',
+            planName: row['plan_name'] as String),
+    ];
   }
 
-  Future<void> review(
-      {required String id,
-      required bool approved,
-      required int durationDays}) async {
+  Future<void> review({required String id, required bool approved}) async {
+    final service = AccountService.instance;
+    if (service != null) {
+      return service.reviewPremium(id, approved: approved);
+    }
     final db = await AppDatabase.instance.database;
-    final now = DateTime.now();
-    await db.update(
-        'premium_subscriptions',
-        {
-          'status': approved ? 'ACTIVE' : 'REFUSED',
-          'reviewed_at': now.toIso8601String(),
-          'starts_at': approved ? now.toIso8601String() : null,
-          'expires_at': approved
-              ? now.add(Duration(days: durationDays)).toIso8601String()
-              : null
-        },
-        where: 'id = ?',
-        whereArgs: [id]);
+    await db.transaction((txn) async {
+      final now = DateTime.now();
+      await txn.update(
+          'premium_subscriptions',
+          {
+            'status': approved ? 'ACTIVE' : 'REFUSED',
+            'reviewed_at': now.toIso8601String(),
+            if (approved) ...await _period(txn, id, now),
+          },
+          where: 'id = ?',
+          whereArgs: [id]);
+    });
+  }
+
+  /// Un renouvellement s'ajoute à la période en cours.
+  static Future<Map<String, Object?>> _period(
+      Transaction txn, String id, DateTime now) async {
+    final request = (await txn.rawQuery('''
+      SELECT s.user_id, p.duration_days FROM premium_subscriptions s
+      INNER JOIN premium_plans p ON p.id = s.plan_id WHERE s.id = ?
+    ''', [id])).single;
+    var start = now;
+    for (final row in await txn.query('premium_subscriptions',
+        where: "user_id = ? AND status = 'ACTIVE'",
+        whereArgs: [request['user_id']])) {
+      final end = DateTime.tryParse(row['expires_at'] as String? ?? '');
+      if (end != null && end.isAfter(start)) start = end;
+    }
+    return {
+      'starts_at': start.toIso8601String(),
+      'expires_at': start
+          .add(Duration(days: request['duration_days'] as int))
+          .toIso8601String(),
+    };
   }
 }

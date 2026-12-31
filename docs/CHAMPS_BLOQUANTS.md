@@ -13,6 +13,7 @@ Un champ n'est obligatoire que pour une raison métier notée ici.
 | Nouvelle session | Nom de la session | Permet au candidat de reconnaître sa formation |
 | Demander une session | Code de session | Désigne la session et son formateur |
 | Nouveau sujet du forum | Titre, message | Un sujet vide n'aide personne |
+| Nouvelle offre Premium | Nom, durée, prix | Ce que le candidat accepte de payer |
 
 Le compte lui-même n'est pas obligatoire : un candidat peut réviser sans.
 Il est demandé pour rejoindre une session, car le formateur doit savoir à qui il
