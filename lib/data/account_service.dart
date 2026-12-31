@@ -11,6 +11,7 @@ import '../models/account.dart';
 import '../models/forum_post.dart';
 import '../models/enums.dart';
 import '../models/open_training.dart';
+import '../models/ad.dart';
 import '../models/shared_content.dart';
 import '../models/training_document.dart';
 import '../utils/app_logger.dart';
@@ -195,6 +196,17 @@ abstract class AccountService {
   /// Messages signalés que ce compte peut modérer.
   Future<List<ForumPost>> reportedForumPosts();
   Future<void> keepForumPost(String id);
+
+  /// Annonces à montrer aux candidats, les plus récentes d'abord.
+  Future<List<Ad>> publishedAds({required int limit});
+
+  /// Annonces de ce compte, ou de tous les formateurs pour l'administrateur.
+  Future<List<Ad>> managedAds({required bool mine});
+
+  /// Ajoute l'annonce, ou la modifie si elle a déjà un numéro.
+  Future<void> saveAd(Ad ad);
+  Future<void> deleteAd(String id);
+  Future<void> reviewAd(String id, {required bool approved});
 
   /// Envoie les totaux de cet appareil et renvoie ceux des autres.
   Future<List<Map<String, dynamic>>> syncProgress(
@@ -846,6 +858,52 @@ class SupabaseAccountService implements AccountService {
   @override
   Future<void> keepForumPost(String id) => _run(
       () => _client.rpc<void>('keep_forum_post', params: {'target_post': id}));
+
+  @override
+  Future<List<Ad>> publishedAds({required int limit}) async {
+    final rows = await _run(() => _client
+        .from('announcements')
+        .select()
+        .eq('active', true)
+        .eq('status', 'PUBLISHED')
+        .order('created_at', ascending: false)
+        .limit(limit));
+    return [for (final row in rows) Ad.fromServer(row)];
+  }
+
+  @override
+  Future<List<Ad>> managedAds({required bool mine}) async {
+    final id = _client.auth.currentUser?.id;
+    if (id == null) return const [];
+    var query = _client.from('announcements').select();
+    if (mine) query = query.eq('author_id', id);
+    final rows = await _run(
+        () => query.order('created_at', ascending: false).limit(200));
+    return [for (final row in rows) Ad.fromServer(row)];
+  }
+
+  @override
+  Future<void> saveAd(Ad ad) {
+    final values = {
+      'title': ad.title,
+      'body': ad.body ?? '',
+      'link': ad.link ?? '',
+      'active': ad.active,
+    };
+    final table = _client.from('announcements');
+    return _run(() => ad.id.isEmpty
+        ? table.insert(values)
+        : table.update(values).eq('id', ad.id));
+  }
+
+  @override
+  Future<void> deleteAd(String id) =>
+      _run(() => _client.from('announcements').delete().eq('id', id));
+
+  @override
+  Future<void> reviewAd(String id, {required bool approved}) =>
+      _run(() => _client.rpc<void>('review_announcement',
+          params: {'target_announcement': id, 'approved': approved}));
 
   @override
   Future<String> askAssistant({

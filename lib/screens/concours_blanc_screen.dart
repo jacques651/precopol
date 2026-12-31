@@ -8,7 +8,9 @@ import '../state/app_state.dart';
 import '../theme/app_theme.dart';
 import '../widgets/page_body.dart';
 import '../widgets/premium_gate.dart';
+import '../widgets/study_widgets.dart';
 import 'compose_exam_screen.dart';
+import 'exam_screen.dart';
 import 'generate_subject_screen.dart';
 import 'saved_subjects_screen.dart';
 
@@ -66,6 +68,22 @@ class _ConcoursBlancScreenState extends State<ConcoursBlancScreen> {
       body: PageBody.narrow(
           child: Column(
         children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+            child: Card(
+              margin: EdgeInsets.zero,
+              child: ListTile(
+                leading: const IconTile(Icons.fact_check_outlined),
+                title: const Text('Examen blanc en QCM',
+                    style: TextStyle(fontWeight: FontWeight.w700)),
+                subtitle: const Text('Une note sur 20 par épreuve. Moins de 7 '
+                    'à une épreuve est éliminatoire.'),
+                trailing: Icon(Icons.play_arrow, color: AppTheme.accent),
+                onTap: () => Navigator.push(context,
+                    MaterialPageRoute(builder: (_) => const ExamScreen())),
+              ),
+            ),
+          ),
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
             child: FilledButton.icon(

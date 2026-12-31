@@ -12,11 +12,12 @@ class ExamResultScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final eliminated = session.isEliminated;
-    final color = eliminated ? AppTheme.danger : AppTheme.success;
+    final passed = !eliminated && session.globalScore >= 10;
+    final color = passed ? AppTheme.success : AppTheme.danger;
 
     return Scaffold(
       backgroundColor: AppTheme.surface,
-      appBar: AppBar(title: const Text('Résultat du concours blanc')),
+      appBar: AppBar(title: const Text('Résultat de l\'examen blanc')),
       body: PageBody.narrow(
           child: ListView(
         padding: const EdgeInsets.all(20),
@@ -37,7 +38,7 @@ class ExamResultScreen extends StatelessWidget {
             ),
             child: Row(
               children: [
-                Icon(eliminated ? Icons.error_outline : Icons.verified_outlined,
+                Icon(passed ? Icons.verified_outlined : Icons.error_outline,
                     color: color),
                 const SizedBox(width: 10),
                 Expanded(
@@ -82,8 +83,8 @@ class ExamResultScreen extends StatelessWidget {
           ),
           const SizedBox(height: 20),
           FilledButton(
-            onPressed: () => Navigator.popUntil(context, (r) => r.isFirst),
-            child: const Text('Retour à l’accueil'),
+            onPressed: () => Navigator.pop(context),
+            child: const Text('Terminer'),
           ),
         ],
       )),
