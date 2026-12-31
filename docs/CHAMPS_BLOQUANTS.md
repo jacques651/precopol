@@ -12,7 +12,8 @@ Un champ n'est obligatoire que pour une raison métier notée ici.
 | Confirmer l'adresse, nouveau mot de passe | Code reçu par e-mail | Preuve que l'adresse appartient à la personne |
 | Nouvelle session | Nom de la session | Permet au candidat de reconnaître sa formation |
 | Demander une session | Code de session | Désigne la session et son formateur |
+| Nouveau sujet du forum | Titre, message | Un sujet vide n'aide personne |
 
 Le compte lui-même n'est pas obligatoire : un candidat peut réviser sans.
-Il est demandé seulement pour rejoindre une session : le formateur doit savoir
-à qui il répond.
+Il est demandé pour rejoindre une session, car le formateur doit savoir à qui il
+répond, et pour le forum, où chacun écrit sous son nom.

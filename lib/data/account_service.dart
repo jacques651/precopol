@@ -7,6 +7,7 @@ import 'package:supabase/supabase.dart';
 
 import '../config/server_config.dart';
 import '../models/account.dart';
+import '../models/forum_post.dart';
 import '../models/enums.dart';
 import '../models/shared_content.dart';
 import '../utils/app_logger.dart';
@@ -95,6 +96,29 @@ abstract class AccountService {
       {required bool approved, required bool opensAccess});
   Future<void> setTrainingAccess(String enrollmentId,
       {required bool opensAccess});
+
+  /// Nombre de sujets lus à la fois.
+  static const forumPageSize = 30;
+
+  /// Sujets du forum général, du plus récent au plus ancien.
+  Future<List<ForumPost>> forumTopics({DateTime? before});
+  Future<List<ForumPost>> forumReplies(String topicId);
+
+  /// Derniers messages d'une session, du plus récent au plus ancien.
+  Future<List<ForumPost>> sessionMessages(String sessionId);
+
+  /// Sujet ([title]), réponse ([parentId]) ou message de session.
+  Future<void> createForumPost(
+      {required String body,
+      String? title,
+      String? sessionId,
+      String? parentId});
+  Future<void> deleteForumPost(String id);
+  Future<void> reportForumPost(String id);
+
+  /// Messages signalés que ce compte peut modérer.
+  Future<List<ForumPost>> reportedForumPosts();
+  Future<void> keepForumPost(String id);
 
   /// Envoie les totaux de cet appareil et renvoie ceux des autres.
   Future<List<Map<String, dynamic>>> syncProgress(
@@ -288,7 +312,7 @@ class SupabaseAccountService implements AccountService {
 
   @override
   Future<void> deleteAccount() async {
-    await _run(() => _client.rpc<void>('delete_my_account'));
+    await _run(() => _client.rpc<void>('delete_my_account', params: const {}));
     await signOut();
   }
 
@@ -439,6 +463,67 @@ class SupabaseAccountService implements AccountService {
         params: {'device': deviceId, 'totals': totals}));
     return others.cast<Map<String, dynamic>>();
   }
+
+  static List<ForumPost> _posts(List<dynamic> rows) =>
+      [for (final row in rows) ForumPost.fromMap(row as Map<String, dynamic>)];
+
+  @override
+  Future<List<ForumPost>> forumTopics({DateTime? before}) async {
+    var query = _client.from('forum_posts').select().not('title', 'is', null);
+    if (before != null) {
+      query = query.lt('created_at', before.toUtc().toIso8601String());
+    }
+    return _posts(await _run(() => query
+        .order('created_at', ascending: false)
+        .limit(AccountService.forumPageSize)));
+  }
+
+  @override
+  Future<List<ForumPost>> forumReplies(String topicId) async =>
+      _posts(await _run(() => _client
+          .from('forum_posts')
+          .select()
+          .eq('parent_id', topicId)
+          .order('created_at', ascending: true)
+          .limit(500)));
+
+  @override
+  Future<List<ForumPost>> sessionMessages(String sessionId) async =>
+      _posts(await _run(() => _client
+          .from('forum_posts')
+          .select()
+          .eq('session_id', sessionId)
+          .order('created_at', ascending: false)
+          .limit(100)));
+
+  @override
+  Future<void> createForumPost(
+          {required String body,
+          String? title,
+          String? sessionId,
+          String? parentId}) =>
+      _run(() => _client.rpc<String>('create_forum_post', params: {
+            'post_body': body,
+            'post_title': title,
+            'target_session': sessionId,
+            'target_parent': parentId,
+          }));
+
+  @override
+  Future<void> deleteForumPost(String id) => _run(() =>
+      _client.rpc<void>('delete_forum_post', params: {'target_post': id}));
+
+  @override
+  Future<void> reportForumPost(String id) => _run(() =>
+      _client.rpc<void>('report_forum_post', params: {'target_post': id}));
+
+  @override
+  Future<List<ForumPost>> reportedForumPosts() async => _posts(await _run(() =>
+      _client.rpc<List<dynamic>>('reported_forum_posts', params: const {})));
+
+  @override
+  Future<void> keepForumPost(String id) => _run(
+      () => _client.rpc<void>('keep_forum_post', params: {'target_post': id}));
 
   /// Traduit les erreurs du serveur en messages clairs.
   Future<T> _run<T>(Future<T> Function() action) async {

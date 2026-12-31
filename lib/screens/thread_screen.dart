@@ -1,32 +1,25 @@
 import 'package:flutter/material.dart';
-import 'package:provider/provider.dart';
-import '../data/forum_service.dart';
-import '../state/app_state.dart';
+
+import '../data/account_service.dart';
+import '../models/forum_post.dart';
 import '../theme/app_theme.dart';
+import '../widgets/forum_widgets.dart';
 import '../widgets/page_body.dart';
 
-/// Détail d'un sujet du forum : message initial + réponses.
+/// Un sujet du forum général et ses réponses.
 class ThreadScreen extends StatefulWidget {
-  final Map<String, dynamic> post;
-  final ForumService service;
-  final Map<String, String> cfg;
-  const ThreadScreen(
-      {super.key,
-      required this.post,
-      required this.service,
-      required this.cfg});
+  const ThreadScreen({super.key, required this.topic});
+
+  final ForumPost topic;
 
   @override
   State<ThreadScreen> createState() => _ThreadScreenState();
 }
 
 class _ThreadScreenState extends State<ThreadScreen> {
-  final _reply = TextEditingController();
-  List<Map<String, dynamic>> _replies = [];
+  List<ForumPost> _replies = const [];
   bool _loading = true;
-  bool _sending = false;
-
-  String get _postId => '${widget.post['id']}';
+  String? _error;
 
   @override
   void initState() {
@@ -34,149 +27,96 @@ class _ThreadScreenState extends State<ThreadScreen> {
     _load();
   }
 
-  @override
-  void dispose() {
-    _reply.dispose();
-    super.dispose();
-  }
-
   Future<void> _load() async {
-    setState(() => _loading = true);
     try {
-      final r = await widget.service.replies(_postId);
+      final replies =
+          await AccountService.instance!.forumReplies(widget.topic.id);
+      if (!mounted) return;
       setState(() {
-        _replies = r;
+        _replies = replies;
+        _error = null;
         _loading = false;
       });
-    } catch (e) {
-      setState(() => _loading = false);
-      if (mounted) {
-        ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text('Erreur : $e')));
-      }
+    } catch (error) {
+      if (!mounted) return;
+      setState(() {
+        _error = '$error';
+        _loading = false;
+      });
     }
   }
 
-  Future<void> _send() async {
-    final body = _reply.text.trim();
-    if (body.isEmpty || _sending) return;
-    setState(() => _sending = true);
-    try {
-      final name = (widget.cfg['name'] ?? '').isNotEmpty
-          ? widget.cfg['name']!
-          : (context.read<AppState>().user?.name ?? 'Candidat');
-
-      await widget.service.addReply(
-        threadId: _postId,
-        author: name,
-        body: body,
-      );
-      _reply.clear();
-      await _load();
-    } catch (e) {
-      if (mounted) {
-        ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text('Échec : $e')));
-      }
-    } finally {
-      if (mounted) setState(() => _sending = false);
-    }
-  }
-
-  String _when(Object? v) {
-    final d = (v as String?) ?? '';
-    return d.length >= 16 ? d.substring(0, 16).replaceAll('T', ' ') : d;
+  Future<void> _send(String body) async {
+    await AccountService.instance!
+        .createForumPost(parentId: widget.topic.id, body: body);
+    if (mounted) await _load();
   }
 
   @override
   Widget build(BuildContext context) {
-    final p = widget.post;
+    final topic = widget.topic;
     return Scaffold(
       backgroundColor: AppTheme.surface,
-      appBar: AppBar(title: const Text('Sujet')),
+      appBar: AppBar(title: const Text('Sujet'), actions: [
+        ForumPostMenu(post: topic, onDeleted: () => Navigator.pop(context)),
+      ]),
       body: PageBody.narrow(
-          child: Column(
-        children: [
+        child: Column(children: [
           Expanded(
-            child: ListView(
-              padding: const EdgeInsets.all(16),
-              children: [
-                Text('${p['title']}',
-                    style: TextStyle(
-                        fontSize: 18,
-                        fontWeight: FontWeight.w800,
-                        color: AppTheme.primary)),
-                const SizedBox(height: 6),
-                Text('${p['author'] ?? 'Candidat'} · ${_when(p['created_at'])}',
-                    style: TextStyle(fontSize: 12, color: AppTheme.muted)),
-                const SizedBox(height: 12),
-                Text('${p['body']}', style: const TextStyle(height: 1.4)),
-                const Divider(height: 28),
-                Text('Réponses (${_replies.length})',
-                    style: TextStyle(
-                        fontWeight: FontWeight.w700, color: AppTheme.accent)),
-                const SizedBox(height: 8),
-                if (_loading)
-                  const Center(child: CircularProgressIndicator())
-                else if (_replies.isEmpty)
-                  Text('Aucune réponse pour l\'instant.',
-                      style: TextStyle(color: AppTheme.muted))
-                else
-                  ..._replies.map((r) => Container(
-                        margin: const EdgeInsets.only(bottom: 10),
-                        padding: const EdgeInsets.all(12),
-                        decoration: BoxDecoration(
-                          color: AppTheme.surfaceAlt,
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text('${r['body']}',
-                                style: const TextStyle(height: 1.4)),
-                            const SizedBox(height: 6),
-                            Text(
-                                '${r['author'] ?? 'Candidat'} · ${_when(r['created_at'])}',
-                                style: TextStyle(
-                                    fontSize: 11, color: AppTheme.muted)),
-                          ],
-                        ),
-                      )),
-              ],
-            ),
-          ),
-          SafeArea(
-            top: false,
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(12, 4, 12, 12),
-              child: Row(
+            child: RefreshIndicator(
+              onRefresh: _load,
+              child: ListView(
+                physics: const AlwaysScrollableScrollPhysics(),
+                padding: const EdgeInsets.all(16),
                 children: [
-                  Expanded(
-                    child: TextField(
-                      controller: _reply,
-                      minLines: 1,
-                      maxLines: 4,
-                      decoration: InputDecoration(
-                        hintText: 'Répondre…',
-                        border: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(24)),
-                        isDense: true,
-                        contentPadding: const EdgeInsets.symmetric(
-                            horizontal: 16, vertical: 12),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  FloatingActionButton.small(
-                    onPressed: _sending ? null : _send,
-                    child: const Icon(Icons.send),
-                  ),
+                  Text(topic.title!,
+                      style: TextStyle(
+                          fontSize: 18,
+                          fontWeight: FontWeight.w800,
+                          color: AppTheme.primary)),
+                  const SizedBox(height: 6),
+                  ForumByline(post: topic),
+                  const SizedBox(height: 12),
+                  SelectableText(topic.body,
+                      style: const TextStyle(height: 1.4)),
+                  const Divider(height: 28),
+                  if (_loading)
+                    const Center(child: CircularProgressIndicator())
+                  else if (_error != null)
+                    ForumNotice(message: _error!, onRetry: _load)
+                  else ...[
+                    Text(
+                        _replies.isEmpty
+                            ? 'Aucune réponse pour l\'instant.'
+                            : 'Réponses (${_replies.length})',
+                        style: TextStyle(
+                            fontWeight: FontWeight.w700,
+                            color: AppTheme.muted)),
+                    const SizedBox(height: 8),
+                    for (final reply in _replies) _reply(reply),
+                  ],
                 ],
               ),
             ),
           ),
-        ],
-      )),
+          ForumComposer(hint: 'Répondre...', onSend: _send),
+        ]),
+      ),
     );
   }
+
+  Widget _reply(ForumPost reply) => Card(
+        margin: const EdgeInsets.only(bottom: 10),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(14, 4, 4, 12),
+          child:
+              Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Row(children: [
+              Expanded(child: ForumByline(post: reply)),
+              ForumPostMenu(post: reply, onDeleted: _load),
+            ]),
+            SelectableText(reply.body, style: const TextStyle(height: 1.4)),
+          ]),
+        ),
+      );
 }

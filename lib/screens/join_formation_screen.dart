@@ -9,8 +9,8 @@ import '../models/enums.dart';
 import '../models/participant.dart';
 import '../state/app_state.dart';
 import '../theme/app_theme.dart';
+import '../widgets/account_needed.dart';
 import '../widgets/page_body.dart';
-import 'account_screen.dart';
 
 /// Demande d'accès à une session. Le compte candidat reste permanent et libre.
 class JoinFormationScreen extends StatefulWidget {
@@ -170,7 +170,10 @@ class _JoinFormationScreenState extends State<JoinFormationScreen> {
                     _intro(),
                     const SizedBox(height: 18),
                     if (state.hasServer && state.account == null)
-                      _accountNeeded()
+                      const AccountNeeded(
+                          message:
+                              'Pour rejoindre une session, il faut un compte. '
+                              'Vos résultats actuels y seront rattachés.')
                     else if (!state.hasServer && _hasRequest)
                       _requestCard()
                     else
@@ -190,26 +193,6 @@ class _JoinFormationScreenState extends State<JoinFormationScreen> {
           'Une session encadrée complète l’autoformation. Elle est liée à votre concours et votre cycle, puis validée par un formateur.',
           style: TextStyle(height: 1.45),
         ),
-      );
-
-  /// Le formateur doit savoir à qui il répond.
-  Widget _accountNeeded() => Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-              'Pour rejoindre une session, il faut un compte. Vos résultats '
-              'actuels y seront rattachés.',
-              style: TextStyle(color: AppTheme.muted, height: 1.45)),
-          const SizedBox(height: 14),
-          FilledButton.icon(
-            onPressed: () => Navigator.push(
-                context,
-                MaterialPageRoute<void>(
-                    builder: (_) => const AccountScreen(create: true))),
-            icon: const Icon(Icons.person_add_alt),
-            label: const Text('Créer un compte ou se connecter'),
-          ),
-        ],
       );
 
   Widget _requestCard() => Card(

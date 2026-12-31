@@ -1,463 +1,217 @@
-// forum_screen.dart
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
-import '../data/forum_service.dart';
-import '../data/repositories/settings_repository.dart';
-import '../models/enums.dart';
+import '../data/account_service.dart';
+import '../models/forum_post.dart';
 import '../state/app_state.dart';
 import '../theme/app_theme.dart';
+import '../widgets/forum_widgets.dart';
 import '../widgets/page_body.dart';
-import 'forum_settings_screen.dart';
 import 'thread_screen.dart';
 
-/// Forum d'entraide : liste des sujets.
-class ForumScreen extends StatefulWidget {
+/// Forum général : les sujets, du plus récent au plus ancien.
+class ForumScreen extends StatelessWidget {
   const ForumScreen({super.key});
 
   @override
-  State<ForumScreen> createState() => _ForumScreenState();
+  Widget build(BuildContext context) {
+    final id = context.watch<AppState>().account?.id;
+    return id == null
+        ? Scaffold(
+            appBar: AppBar(title: const Text('Forum général')),
+            backgroundColor: AppTheme.surface,
+            body: const PageBody.narrow(child: ForumGate(child: SizedBox())),
+          )
+        : _Topics(key: ValueKey(id));
+  }
 }
 
-class _ForumScreenState extends State<ForumScreen> {
-  final _settings = SettingsRepository();
-  ForumService? _service;
-  Map<String, String> _cfg = const {};
-  List<Map<String, dynamic>> _threads = [];
+class _Topics extends StatefulWidget {
+  const _Topics({super.key});
+
+  @override
+  State<_Topics> createState() => _TopicsState();
+}
+
+class _TopicsState extends State<_Topics> {
+  List<ForumPost> _topics = const [];
   bool _loading = true;
+  bool _more = false;
   String? _error;
 
   @override
   void initState() {
     super.initState();
-    _init();
+    _load();
   }
 
-  Future<void> _init() async {
-    final cfg = await _settings.forumConfig();
-    _cfg = cfg;
-    if ((cfg['url'] ?? '').isEmpty || (cfg['key'] ?? '').isEmpty) {
+  Future<void> _load({bool older = false}) async {
+    try {
+      final page = await AccountService.instance!
+          .forumTopics(before: older ? _topics.last.createdAt : null);
+      if (!mounted) return;
       setState(() {
-        _service = null;
+        _topics = older ? [..._topics, ...page] : page;
+        _more = page.length == AccountService.forumPageSize;
+        _error = null;
         _loading = false;
       });
-      return;
+    } catch (error) {
+      if (!mounted) return;
+      setState(() {
+        _error = '$error';
+        _loading = false;
+      });
     }
-    _service = ForumService(cfg['url']!, cfg['key']!);
-    await _load();
   }
 
-  Future<void> _load() async {
-    if (!mounted) return;
+  Future<void> _create() async {
+    final published = await showDialog<bool>(
+        context: context, builder: (_) => const _NewTopicDialog());
+    if (published == true) await _load();
+  }
+
+  Future<void> _open(ForumPost topic) async {
+    await Navigator.push(context,
+        MaterialPageRoute<void>(builder: (_) => ThreadScreen(topic: topic)));
+    if (mounted) await _load();
+  }
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+        backgroundColor: AppTheme.surface,
+        appBar: AppBar(title: const Text('Forum général')),
+        floatingActionButton: FloatingActionButton.extended(
+          onPressed: _create,
+          icon: const Icon(Icons.add),
+          label: const Text('Nouveau sujet'),
+        ),
+        body: PageBody.narrow(
+          child: _loading
+              ? const Center(child: CircularProgressIndicator())
+              : RefreshIndicator(
+                  onRefresh: _load,
+                  child: ListView(
+                    physics: const AlwaysScrollableScrollPhysics(),
+                    padding: const EdgeInsets.fromLTRB(12, 12, 12, 90),
+                    children: [
+                      if (_error != null)
+                        ForumNotice(message: _error!, onRetry: _load)
+                      else if (_topics.isEmpty)
+                        const ForumNotice(
+                            message: 'Aucun sujet pour le moment. Posez la '
+                                'première question !'),
+                      for (final topic in _topics) _card(topic),
+                      if (_more && _error == null)
+                        TextButton(
+                            onPressed: () => _load(older: true),
+                            child: const Text('Voir les sujets plus anciens')),
+                    ],
+                  ),
+                ),
+        ),
+      );
+
+  Widget _card(ForumPost topic) => Card(
+        margin: const EdgeInsets.only(bottom: 10),
+        child: ListTile(
+          contentPadding:
+              const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+          title: Text(topic.title!,
+              style:
+                  TextStyle(fontWeight: FontWeight.w700, color: AppTheme.ink)),
+          subtitle: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const SizedBox(height: 4),
+              Text(topic.body, maxLines: 2, overflow: TextOverflow.ellipsis),
+              const SizedBox(height: 6),
+              ForumByline(post: topic),
+            ],
+          ),
+          trailing: Icon(Icons.chevron_right, color: AppTheme.muted),
+          onTap: () => _open(topic),
+        ),
+      );
+}
+
+class _NewTopicDialog extends StatefulWidget {
+  const _NewTopicDialog();
+
+  @override
+  State<_NewTopicDialog> createState() => _NewTopicDialogState();
+}
+
+class _NewTopicDialogState extends State<_NewTopicDialog> {
+  final _title = TextEditingController();
+  final _body = TextEditingController();
+  bool _sending = false;
+  String? _error;
+
+  @override
+  void dispose() {
+    _title.dispose();
+    _body.dispose();
+    super.dispose();
+  }
+
+  Future<void> _publish() async {
+    if (_title.text.trim().isEmpty || _body.text.trim().isEmpty) {
+      setState(() => _error = 'Écrivez un titre et un message.');
+      return;
+    }
     setState(() {
-      _loading = true;
+      _sending = true;
       _error = null;
     });
     try {
-      // Utiliser la méthode getThreads() du service
-      final t = await _service!.getThreads();
-      if (!mounted) return;
-      setState(() {
-        _threads = t;
-        _loading = false;
-      });
-    } catch (e) {
-      if (!mounted) return;
-      setState(() {
-        _error = '$e';
-        _loading = false;
-      });
-    }
-  }
-
-  Future<void> _openSettings() async {
-    await Navigator.push(
-      context,
-      MaterialPageRoute(builder: (_) => const ForumSettingsScreen()),
-    );
-    _init();
-  }
-
-  Future<void> _newThread() async {
-    final titleC = TextEditingController();
-    final bodyC = TextEditingController();
-
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (_) => AlertDialog(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-        title: const Text('Nouveau sujet'),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            TextField(
-              controller: titleC,
-              decoration: const InputDecoration(
-                labelText: 'Titre',
-                border: OutlineInputBorder(),
-                prefixIcon: Icon(Icons.title),
-              ),
-            ),
-            const SizedBox(height: 10),
-            TextField(
-              controller: bodyC,
-              minLines: 3,
-              maxLines: 6,
-              decoration: const InputDecoration(
-                labelText: 'Message',
-                border: OutlineInputBorder(),
-                prefixIcon: Icon(Icons.message),
-              ),
-            ),
-          ],
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context, false),
-            child: const Text('Annuler'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(context, true),
-            style: FilledButton.styleFrom(
-              backgroundColor: AppTheme.fill,
-            ),
-            child: const Text('Publier'),
-          ),
-        ],
-      ),
-    );
-
-    if (ok != true) return;
-    if (!mounted) return;
-    if (titleC.text.trim().isEmpty || bodyC.text.trim().isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Veuillez remplir tous les champs'),
-          backgroundColor: AppTheme.warningFill,
-        ),
-      );
-      return;
-    }
-
-    if (!mounted) return;
-    final appState = context.read<AppState>();
-    final cycle = appState.cycle ?? Cycle.officier;
-    final name = (_cfg['name'] ?? '').isNotEmpty
-        ? _cfg['name']!
-        : (appState.user?.name ?? 'Candidat');
-
-    try {
-      // Utiliser la méthode addThread()
-      await _service!.addThread(
-        author: name,
-        cycle: cycle.code,
-        title: titleC.text.trim(),
-        body: bodyC.text.trim(),
-      );
-
-      await _load();
-
-      if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('✅ Sujet publié avec succès !'),
-          backgroundColor: AppTheme.successFill,
-        ),
-      );
-    } catch (e) {
-      if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text('Erreur : $e'),
-          backgroundColor: AppTheme.dangerFill,
-        ),
-      );
+      await AccountService.instance!
+          .createForumPost(title: _title.text, body: _body.text);
+      if (mounted) Navigator.pop(context, true);
+    } catch (error) {
+      // La fenêtre reste ouverte : le texte n'est pas perdu.
+      if (mounted) {
+        setState(() {
+          _error = '$error';
+          _sending = false;
+        });
+      }
     }
   }
 
   @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: AppTheme.surface,
-      appBar: AppBar(
-        elevation: 0,
-        backgroundColor: AppTheme.frame,
-        foregroundColor: AppTheme.onFill,
-        title: const Text(
-          'Forum général',
-          style: TextStyle(
-            fontSize: 20,
-            fontWeight: FontWeight.bold,
-            color: AppTheme.onFill,
-          ),
+  Widget build(BuildContext context) => AlertDialog(
+        title: const Text('Nouveau sujet'),
+        content: SingleChildScrollView(
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
+            TextField(
+              controller: _title,
+              maxLength: 160,
+              decoration: const InputDecoration(
+                  labelText: 'Titre', border: OutlineInputBorder()),
+            ),
+            const SizedBox(height: 10),
+            TextField(
+              controller: _body,
+              minLines: 3,
+              maxLines: 8,
+              maxLength: 4000,
+              decoration: const InputDecoration(
+                  labelText: 'Message',
+                  alignLabelWithHint: true,
+                  border: OutlineInputBorder()),
+            ),
+            if (_error != null)
+              Text(_error!, style: TextStyle(color: AppTheme.danger)),
+          ]),
         ),
         actions: [
-          IconButton(
-            tooltip: 'Réglages',
-            icon: const Icon(Icons.settings_outlined, color: AppTheme.onFill),
-            onPressed: _openSettings,
-          ),
+          TextButton(
+              onPressed: _sending ? null : () => Navigator.pop(context, false),
+              child: const Text('Annuler')),
+          FilledButton(
+              onPressed: _sending ? null : _publish,
+              child: Text(_sending ? 'Envoi...' : 'Publier')),
         ],
-      ),
-      floatingActionButton: _service == null
-          ? null
-          : FloatingActionButton.extended(
-              onPressed: _newThread,
-              icon: const Icon(Icons.add),
-              label: const Text('Nouveau sujet'),
-              backgroundColor: AppTheme.fill,
-            ),
-      body: PageBody.narrow(child: _buildBody()),
-    );
-  }
-
-  Widget _buildBody() {
-    if (_loading) {
-      return Center(
-        child: CircularProgressIndicator(
-          valueColor: AlwaysStoppedAnimation<Color>(AppTheme.accent),
-        ),
       );
-    }
-
-    if (_service == null) {
-      return Center(
-        child: Padding(
-          padding: const EdgeInsets.all(24),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Container(
-                padding: const EdgeInsets.all(20),
-                decoration: BoxDecoration(
-                  color: AppTheme.primary.withValues(alpha: 0.05),
-                  shape: BoxShape.circle,
-                ),
-                child: Icon(
-                  Icons.forum_outlined,
-                  size: 56,
-                  color: AppTheme.muted,
-                ),
-              ),
-              const SizedBox(height: 16),
-              Text(
-                'Le forum n\'est pas encore configuré.\n'
-                'Renseigne l\'URL et la clé Supabase dans les réglages.',
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  color: AppTheme.muted,
-                  fontSize: 14,
-                ),
-              ),
-              const SizedBox(height: 20),
-              FilledButton.icon(
-                onPressed: _openSettings,
-                icon: const Icon(Icons.settings_outlined),
-                label: const Text('Configurer'),
-                style: FilledButton.styleFrom(
-                  backgroundColor: AppTheme.fill,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
-      );
-    }
-
-    if (_error != null) {
-      return Center(
-        child: Padding(
-          padding: const EdgeInsets.all(24),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(
-                Icons.error_outline,
-                color: AppTheme.danger,
-                size: 48,
-              ),
-              const SizedBox(height: 12),
-              Text(
-                'Erreur de connexion :\n$_error',
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  color: AppTheme.muted,
-                  fontSize: 14,
-                ),
-              ),
-              const SizedBox(height: 16),
-              OutlinedButton(
-                onPressed: _load,
-                style: OutlinedButton.styleFrom(
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                ),
-                child: const Text('Réessayer'),
-              ),
-            ],
-          ),
-        ),
-      );
-    }
-
-    if (_threads.isEmpty) {
-      return RefreshIndicator(
-        onRefresh: _load,
-        color: AppTheme.accent,
-        child: ListView(
-          physics: const AlwaysScrollableScrollPhysics(),
-          children: [
-            const SizedBox(height: 120),
-            Center(
-              child: Column(
-                children: [
-                  Icon(
-                    Icons.forum_outlined,
-                    size: 64,
-                    color: AppTheme.muted,
-                  ),
-                  const SizedBox(height: 12),
-                  Text(
-                    'Aucun sujet',
-                    style: TextStyle(
-                      fontSize: 18,
-                      fontWeight: FontWeight.bold,
-                      color: AppTheme.muted,
-                    ),
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    'Sois le premier à publier !',
-                    style: TextStyle(
-                      color: AppTheme.muted,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ],
-        ),
-      );
-    }
-
-    return RefreshIndicator(
-      onRefresh: _load,
-      color: AppTheme.accent,
-      child: ListView.builder(
-        padding: const EdgeInsets.all(12),
-        itemCount: _threads.length,
-        itemBuilder: (_, i) => _buildThreadCard(_threads[i]),
-      ),
-    );
-  }
-
-  Widget _buildThreadCard(Map<String, dynamic> thread) {
-    final date = (thread['created_at'] as String?) ?? '';
-    String when = date;
-    if (date.length >= 16) {
-      when = date.substring(0, 16).replaceAll('T', ' ');
-    }
-
-    final author = thread['author'] ?? 'Candidat';
-    final title = thread['title'] ?? 'Sans titre';
-    final body = thread['body'] ?? '';
-
-    return Card(
-      margin: const EdgeInsets.only(bottom: 10),
-      elevation: 1,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(14),
-      ),
-      child: ListTile(
-        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-        leading: Container(
-          padding: const EdgeInsets.all(10),
-          decoration: BoxDecoration(
-            color: AppTheme.primary.withValues(alpha: 0.08),
-            borderRadius: BorderRadius.circular(12),
-          ),
-          child: Icon(
-            Icons.forum_outlined,
-            color: AppTheme.primary,
-            size: 24,
-          ),
-        ),
-        title: Text(
-          title,
-          style: TextStyle(
-            fontWeight: FontWeight.w700,
-            fontSize: 16,
-            color: AppTheme.primary,
-          ),
-        ),
-        subtitle: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const SizedBox(height: 4),
-            Text(
-              body,
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(
-                fontSize: 13,
-                color: AppTheme.muted,
-              ),
-            ),
-            const SizedBox(height: 6),
-            Row(
-              children: [
-                Icon(
-                  Icons.person_outline,
-                  size: 12,
-                  color: AppTheme.muted,
-                ),
-                const SizedBox(width: 4),
-                Text(
-                  author,
-                  style: TextStyle(
-                    fontSize: 11,
-                    color: AppTheme.muted,
-                  ),
-                ),
-                const SizedBox(width: 12),
-                Icon(
-                  Icons.access_time,
-                  size: 12,
-                  color: AppTheme.muted,
-                ),
-                const SizedBox(width: 4),
-                Text(
-                  when,
-                  style: TextStyle(
-                    fontSize: 11,
-                    color: AppTheme.muted,
-                  ),
-                ),
-              ],
-            ),
-          ],
-        ),
-        isThreeLine: true,
-        trailing: Icon(
-          Icons.chevron_right,
-          color: AppTheme.muted,
-          size: 20,
-        ),
-        onTap: () => Navigator.push(
-          context,
-          MaterialPageRoute(
-            builder: (_) => ThreadScreen(
-              post: thread,
-              service: _service!,
-              cfg: _cfg,
-            ),
-          ),
-        ),
-      ),
-    );
-  }
 }
