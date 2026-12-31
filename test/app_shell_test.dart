@@ -103,8 +103,10 @@ void main() {
   testWidgets('le mode sombre s\'applique aux pages déjà affichées',
       (tester) async {
     await _pump(tester, const Size(1366, 768));
+    await ShellNav.instance.selectSection(1);
+    await tester.pump(const Duration(milliseconds: 500));
     Color title() =>
-        tester.widget<Text>(find.text('Bonjour Candidat')).style!.color!;
+        tester.widget<Text>(find.text('Toute la documentation')).style!.color!;
     expect(title(), const Color(0xFF0F172A));
 
     AppTheme.isDark = true;

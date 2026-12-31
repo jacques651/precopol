@@ -15,6 +15,7 @@ import '../utils/app_logger.dart';
 import '../widgets/page_body.dart';
 import '../widgets/reload_on_nav.dart';
 import '../widgets/study_widgets.dart';
+import '../widgets/weave.dart';
 import 'flashcards_screen.dart';
 import 'knowledge_entry_detail_screen.dart';
 import 'quiz_screen.dart';
@@ -117,7 +118,11 @@ class _ThemeScreenState extends State<ThemeScreen>
                 ],
               ),
               const SizedBox(height: 12),
-              StudyBar(value: path.ratio),
+              ClipRRect(
+                borderRadius: BorderRadius.circular(4),
+                child: WeaveBand(
+                    motif: Motif.of(path.theme.id), value: path.ratio),
+              ),
               const SizedBox(height: 12),
               if (path.steps.isEmpty)
                 Text('Ce thème n\'a pas encore de contenu.',
@@ -148,27 +153,25 @@ class _ThemeScreenState extends State<ThemeScreen>
             type: MaterialType.transparency,
             child: ListTile(
               contentPadding: EdgeInsets.zero,
-              leading: Container(
-                width: 36,
-                height: 36,
-                alignment: Alignment.center,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: step.done ? AppTheme.fill : null,
-                  border: step.done
-                      ? null
-                      : Border.all(
-                          color:
-                              isNext ? AppTheme.accent : AppTheme.fieldBorder,
-                          width: isNext ? 2.5 : 1.5),
-                ),
-                child: step.done
-                    ? const Icon(Icons.check, size: 20, color: AppTheme.onFill)
-                    : Text('$number',
-                        style: TextStyle(
-                            fontWeight: FontWeight.w700,
-                            color: isNext ? AppTheme.accent : AppTheme.muted)),
-              ),
+              leading: step.done
+                  ? WeaveSwatch(motif: Motif.of(data!.path.theme.id), size: 36)
+                  : Container(
+                      width: 36,
+                      height: 36,
+                      alignment: Alignment.center,
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(4),
+                        border: Border.all(
+                            color:
+                                isNext ? AppTheme.accent : AppTheme.fieldBorder,
+                            width: isNext ? 2.5 : 1.5),
+                      ),
+                      child: Text('$number',
+                          style: TextStyle(
+                              fontWeight: FontWeight.w700,
+                              color:
+                                  isNext ? AppTheme.accent : AppTheme.muted)),
+                    ),
               title: Text(step.title,
                   style: const TextStyle(
                       fontSize: 15, fontWeight: FontWeight.w600)),

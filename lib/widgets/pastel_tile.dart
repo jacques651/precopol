@@ -38,7 +38,7 @@ class _PastelTileState extends State<PastelTile> {
       duration: const Duration(milliseconds: 140),
       transform: Matrix4.translationValues(0, raised ? -2 : 0, 0),
       decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(AppTheme.radius),
         boxShadow: [
           BoxShadow(
             color: AppTheme.shadow,
@@ -51,7 +51,7 @@ class _PastelTileState extends State<PastelTile> {
         color: AppTheme.card,
         clipBehavior: Clip.antiAlias,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.circular(AppTheme.radius),
           side: BorderSide(color: AppTheme.border),
         ),
         child: InkWell(

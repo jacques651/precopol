@@ -16,14 +16,14 @@ class StudyCard extends StatelessWidget {
 }
 
 class CardTitle extends StatelessWidget {
-  const CardTitle(this.text, {super.key});
+  const CardTitle(this.text, {super.key, this.size = 17});
 
   final String text;
+  final double size;
 
   @override
-  Widget build(BuildContext context) => Text(text,
-      style: TextStyle(
-          fontSize: 16, fontWeight: FontWeight.w700, color: AppTheme.ink));
+  Widget build(BuildContext context) =>
+      Text(text, style: AppTheme.display(size));
 }
 
 /// Icône sur fond clair.
