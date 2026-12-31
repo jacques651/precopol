@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/scheduler.dart';
 
 import '../config/public_test.dart';
 import '../models/enums.dart';
@@ -73,8 +74,32 @@ class ShellNav extends ChangeNotifier {
     _token++;
   }
 
-  void beginExercise() => _exercises++;
-  void endExercise() => _exercises--;
+  void beginExercise() {
+    _exercises++;
+    _updateFocused();
+  }
+
+  void endExercise() {
+    _exercises--;
+    _updateFocused();
+  }
+
+  /// Vrai pendant une épreuve ou quand une fenêtre est ouverte : les boutons
+  /// « Assistant » et « Mon profil » sont alors masqués.
+  final ValueNotifier<bool> focused = ValueNotifier<bool>(false);
+  int _popups = 0;
+
+  void _updateFocused() {
+    void apply() => focused.value = _exercises > 0 || _popups > 0;
+    final binding = SchedulerBinding.instance;
+    // Une épreuve commence et se termine pendant la construction de l'écran.
+    if (binding.schedulerPhase == SchedulerPhase.idle ||
+        binding.schedulerPhase == SchedulerPhase.postFrameCallbacks) {
+      apply();
+    } else {
+      binding.addPostFrameCallback((_) => apply());
+    }
+  }
 
   Future<void> selectSection(int index) async {
     if (!await _leaveCurrent()) return;
@@ -125,6 +150,34 @@ class ShellNav extends ChangeNotifier {
     }
     navigator.popUntil((route) => route.isFirst);
     return true;
+  }
+}
+
+/// Suit l'ouverture des fenêtres, menus et panneaux.
+class PopupObserver extends NavigatorObserver {
+  void _change(Route<dynamic>? route, int by) {
+    if (route is! PopupRoute) return;
+    ShellNav.instance
+      .._popups += by
+      .._updateFocused();
+  }
+
+  @override
+  void didPush(Route<dynamic> route, Route<dynamic>? previousRoute) =>
+      _change(route, 1);
+
+  @override
+  void didPop(Route<dynamic> route, Route<dynamic>? previousRoute) =>
+      _change(route, -1);
+
+  @override
+  void didRemove(Route<dynamic> route, Route<dynamic>? previousRoute) =>
+      _change(route, -1);
+
+  @override
+  void didReplace({Route<dynamic>? newRoute, Route<dynamic>? oldRoute}) {
+    _change(oldRoute, -1);
+    _change(newRoute, 1);
   }
 }
 

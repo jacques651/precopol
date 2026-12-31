@@ -80,7 +80,7 @@ class _GroupsScreenState extends State<GroupsScreen> {
   @override
   Widget build(BuildContext context) => Scaffold(
         backgroundColor: AppTheme.surface,
-        appBar: AppBar(title: const Text('Forums de session')),
+        appBar: AppBar(title: const Text('Groupes de discussion')),
         body: PageBody.narrow(
           child: ForumGate(
             child: _loading

@@ -6,6 +6,7 @@ import '../../models/enums.dart';
 import 'package:sqflite/sqflite.dart';
 
 import '../app_database.dart';
+import 'study_repository.dart';
 
 /// Accès aux données utilisateur (profil local).
 class UserRepository {
@@ -76,6 +77,7 @@ class UserRepository {
               where: 'user_id = ?', whereArgs: [localId]);
         }
         await _mergeProgress(txn, from: localId, to: account.id);
+        await StudyRepository.move(txn, from: localId, to: account.id);
       }
       await txn.delete('users');
       await txn.insert('users', user.toMap());
@@ -137,6 +139,7 @@ class UserRepository {
       ]) {
         await txn.delete(table, where: 'user_id = ?', whereArgs: [userId]);
       }
+      await StudyRepository.erase(txn, userId);
       await txn.delete('users', where: 'id = ?', whereArgs: [userId]);
     });
   }

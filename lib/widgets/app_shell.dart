@@ -6,7 +6,8 @@ import '../models/enums.dart';
 import '../navigation/app_sections.dart';
 import '../navigation/leave_space.dart';
 import '../navigation/shell_nav.dart';
-import '../screens/outils_screen.dart';
+import '../screens/chat_screen.dart';
+import '../screens/profile_screen.dart';
 import '../state/app_state.dart';
 import '../theme/app_theme.dart';
 import '../theme/theme_controller.dart';
@@ -26,13 +27,21 @@ class ShellScope extends InheritedWidget {
   bool updateShouldNotify(ShellScope old) => old.hasSidebar != hasSidebar;
 }
 
-/// Mon compte du candidat, ouvert depuis le menu ou l'accueil.
+/// Ouverts depuis le haut de chaque page du candidat.
 final NavItem accountItem = NavItem(
   id: 'compte',
   icon: Icons.account_circle_outlined,
-  label: 'Mon compte',
-  subtitle: 'Assistant, Premium, aide et réglages',
-  builder: (_) => const OutilsScreen(),
+  label: 'Mon profil',
+  subtitle: 'Progression, concours et compte',
+  builder: (_) => const ProfileScreen(),
+);
+
+final NavItem assistantItem = NavItem(
+  id: 'assistant',
+  icon: Icons.auto_awesome_outlined,
+  label: 'Assistant',
+  subtitle: 'Poser une question sur le programme',
+  builder: (_) => const ChatScreen(),
 );
 
 /// Cadre commun : à partir de 960 px de large, un menu latéral reste visible
@@ -58,6 +67,7 @@ class AppShell extends StatelessWidget {
         (state.isAdmin || state.isFormateur || state.hasProfile);
     ShellNav.instance.syncRole(signedIn ? role : null);
     final wide = signedIn && media.size.width >= breakpoint;
+    final candidate = signedIn && role == UserRole.candidat;
 
     return ShellScope(
       hasSidebar: wide,
@@ -84,7 +94,13 @@ class AppShell extends StatelessWidget {
                     : media,
                 child: Column(
                   children: [
-                    Expanded(child: child),
+                    Expanded(
+                        child: candidate
+                            ? _CandidateFrame(
+                                wide: wide,
+                                initials: _initials(state.userName),
+                                child: child)
+                            : child),
                     if (wide) const OfflineBanner(),
                   ],
                 ),
@@ -97,6 +113,145 @@ class AppShell extends StatelessWidget {
   }
 }
 
+String _initials(String? name) {
+  final words = (name ?? '')
+      .split(RegExp(r'[\s-]+'))
+      .where((word) => word.isNotEmpty)
+      .toList();
+  if (words.isEmpty) return 'C';
+  final last = words.length > 1 ? words.last.characters.first : '';
+  return (words.first.characters.first + last).toUpperCase();
+}
+
+/// Ajoute « Assistant » et « Mon profil » en haut à droite des pages du
+/// candidat. Les barres des pages leur réservent la place.
+class _CandidateFrame extends StatelessWidget {
+  const _CandidateFrame({
+    required this.wide,
+    required this.initials,
+    required this.child,
+  });
+
+  final bool wide;
+  final String initials;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final nav = ShellNav.instance;
+    return ListenableBuilder(
+      listenable: Listenable.merge([nav, nav.focused]),
+      child: child,
+      builder: (context, child) {
+        final hidden = nav.focused.value;
+        final theme = Theme.of(context);
+        return Stack(
+          children: [
+            Positioned.fill(
+              child: Theme(
+                data: theme.copyWith(
+                  appBarTheme: theme.appBarTheme.copyWith(
+                    actionsPadding: EdgeInsets.only(right: wide ? 196 : 104),
+                  ),
+                ),
+                child: child!,
+              ),
+            ),
+            if (!hidden)
+              Positioned(
+                top: MediaQuery.paddingOf(context).top,
+                right: wide ? 20 : 8,
+                height: kToolbarHeight,
+                child: Material(
+                  type: MaterialType.transparency,
+                  child: Row(
+                    children: [
+                      _TopButton(
+                        item: assistantItem,
+                        selected: nav.openItem?.id == assistantItem.id,
+                        child: wide
+                            ? const Padding(
+                                padding: EdgeInsets.symmetric(horizontal: 14),
+                                child: Row(
+                                  children: [
+                                    Icon(Icons.auto_awesome_outlined,
+                                        size: 18, color: AppTheme.frameAccent),
+                                    SizedBox(width: 8),
+                                    Text('Assistant',
+                                        style: TextStyle(
+                                            color: AppTheme.frameAccent,
+                                            fontSize: 14,
+                                            fontWeight: FontWeight.w600)),
+                                  ],
+                                ),
+                              )
+                            : const Icon(Icons.auto_awesome_outlined,
+                                size: 20, color: AppTheme.frameAccent),
+                      ),
+                      const SizedBox(width: 8),
+                      _TopButton(
+                        item: accountItem,
+                        filled: true,
+                        selected: nav.openItem?.id == accountItem.id,
+                        child: Text(initials,
+                            style: const TextStyle(
+                                color: AppTheme.onFill,
+                                fontSize: 13,
+                                fontWeight: FontWeight.w700)),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+          ],
+        );
+      },
+    );
+  }
+}
+
+class _TopButton extends StatelessWidget {
+  const _TopButton({
+    required this.item,
+    required this.child,
+    required this.selected,
+    this.filled = false,
+  });
+
+  final NavItem item;
+  final Widget child;
+  final bool selected;
+  final bool filled;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+        button: true,
+        selected: selected,
+        label: item.label,
+        excludeSemantics: true,
+        onTap: _open,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(22),
+          onTap: _open,
+          child: Ink(
+            height: 40,
+            decoration: BoxDecoration(
+              color: filled || selected ? AppTheme.fill : null,
+              borderRadius: BorderRadius.circular(22),
+              border: Border.all(color: AppTheme.frameAccent, width: 1.5),
+            ),
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(minWidth: 40),
+              child: Center(widthFactor: 1, child: child),
+            ),
+          ),
+        ),
+      );
+
+  /// Garde la rubrique en cours, pour y revenir en fermant la page.
+  void _open() => ShellNav.instance.open(item, section: ShellNav.instance.tab);
+}
+
 class _Sidebar extends StatelessWidget {
   const _Sidebar({required this.role, required this.state});
 
@@ -107,6 +262,7 @@ class _Sidebar extends StatelessWidget {
   Widget build(BuildContext context) {
     final nav = ShellNav.instance;
     final sections = sectionsFor(role);
+    final candidate = role == UserRole.candidat;
     final space = switch (role) {
       UserRole.candidat => 'Espace candidat',
       UserRole.formateur => 'Espace formateur',
@@ -163,17 +319,22 @@ class _Sidebar extends StatelessWidget {
                       _SidebarEntry(
                         icon: sections[i].icon,
                         label: sections[i].label,
-                        selected: nav.tab == i && nav.openItem == null,
+                        selected: nav.tab == i &&
+                            (candidate
+                                ? nav.openItem?.id != accountItem.id &&
+                                    nav.openItem?.id != assistantItem.id
+                                : nav.openItem == null),
                         onTap: () => nav.selectSection(i),
                       ),
-                      for (final item in sections[i].items)
-                        _SidebarEntry(
-                          icon: item.icon,
-                          label: item.label,
-                          nested: true,
-                          selected: nav.openItem?.id == item.id,
-                          onTap: () => nav.open(item, section: i),
-                        ),
+                      if (!candidate)
+                        for (final item in sections[i].items)
+                          _SidebarEntry(
+                            icon: item.icon,
+                            label: item.label,
+                            nested: true,
+                            selected: nav.openItem?.id == item.id,
+                            onTap: () => nav.open(item, section: i),
+                          ),
                       const SizedBox(height: 6),
                     ],
                   ],
@@ -184,13 +345,6 @@ class _Sidebar extends StatelessWidget {
                 padding: const EdgeInsets.fromLTRB(10, 8, 10, 10),
                 child: Column(
                   children: [
-                    if (role == UserRole.candidat)
-                      _SidebarEntry(
-                        icon: accountItem.icon,
-                        label: accountItem.label,
-                        selected: nav.openItem?.id == accountItem.id,
-                        onTap: () => nav.open(accountItem, section: 0),
-                      ),
                     _SidebarEntry(
                       icon: AppTheme.isDark
                           ? Icons.light_mode_outlined
@@ -198,7 +352,7 @@ class _Sidebar extends StatelessWidget {
                       label: AppTheme.isDark ? 'Mode clair' : 'Mode sombre',
                       onTap: ThemeController.instance.toggle,
                     ),
-                    if (role != UserRole.candidat)
+                    if (!candidate)
                       _SidebarEntry(
                         icon: Icons.logout,
                         label: 'Quitter l\'espace',

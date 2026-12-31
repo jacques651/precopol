@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 
+import '../models/study.dart';
 import '../theme/app_theme.dart';
 import '../widgets/page_body.dart';
+import 'quiz_screen.dart';
 
 /// Écran de fin de série QCM.
 class QuizResultScreen extends StatelessWidget {
@@ -14,13 +16,17 @@ class QuizResultScreen extends StatelessWidget {
     required this.total,
     required this.correct,
     required this.categoryName,
+    this.themeValidated,
   });
+
+  /// Seulement pour le test d'un thème.
+  final bool? themeValidated;
 
   double get rate => total == 0 ? 0 : correct / total * 100;
 
   @override
   Widget build(BuildContext context) {
-    final passed = rate >= 50;
+    final passed = themeValidated ?? rate >= 50;
     final color = passed ? AppTheme.success : AppTheme.danger;
     return Scaffold(
       backgroundColor: AppTheme.surface,
@@ -40,17 +46,40 @@ class QuizResultScreen extends StatelessWidget {
                 style: TextStyle(
                     fontSize: 44, fontWeight: FontWeight.w800, color: color)),
             const SizedBox(height: 4),
-            Text('$correct bonnes réponses sur $total',
+            Text(
+                '$correct bonne${correct > 1 ? 's' : ''} '
+                'réponse${correct > 1 ? 's' : ''} sur $total',
                 textAlign: TextAlign.center,
                 style: TextStyle(fontSize: 16, color: AppTheme.muted)),
             const SizedBox(height: 8),
             Text(categoryName,
                 textAlign: TextAlign.center,
                 style: TextStyle(color: AppTheme.muted)),
+            if (themeValidated != null) ...[
+              const SizedBox(height: 16),
+              Text(
+                  themeValidated!
+                      ? 'Thème validé. Bravo !'
+                      : 'Il faut ${kTestPassRate.round()} % de bonnes réponses '
+                          'pour valider le thème.',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                      color: AppTheme.ink, fontWeight: FontWeight.w600)),
+            ],
             const Spacer(),
+            if (correct < total) ...[
+              OutlinedButton(
+                onPressed: () => Navigator.pushReplacement(
+                    context,
+                    MaterialPageRoute(
+                        builder: (_) => const QuizScreen.mistakes())),
+                child: const Text('Revoir mes erreurs'),
+              ),
+              const SizedBox(height: 10),
+            ],
             FilledButton(
-              onPressed: () => Navigator.popUntil(context, (r) => r.isFirst),
-              child: const Text('Retour à l’accueil'),
+              onPressed: () => Navigator.pop(context),
+              child: const Text('Terminer'),
             ),
           ],
         ),

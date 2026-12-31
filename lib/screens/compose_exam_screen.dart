@@ -1,11 +1,16 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 import 'package:open_filex/open_filex.dart';
 
+import '../data/repositories/study_repository.dart';
 import '../models/mock_exam.dart';
+import '../models/study.dart';
 import '../navigation/shell_nav.dart';
+import '../state/app_state.dart';
 import '../theme/app_theme.dart';
+import '../utils/app_logger.dart';
 import '../widgets/page_body.dart';
 
 /// Passage d'une épreuve : minuteur + composition.
@@ -64,6 +69,7 @@ class _ComposeExamScreenState extends State<ComposeExamScreen>
             _finished = true;
             _corrigeUnlocked = true;
           });
+          unawaited(_logStudied());
 
           return;
         }
@@ -93,6 +99,18 @@ class _ComposeExamScreenState extends State<ComposeExamScreen>
     setState(() {
       _finished = true;
     });
+    unawaited(_logStudied());
+  }
+
+  /// Une épreuve rédigée compte dans la série de jours de révision.
+  Future<void> _logStudied() async {
+    final userId = context.read<AppState>().user?.id;
+    if (userId == null || _answer.text.trim().isEmpty) return;
+    try {
+      await StudyRepository().record(userId, StudyLog.exam);
+    } catch (error, stackTrace) {
+      logRecoverableError('compose_exam_screen', error, stackTrace);
+    }
   }
 
   /// Format du temps restant.
