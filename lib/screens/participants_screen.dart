@@ -1,17 +1,23 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../data/repositories/formation_participant_repository.dart';
 import '../data/repositories/participant_repository.dart';
 import '../data/repositories/settings_repository.dart';
 import '../models/enums.dart';
+import '../models/formation.dart';
 import '../models/participant.dart';
 import '../state/app_state.dart';
 import '../theme/app_theme.dart';
 import '../widgets/page_body.dart';
+import '../widgets/scoped_title.dart';
 
 /// Gestion (CRUD) des participants d'un formateur.
 class ParticipantsScreen extends StatefulWidget {
-  const ParticipantsScreen({super.key});
+  const ParticipantsScreen({super.key, this.formation});
+
+  /// Limite la liste aux inscrits de cette formation.
+  final Formation? formation;
 
   @override
   State<ParticipantsScreen> createState() => _ParticipantsScreenState();
@@ -35,7 +41,10 @@ class _ParticipantsScreenState extends State<ParticipantsScreen> {
     final state = context.read<AppState>();
     late final List<Participant> l;
 
-    if (state.isAdmin) {
+    final formation = widget.formation;
+    if (formation != null) {
+      l = await FormationParticipantRepository().participantsOf(formation.id);
+    } else if (state.isAdmin) {
       l = await _repo.all();
     } else {
       final formateurCode = await _settings.currentFormateurCode();
@@ -114,12 +123,16 @@ class _ParticipantsScreenState extends State<ParticipantsScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: AppTheme.surface,
-      appBar: AppBar(title: const Text('Participants')),
-      floatingActionButton: FloatingActionButton.extended(
-        onPressed: () => _edit(),
-        icon: const Icon(Icons.person_add_alt),
-        label: const Text('Ajouter'),
-      ),
+      appBar: AppBar(
+          title: ScopedTitle('Participants', formation: widget.formation)),
+      // On entre dans une formation par une demande, pas par cette liste.
+      floatingActionButton: widget.formation != null
+          ? null
+          : FloatingActionButton.extended(
+              onPressed: () => _edit(),
+              icon: const Icon(Icons.person_add_alt),
+              label: const Text('Ajouter'),
+            ),
       body: PageBody(
           child: Column(
         children: [
@@ -145,7 +158,10 @@ class _ParticipantsScreenState extends State<ParticipantsScreen> {
                           padding: const EdgeInsets.all(24),
                           child: Text(
                             _list.isEmpty
-                                ? 'Aucun participant.\nAppuyez sur « Ajouter ».'
+                                ? widget.formation != null
+                                    ? 'Aucun inscrit pour le moment. Validez les '
+                                        'demandes depuis « Mes formations ».'
+                                    : 'Aucun participant.\nAppuyez sur « Ajouter ».'
                                 : 'Aucun résultat.',
                             textAlign: TextAlign.center,
                             style: TextStyle(color: AppTheme.muted),
@@ -201,13 +217,13 @@ class _ParticipantsScreenState extends State<ParticipantsScreen> {
         ),
         subtitle: sub.isEmpty ? null : Text(sub),
         trailing: PopupMenuButton<String>(
-          onSelected: (v) {
+          onSelected: (v) async {
             if (v == 'edit') _edit(p: p);
             if (v == 'delete') _delete(p);
             if (v == 'admis') {
-              _repo.setAdmitted(p.id, !p.admitted,
+              await _repo.setAdmitted(p.id, !p.admitted,
                   rankLabel: p.admitted ? null : p.rankLabel);
-              _load();
+              if (mounted) await _load();
             }
           },
           itemBuilder: (_) => [
@@ -216,7 +232,8 @@ class _ParticipantsScreenState extends State<ParticipantsScreen> {
                 value: 'admis',
                 child: Text(
                     p.admitted ? 'Retirer des admis' : 'Marquer comme admis')),
-            const PopupMenuItem(value: 'delete', child: Text('Supprimer')),
+            if (widget.formation == null)
+              const PopupMenuItem(value: 'delete', child: Text('Supprimer')),
           ],
         ),
         onTap: () => _edit(p: p),

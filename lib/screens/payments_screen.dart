@@ -2,18 +2,24 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../data/app_database.dart';
+import '../data/repositories/formation_participant_repository.dart';
 import '../data/repositories/participant_repository.dart';
 import '../data/repositories/payment_repository.dart';
 import '../data/repositories/settings_repository.dart';
+import '../models/formation.dart';
 import '../models/participant.dart';
 import '../models/payment.dart';
 import '../state/app_state.dart';
 import '../theme/app_theme.dart';
 import '../widgets/page_body.dart';
+import '../widgets/scoped_title.dart';
 
 /// Gestion des paiements et de l'accès aux formations.
 class PaymentsScreen extends StatefulWidget {
-  const PaymentsScreen({super.key});
+  const PaymentsScreen({super.key, this.formation});
+
+  /// Limite la liste aux inscrits de cette formation.
+  final Formation? formation;
 
   @override
   State<PaymentsScreen> createState() => _PaymentsScreenState();
@@ -38,7 +44,14 @@ class _PaymentsScreenState extends State<PaymentsScreen> {
     late final List<Payment> l;
     late final ({double paid, double total}) t;
 
-    if (state.isAdmin) {
+    final formation = widget.formation;
+    if (formation != null) {
+      l = await _repo.allForFormation(formation.id);
+      final enrolled =
+          await FormationParticipantRepository().participantsOf(formation.id);
+      t = PaymentRepository.formationTotals(
+          l, formation.feeAmount, enrolled.length);
+    } else if (state.isAdmin) {
       l = await _repo.all();
       t = await _repo.totals();
     } else {
@@ -70,7 +83,7 @@ class _PaymentsScreenState extends State<PaymentsScreen> {
     final saved = await showModalBottomSheet<bool>(
       context: context,
       isScrollControlled: true,
-      builder: (_) => _PaymentForm(payment: p),
+      builder: (_) => _PaymentForm(payment: p, formation: widget.formation),
     );
     if (saved == true) _load();
   }
@@ -115,7 +128,8 @@ class _PaymentsScreenState extends State<PaymentsScreen> {
 
     return Scaffold(
       backgroundColor: AppTheme.surface,
-      appBar: AppBar(title: const Text('Gestion des paiements')),
+      appBar:
+          AppBar(title: ScopedTitle('Paiements', formation: widget.formation)),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () => _edit(),
         icon: const Icon(Icons.add),
@@ -197,7 +211,7 @@ class _PaymentsScreenState extends State<PaymentsScreen> {
                               child: Padding(
                                 padding: const EdgeInsets.all(24),
                                 child: Text(
-                                  'Aucun paiement enregistré.\nAppuie sur « Nouveau ».',
+                                  'Aucun paiement enregistré.\nAppuyez sur « Nouveau ».',
                                   textAlign: TextAlign.center,
                                   style: TextStyle(color: AppTheme.muted),
                                 ),
@@ -404,7 +418,8 @@ class _PaymentsScreenState extends State<PaymentsScreen> {
 
 class _PaymentForm extends StatefulWidget {
   final Payment? payment;
-  const _PaymentForm({this.payment});
+  final Formation? formation;
+  const _PaymentForm({this.payment, this.formation});
 
   @override
   State<_PaymentForm> createState() => _PaymentFormState();
@@ -423,6 +438,9 @@ class _PaymentFormState extends State<_PaymentForm> {
   String _method = 'Espèces';
   String _status = 'PAYE';
   String? _participantId;
+
+  /// Participant du paiement, absent de la liste proposée.
+  String? _formerId;
   String? _formationId;
   List<Participant> _people = [];
   List<Map<String, dynamic>> _formations = [];
@@ -455,7 +473,7 @@ class _PaymentFormState extends State<_PaymentForm> {
     if (!_methods.contains(_method)) _method = 'Autre';
     _status = p?.status ?? 'PAYE';
     _participantId = p?.participantId;
-    _formationId = p?.formationId;
+    _formationId = p?.formationId ?? widget.formation?.id;
     _loadPeople();
   }
 
@@ -463,7 +481,10 @@ class _PaymentFormState extends State<_PaymentForm> {
     final state = context.read<AppState>();
     late final List<Participant> l;
 
-    if (state.isAdmin) {
+    final formation = widget.formation;
+    if (formation != null) {
+      l = await FormationParticipantRepository().participantsOf(formation.id);
+    } else if (state.isAdmin) {
       l = await _participants.all();
     } else {
       final formateurCode = await _settings.currentFormateurCode();
@@ -479,7 +500,13 @@ class _PaymentFormState extends State<_PaymentForm> {
 
     if (!mounted) return;
 
-    setState(() => _people = l);
+    setState(() {
+      // Un ancien inscrit reste sur ses propres paiements.
+      if (l.every((person) => person.id != _participantId)) {
+        _formerId = _participantId;
+      }
+      _people = l;
+    });
 
     if (_participantId != null && _participantId!.trim().isNotEmpty) {
       await _loadFormationsForParticipant(
@@ -598,7 +625,7 @@ class _PaymentFormState extends State<_PaymentForm> {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
           content: Text(
-            'Sélectionne la formation liée au paiement pour gérer l’accès.',
+            'Sélectionnez la formation liée au paiement pour gérer l’accès.',
           ),
         ),
       );
@@ -731,27 +758,45 @@ class _PaymentFormState extends State<_PaymentForm> {
                 DropdownButtonFormField<String>(
                   initialValue: _participantId,
                   isExpanded: true,
-                  decoration: const InputDecoration(
-                      labelText: 'Participant (facultatif)',
-                      border: OutlineInputBorder()),
+                  // Le paiement ouvre l'accès de cette personne.
+                  validator: (value) =>
+                      widget.formation != null && value == null
+                          ? 'Choisissez le participant'
+                          : null,
+                  decoration: InputDecoration(
+                      labelText: widget.formation == null
+                          ? 'Participant (facultatif)'
+                          : 'Participant',
+                      border: const OutlineInputBorder()),
                   items: [
-                    const DropdownMenuItem(
-                        value: null, child: Text('Saisir manuellement')),
+                    if (widget.formation == null)
+                      const DropdownMenuItem(
+                          value: null, child: Text('Saisir manuellement')),
+                    if (_formerId != null)
+                      DropdownMenuItem(
+                          value: _formerId,
+                          child: Text(widget.payment!.participantName)),
                     ..._people.map((p) =>
                         DropdownMenuItem(value: p.id, child: Text(p.name))),
                   ],
                   onChanged: (v) async {
                     setState(() {
                       _participantId = v;
-                      _formationId = null;
+                      _formationId = widget.formation?.id;
                       _formations = [];
                       if (v != null) {
-                        _name.text = _people.firstWhere((p) => p.id == v).name;
+                        _name.text = _people
+                            .firstWhere((p) => p.id == v,
+                                orElse: () => Participant(
+                                    id: v,
+                                    name: widget.payment!.participantName))
+                            .name;
                       }
                     });
 
                     if (v != null && v.trim().isNotEmpty) {
-                      await _loadFormationsForParticipant(v);
+                      await _loadFormationsForParticipant(v,
+                          preferredFormationId: _formationId);
                     }
                   },
                 ),

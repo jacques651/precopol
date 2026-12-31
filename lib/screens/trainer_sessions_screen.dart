@@ -16,7 +16,10 @@ import '../theme/app_theme.dart';
 import '../widgets/exam_date.dart';
 import '../widgets/page_body.dart';
 import '../widgets/training_details_dialog.dart';
+import 'admis_screen.dart';
 import 'group_chat_screen.dart';
+import 'participants_screen.dart';
+import 'payments_screen.dart';
 import 'training_documents_screen.dart';
 
 /// Pilotage métier des sessions par un formateur ou un administrateur.
@@ -306,6 +309,22 @@ class _TrainerSessionsScreenState extends State<TrainerSessionsScreen> {
         section: 1,
       );
 
+  /// Liste limitée aux inscrits de cette formation.
+  Widget _listButton(Formation session, String id, IconData icon, String label,
+          Widget page) =>
+      OutlinedButton.icon(
+          style: _compact,
+          onPressed: () => ShellNav.instance.open(
+              NavItem(
+                  id: '$id-${session.id}',
+                  icon: icon,
+                  label: label,
+                  subtitle: '',
+                  builder: (_) => page),
+              section: 1),
+          icon: Icon(icon),
+          label: Text(label));
+
   void _openGroup(Formation session) => ShellNav.instance.open(
         NavItem(
           id: 'groupe-${session.id}',
@@ -366,6 +385,11 @@ class _TrainerSessionsScreenState extends State<TrainerSessionsScreen> {
                           'demande est validée une par une.',
                           style: TextStyle(color: AppTheme.muted, height: 1.4)),
                       const SizedBox(height: 14),
+                      Text('Toutes les formations',
+                          style: TextStyle(
+                              fontWeight: FontWeight.w700,
+                              color: AppTheme.ink)),
+                      const SizedBox(height: 8),
                       Wrap(spacing: 10, runSpacing: 10, children: [
                         for (final item in trainerSections[1].items)
                           OutlinedButton.icon(
@@ -437,6 +461,14 @@ class _TrainerSessionsScreenState extends State<TrainerSessionsScreen> {
                 onPressed: () => _review(session),
                 icon: const Icon(Icons.how_to_reg_outlined),
                 label: const Text('Demandes')),
+            if (session.sessionStatus != TrainingSessionStatus.draft) ...[
+              _listButton(session, 'participants', Icons.people_alt_outlined,
+                  'Participants', ParticipantsScreen(formation: session)),
+              _listButton(session, 'paiements', Icons.payments_outlined,
+                  'Paiements', PaymentsScreen(formation: session)),
+              _listButton(session, 'admis', Icons.emoji_events_outlined,
+                  'Admis', AdmisScreen(formation: session)),
+            ],
             if (AccountService.instance != null) ...[
               OutlinedButton.icon(
                   style: _compact,
@@ -456,13 +488,15 @@ class _TrainerSessionsScreenState extends State<TrainerSessionsScreen> {
                   onPressed: () => _openGroup(session),
                   icon: const Icon(Icons.groups_outlined),
                   label: const Text('Groupe')),
-            if (next != null)
-              FilledButton.icon(
-                  style: _compact,
-                  onPressed: () => _transition(session, next),
-                  icon: const Icon(Icons.arrow_forward),
-                  label: Text(_action(next))),
           ]),
+          if (next != null) ...[
+            const SizedBox(height: 12),
+            FilledButton.icon(
+                style: _compact,
+                onPressed: () => _transition(session, next),
+                icon: const Icon(Icons.arrow_forward),
+                label: Text(_action(next))),
+          ],
         ]),
       ),
     );
