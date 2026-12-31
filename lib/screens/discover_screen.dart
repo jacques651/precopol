@@ -1,13 +1,17 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 
 import '../config/public_test.dart';
 import '../data/account_service.dart';
+import '../models/enums.dart';
+import '../state/app_state.dart';
 import '../theme/app_theme.dart';
 import '../widgets/ads_card.dart';
 import '../widgets/horizon.dart';
 import '../widgets/page_body.dart';
 import '../widgets/sample_question.dart';
 import '../widgets/space_bar.dart';
+import '../widgets/study_widgets.dart';
 import '../widgets/theme_mode_button.dart';
 import '../widgets/trainers_list.dart';
 import 'account_screen.dart';
@@ -20,8 +24,26 @@ import 'welcome_screen.dart';
 class DiscoverScreen extends StatelessWidget {
   const DiscoverScreen({super.key});
 
-  void _candidate(BuildContext context) =>
+  /// Une personne déjà inscrite retrouve son parcours.
+  void _candidate(BuildContext context) {
+    final state = context.read<AppState>();
+    if (state.hasProfile) {
+      state.switchToCandidat();
+    } else {
       _push(context, const IdentificationScreen());
+    }
+  }
+
+  /// Un formateur connecté ouvre son espace ; les autres déposent une demande.
+  void _trainer(BuildContext context) {
+    final state = context.read<AppState>();
+    final role = state.account?.role;
+    if (role == UserRole.formateur || role == UserRole.admin) {
+      state.enterFormateur();
+    } else {
+      _push(context, const TrainerApplicationScreen());
+    }
+  }
 
   void _push(BuildContext context, Widget screen) =>
       Navigator.push(context, MaterialPageRoute<void>(builder: (_) => screen));
@@ -39,10 +61,8 @@ class DiscoverScreen extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    if (kPublicTest) ...[
-                      const SpaceChoices(),
-                      const SizedBox(height: 44),
-                    ],
+                    AdsCard(empty: _adsInvitation(context)),
+                    const SizedBox(height: 28),
                     _title('Ce que vous trouverez ici'),
                     const SizedBox(height: 8),
                     const _Feature('Cours et fiches',
@@ -56,8 +76,10 @@ class DiscoverScreen extends StatelessWidget {
                     const SizedBox(height: 44),
                     TrainersList(title: _title('Nos formateurs')),
                     SampleQuestion(onStart: () => _candidate(context)),
-                    const SizedBox(height: 44),
-                    const AdsCard(),
+                    if (kPublicTest) ...[
+                      const SizedBox(height: 44),
+                      const SpaceChoices(),
+                    ],
                     // Avec un serveur, chacun entre par son compte.
                     if (!kPublicTest && AccountService.instance == null) ...[
                       const SizedBox(height: 16),
@@ -77,6 +99,21 @@ class DiscoverScreen extends StatelessWidget {
                 ),
               ),
             ),
+          ],
+        ),
+      );
+
+  /// Sans annonce publiée, la place réservée le dit.
+  Widget _adsInvitation(BuildContext context) => StudyCard(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const CardTitle('Annonces'),
+            const SizedBox(height: 8),
+            Text(
+                'Les annonces des formateurs et des partenaires s\'affichent ici. '
+                'Aucune n\'est publiée pour le moment.',
+                style: TextStyle(color: AppTheme.muted, height: 1.4)),
           ],
         ),
       );
@@ -131,10 +168,10 @@ class DiscoverScreen extends StatelessWidget {
                           ],
                         )
                       else ...[
-                        const SizedBox(height: 44),
+                        const SizedBox(height: 28),
                         _pitch(context, 34),
-                        const SizedBox(height: 44),
-                        const Center(child: Sunrise(radius: 100)),
+                        const SizedBox(height: 28),
+                        const Center(child: Sunrise(radius: 64)),
                       ],
                     ],
                   );
@@ -217,13 +254,13 @@ class DiscoverScreen extends StatelessWidget {
                   minimumSize: const Size(0, 54),
                   padding: const EdgeInsets.symmetric(horizontal: 28),
                 ),
-                onPressed: () =>
-                    _push(context, const TrainerApplicationScreen()),
+                onPressed: () => _trainer(context),
                 child: const Text('Je suis formateur'),
               ),
             ],
           ),
-          if (AccountService.instance != null) ...[
+          if (AccountService.instance != null &&
+              context.watch<AppState>().account == null) ...[
             const SizedBox(height: 8),
             TextButton(
               style: TextButton.styleFrom(

@@ -89,6 +89,7 @@ class _RootRouter extends StatelessWidget {
       return const StartupScreen();
     }
 
+    if (state.atEntrance) return const DiscoverScreen();
     if (state.isAdmin) return const AdminHomeScreen();
     if (state.isFormateur) return const FormateurHomeScreen();
     if (!state.hasProfile) return const DiscoverScreen();

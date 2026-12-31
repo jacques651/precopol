@@ -379,7 +379,8 @@ class HorizonMenu extends StatelessWidget {
                   onTap: () => ShellNav.instance.selectSection(i),
                   child: InkWell(
                     onTap: () => ShellNav.instance.selectSection(i),
-                    child: Center(
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 3),
                       child: FittedBox(
                         fit: BoxFit.scaleDown,
                         child: Text(

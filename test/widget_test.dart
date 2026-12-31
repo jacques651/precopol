@@ -21,6 +21,8 @@ class TestAppState extends AppState {
   final bool isFormateurValue;
 
   @override
+  bool get atEntrance => !isAdminValue && !isFormateurValue;
+  @override
   bool get loading => loadingValue;
 
   @override

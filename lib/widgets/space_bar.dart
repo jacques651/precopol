@@ -53,6 +53,11 @@ Future<void> _changeSpace(AppState state, UserRole space) async {
   }
 }
 
+/// Revient à l'espace public, ouvert à tous.
+Future<void> openPublicSpace(AppState state) async {
+  if (await ShellNav.instance.closePages()) state.openEntrance();
+}
+
 /// Rappelle en haut de chaque page l'espace où l'on se trouve et permet d'en
 /// changer. Rien ne s'affiche si la personne n'a qu'un espace.
 class SpaceBar extends StatelessWidget {
@@ -64,9 +69,7 @@ class SpaceBar extends StatelessWidget {
   Widget build(BuildContext context) {
     final state = context.watch<AppState>();
     final spaces = openSpaces(test: kPublicTest, account: state.account?.role);
-    final shown = spaces.length > 1 &&
-        !state.loading &&
-        (state.isAdmin || state.isFormateur || state.hasProfile);
+    final shown = spaces.length > 1 && !state.loading;
     final media = MediaQuery.of(context);
     return Column(
       children: [
@@ -85,7 +88,8 @@ class SpaceBar extends StatelessWidget {
   Widget _bar(AppState state, List<UserRole> spaces, MediaQueryData media) {
     final wide = media.size.width >= 700;
     final where = Text(
-      'Vous êtes dans l\'espace ${state.role.label.toLowerCase()}',
+      'Vous êtes dans l\'espace '
+      '${state.atEntrance ? 'public' : state.role.label.toLowerCase()}',
       maxLines: 1,
       overflow: TextOverflow.ellipsis,
       style: const TextStyle(
@@ -93,7 +97,15 @@ class SpaceBar extends StatelessWidget {
     );
     final choices = Row(
       children: [
-        for (final space in spaces) Expanded(child: _choice(state, space)),
+        _choice(
+            label: 'Public',
+            selected: state.atEntrance,
+            open: () => openPublicSpace(state)),
+        for (final space in spaces)
+          _choice(
+              label: space.label,
+              selected: !state.atEntrance && state.role == space,
+              open: () => _changeSpace(state, space)),
       ],
     );
     return Material(
@@ -103,49 +115,58 @@ class SpaceBar extends StatelessWidget {
         child: wide
             ? Row(children: [
                 Expanded(child: where),
-                SizedBox(width: 440, child: choices),
+                SizedBox(width: 520, child: choices),
               ])
             : Column(children: [where, const SizedBox(height: 4), choices]),
       ),
     );
   }
 
-  Widget _choice(AppState state, UserRole space) {
-    final selected = state.role == space;
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 3),
-      child: Semantics(
-        button: true,
-        selected: selected,
-        label: 'Espace ${space.label.toLowerCase()}',
-        excludeSemantics: true,
-        onTap: selected ? null : () => _changeSpace(state, space),
-        child: InkWell(
-          borderRadius: BorderRadius.circular(20),
-          onTap: selected ? null : () => _changeSpace(state, space),
-          child: Ink(
-            height: 40,
-            decoration: BoxDecoration(
-              color: selected ? AppTheme.frameAccent : null,
+  /// Un nom long prend plus de place : les quatre tiennent sur un téléphone.
+  Widget _choice(
+          {required String label,
+          required bool selected,
+          required VoidCallback open}) =>
+      Expanded(
+        flex: label.length + 5,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 2),
+          child: Semantics(
+            button: true,
+            selected: selected,
+            label: 'Espace ${label.toLowerCase()}',
+            excludeSemantics: true,
+            onTap: selected ? null : open,
+            child: InkWell(
               borderRadius: BorderRadius.circular(20),
-              border: Border.all(color: AppTheme.frameAccent),
-            ),
-            child: Center(
-              child: Text(
-                space.label,
-                maxLines: 1,
-                style: TextStyle(
-                  color: selected ? AppTheme.frame : AppTheme.frameAccent,
-                  fontSize: 13,
-                  fontWeight: FontWeight.w700,
+              onTap: selected ? null : open,
+              child: Ink(
+                height: 40,
+                padding: const EdgeInsets.symmetric(horizontal: 6),
+                decoration: BoxDecoration(
+                  color: selected ? AppTheme.frameAccent : null,
+                  borderRadius: BorderRadius.circular(20),
+                  border: Border.all(color: AppTheme.frameAccent),
+                ),
+                child: Center(
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text(
+                      label,
+                      maxLines: 1,
+                      style: TextStyle(
+                        color: selected ? AppTheme.frame : AppTheme.frameAccent,
+                        fontSize: 13,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ),
                 ),
               ),
             ),
           ),
         ),
-      ),
-    );
-  }
+      );
 }
 
 /// Les trois espaces, sur la page de démarrage de la version de test.

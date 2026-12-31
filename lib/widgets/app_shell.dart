@@ -76,6 +76,7 @@ class AppShell extends StatelessWidget {
             : UserRole.candidat;
     final media = MediaQuery.of(context);
     final signedIn = !state.loading &&
+        !state.atEntrance &&
         (state.isAdmin || state.isFormateur || state.hasProfile);
     ShellNav.instance.syncRole(signedIn ? role : null);
     final wide = signedIn && media.size.width >= breakpoint;

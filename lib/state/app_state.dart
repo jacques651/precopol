@@ -47,6 +47,8 @@ class AppState extends ChangeNotifier {
 
   bool _loading = true;
 
+  bool _atEntrance = true;
+
   // ============================================================
   // GETTERS
   // ============================================================
@@ -72,6 +74,16 @@ class AppState extends ChangeNotifier {
   bool get loading => _loading;
 
   bool get hasProfile => _user != null;
+
+  /// L'espace public est la première page à chaque ouverture, même pour une
+  /// personne déjà inscrite.
+  bool get atEntrance => _atEntrance;
+
+  /// Revient à l'espace public. Le profil et l'espace ouvert sont conservés.
+  void openEntrance() {
+    _atEntrance = true;
+    notifyListeners();
+  }
 
   Cycle? get cycle => _user?.cycle;
 
@@ -213,7 +225,9 @@ class AppState extends ChangeNotifier {
   }
 
   /// Rattache l'appareil au compte qui vient d'être ouvert ou relu.
-  Future<void> useAccount(Account account) async {
+  /// [enter] ouvre aussi l'espace : après une connexion, pas en arrière-plan.
+  Future<void> useAccount(Account account, {bool enter = false}) async {
+    if (enter) _atEntrance = false;
     _user = await _users.adopt(
       account,
       previousAccountId: await _settings.get(_kAccountId),
@@ -302,6 +316,7 @@ class AppState extends ChangeNotifier {
     );
 
     _role = UserRole.candidat;
+    _atEntrance = false;
 
     await _settings.set(
       SettingsRepository.kUserRole,
@@ -333,6 +348,7 @@ class AppState extends ChangeNotifier {
     final cleanCode = (account?.id ?? code).trim();
 
     _role = UserRole.formateur;
+    _atEntrance = false;
 
     // Nouvelle session : on remplace toujours le nom (même vide) pour ne pas
     // conserver l'identité d'un formateur précédent.
@@ -374,6 +390,7 @@ class AppState extends ChangeNotifier {
   Future<bool> enterAdmin() async {
     if (!_canUse(UserRole.admin)) return false;
     _role = UserRole.admin;
+    _atEntrance = false;
 
     await _settings.set(
       SettingsRepository.kUserRole,
@@ -391,6 +408,7 @@ class AppState extends ChangeNotifier {
   /// Revient à l'espace candidat sans supprimer le profil.
   Future<void> switchToCandidat() async {
     _role = UserRole.candidat;
+    _atEntrance = false;
 
     await _settings.set(
       SettingsRepository.kUserRole,
@@ -446,6 +464,7 @@ class AppState extends ChangeNotifier {
     await _users.clear();
 
     _user = null;
+    _atEntrance = true;
     _role = UserRole.candidat;
     _formateurName = '';
 

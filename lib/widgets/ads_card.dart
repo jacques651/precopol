@@ -12,7 +12,10 @@ import 'study_widgets.dart';
 /// Annonces validées, sur l'accueil du candidat. Rien ne s'affiche hors ligne,
 /// ou s'il n'y en a pas.
 class AdsCard extends StatefulWidget {
-  const AdsCard({super.key});
+  const AdsCard({super.key, this.empty = const SizedBox.shrink()});
+
+  /// À la place des annonces quand il n'y en a aucune.
+  final Widget empty;
 
   @override
   State<AdsCard> createState() => _AdsCardState();
@@ -58,7 +61,7 @@ class _AdsCardState extends State<AdsCard> {
 
   @override
   Widget build(BuildContext context) => _ads.isEmpty
-      ? const SizedBox.shrink()
+      ? widget.empty
       : Padding(
           padding: const EdgeInsets.only(bottom: 16),
           child: StudyCard(

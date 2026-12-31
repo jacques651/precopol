@@ -64,10 +64,14 @@ class _TrainersListState extends State<TrainersList> {
     final known = _known(context.read<AppState>());
     final request = ++_request;
     try {
-      final value = (
-        cards: await service.publicTrainers(),
-        links: known ? await service.myTrainers() : <TrainerLink>[],
-      );
+      final cards = await service.publicTrainers();
+      var links = known ? data?.links ?? <TrainerLink>[] : <TrainerLink>[];
+      try {
+        if (known) links = await service.myTrainers();
+      } on AccountException {
+        // La liste publique reste utile sans l'état des demandes.
+      }
+      final value = (cards: cards, links: links);
       if (!mounted || request != _request) return;
       setState(() {
         data = value;
@@ -178,6 +182,7 @@ class _TrainersListState extends State<TrainersList> {
 
   Widget _row(TrainerCard card) {
     final link = _linkOf(card);
+    final mine = context.read<AppState>().account?.id == card.id;
     final about = [card.city, card.specialties]
         .map((text) => text.trim())
         .where((text) => text.isNotEmpty)
@@ -185,11 +190,11 @@ class _TrainersListState extends State<TrainersList> {
     // Une ligne, un seul bouton pour les lecteurs d'écran.
     return MergeSemantics(
         child: Semantics(
-            button: true,
+            button: !mine,
             child: Material(
               type: MaterialType.transparency,
               child: InkWell(
-                onTap: () => _open(card),
+                onTap: mine ? null : () => _open(card),
                 child: Container(
                   padding: const EdgeInsets.symmetric(vertical: 16),
                   decoration: BoxDecoration(
@@ -230,7 +235,7 @@ class _TrainersListState extends State<TrainersList> {
                         ),
                       ),
                       const SizedBox(width: 12),
-                      Text(link?.status.label ?? 'Suivre',
+                      Text(mine ? 'Vous' : link?.status.label ?? 'Suivre',
                           style: TextStyle(
                               color: AppTheme.accent,
                               fontWeight: FontWeight.w700)),

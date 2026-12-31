@@ -1,11 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:police_concours_bf/app.dart';
 import 'package:police_concours_bf/config/public_test.dart';
 import 'package:police_concours_bf/config/server_config.dart';
 import 'package:police_concours_bf/data/local_sharing.dart';
 import 'package:police_concours_bf/data/sharing_service.dart';
 import 'package:police_concours_bf/models/enums.dart';
 import 'package:police_concours_bf/screens/discover_screen.dart';
+import 'package:police_concours_bf/screens/main_scaffold.dart';
 import 'package:police_concours_bf/screens/welcome_screen.dart';
 import 'package:police_concours_bf/state/app_state.dart';
 import 'package:police_concours_bf/widgets/premium_gate.dart';
@@ -15,9 +17,23 @@ import 'package:provider/provider.dart';
 /// Change d'espace sans base de données.
 class _MemoryState extends AppState {
   var _space = UserRole.candidat;
+  var _public = false;
+
+  @override
+  bool get atEntrance => _public;
+
+  @override
+  void openEntrance() {
+    _public = true;
+    notifyListeners();
+  }
+
+  @override
+  Future<void> switchToCandidat() async => _enter(UserRole.candidat);
 
   void _enter(UserRole space) {
     _space = space;
+    _public = false;
     notifyListeners();
   }
 
@@ -104,6 +120,9 @@ void main() {
     await tester.pump();
     expect(
         find.text('Vous êtes dans l\'espace administrateur'), findsOneWidget);
+    await tester.tap(find.text('Public'));
+    await tester.pump();
+    expect(find.text('Vous êtes dans l\'espace public'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
@@ -119,6 +138,21 @@ void main() {
           child: (_) => const Text('Corrigé complet'),
         ));
     expect(find.text('Corrigé complet'), findsOneWidget);
+  });
+
+  testWidgets('une personne déjà inscrite arrive aussi dans l\'espace public',
+      (tester) async {
+    final state = _MemoryState()..openEntrance();
+    await tester.pumpWidget(ChangeNotifierProvider<AppState>.value(
+        value: state, child: const PoliceConcoursApp()));
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.byType(DiscoverScreen), findsOneWidget);
+    expect(find.text('Annonces'), findsOneWidget);
+    await tester.tap(find.text('Je suis candidat'));
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.byType(MainScaffold), findsOneWidget);
+    await tester.pumpWidget(const SizedBox());
+    await tester.pump(const Duration(seconds: 5));
   });
 
   testWidgets('la page de démarrage propose une question d\'essai',

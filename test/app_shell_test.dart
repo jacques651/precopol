@@ -15,6 +15,8 @@ import 'package:provider/provider.dart';
 
 class _CandidateState extends AppState {
   @override
+  bool get atEntrance => false;
+  @override
   bool get loading => false;
   @override
   bool get hasProfile => true;

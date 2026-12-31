@@ -12,6 +12,7 @@ import 'package:provider/provider.dart';
 
 class _Server extends Fake implements AccountService {
   var online = true;
+  var linksFail = false;
   final links = <TrainerLink>[];
 
   @override
@@ -19,11 +20,13 @@ class _Server extends Fake implements AccountService {
     if (!online) throw const AccountException('Hors ligne', offline: true);
     return const [
       TrainerCard(id: 't', name: 'Centre A', city: 'Bobo', bio: 'Vingt ans.'),
+      TrainerCard(id: 'moi', name: 'Mon centre'),
     ];
   }
 
   @override
-  Future<List<TrainerLink>> myTrainers() async => [...links];
+  Future<List<TrainerLink>> myTrainers() async =>
+      linksFail ? throw const AccountException('Panne') : [...links];
 
   @override
   Future<void> requestTrainerLink(String trainerId,
@@ -51,7 +54,10 @@ class _State extends AppState {
   Account? get account => signedIn ? _Account() : null;
 }
 
-class _Account extends Fake implements Account {}
+class _Account extends Fake implements Account {
+  @override
+  String get id => 'moi';
+}
 
 void main() {
   late _Server server;
@@ -76,7 +82,7 @@ void main() {
   testWidgets('le candidat demande à suivre un formateur, puis annule',
       (tester) async {
     await show(tester, list, signedIn: true);
-    await tester.tap(find.text('Suivre'));
+    await tester.tap(find.text('Suivre').first);
     await tester.pumpAndSettle();
     expect(find.text('Vingt ans.'), findsOneWidget);
     await tester.enterText(find.byType(TextField), 'Bonjour');
@@ -89,6 +95,7 @@ void main() {
     await tester.tap(find.text('Annuler ma demande'));
     await tester.pumpAndSettle();
     expect(find.text('Suivre'), findsOneWidget);
+    expect(find.text('Vous'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
@@ -113,6 +120,13 @@ void main() {
     server.online = true;
     await tester.tap(find.text('Réessayer'));
     await tester.pumpAndSettle();
+    expect(find.text('Centre A'), findsOneWidget);
+  });
+
+  testWidgets('la liste reste lisible sans l\'état des demandes',
+      (tester) async {
+    server.linksFail = true;
+    await show(tester, list, signedIn: true);
     expect(find.text('Centre A'), findsOneWidget);
   });
 

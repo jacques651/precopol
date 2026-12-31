@@ -134,7 +134,7 @@ class _AccountScreenState extends State<AccountScreen> {
       }
       if (account == null) return;
       final openSpace = _step == _Step.signIn && !kPublicTest;
-      await state.useAccount(account);
+      await state.useAccount(account, enter: true);
       if (openSpace) {
         if (account.role == UserRole.admin) await state.enterAdmin();
         if (account.role == UserRole.formateur) await state.enterFormateur();

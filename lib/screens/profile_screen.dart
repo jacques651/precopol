@@ -18,6 +18,7 @@ import '../widgets/appearance_tile.dart';
 import '../widgets/exam_date.dart';
 import '../widgets/page_body.dart';
 import '../widgets/pastel_tile.dart';
+import '../widgets/space_bar.dart';
 import '../widgets/study_widgets.dart';
 import '../widgets/tile_grid.dart';
 import 'account_screen.dart';
@@ -238,6 +239,13 @@ class _ProfileScreenState extends State<ProfileScreen> {
   }
 
   List<Widget> _settings(BuildContext context, AppState state) => [
+        _tile(
+          context,
+          icon: Icons.public,
+          title: 'Espace public',
+          subtitle: 'Accueil, annonces et liste des formateurs',
+          onTap: () => openPublicSpace(state),
+        ),
         const AppearanceTile(),
         _tile(
           context,
@@ -366,11 +374,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
               icon: Icons.school_outlined,
               title: 'Devenir formateur',
               subtitle: 'Déposer ou suivre ma demande',
-              onTap: () => _push(
-                  context,
-                  state.account == null
-                      ? const AccountScreen(create: true)
-                      : const TrainerApplicationScreen()),
+              onTap: () => _push(context, const TrainerApplicationScreen()),
             );
     }
     return FutureBuilder<TrainerApplication?>(
