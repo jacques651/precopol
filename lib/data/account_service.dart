@@ -79,6 +79,9 @@ abstract class AccountService {
   Future<List<SharedContent>> contentsAfter(int version, {required int limit});
   Future<void> publishContents(List<SharedContent> contents);
 
+  /// Parties réservées de ces contenus. Vide sans abonnement Premium.
+  Future<Map<String, Map<String, Object?>>> premiumContents(List<String> keys);
+
   /// Sessions et demandes que ce compte a le droit de voir.
   Future<TrainingRows> trainings();
 
@@ -401,6 +404,20 @@ class SupabaseAccountService implements AccountService {
         .order('version', ascending: true)
         .limit(limit));
     return rows.map(SharedContent.fromMap).toList();
+  }
+
+  @override
+  Future<Map<String, Map<String, Object?>>> premiumContents(
+      List<String> keys) async {
+    if (_client.auth.currentUser == null) return const {};
+    final rows = await _run(() => _client
+        .from('premium_contents')
+        .select('key, payload')
+        .inFilter('key', keys));
+    return {
+      for (final row in rows)
+        row['key'] as String: (row['payload'] as Map).cast<String, Object?>(),
+    };
   }
 
   @override

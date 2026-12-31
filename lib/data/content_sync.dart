@@ -89,6 +89,12 @@ class ContentSync {
     ),
   };
 
+  /// Champs que le serveur garde pour les abonnés d'un contenu réservé.
+  static const Map<String, List<String>> _reserved = {
+    'past_paper': ['correction'],
+    'mock_exam': ['statement', 'correction'],
+  };
+
   final _settings = SettingsRepository();
   final _uuid = const Uuid();
   Future<void> _queue = Future<void>.value();
@@ -182,7 +188,7 @@ class ContentSync {
     var cursor = int.tryParse(await _settings.get(_kCursor) ?? '') ?? 0;
     while (true) {
       final page = await service.contentsAfter(cursor, limit: _pageSize);
-      if (page.isEmpty) return;
+      if (page.isEmpty) return _receivePremium(db, service);
       cursor = page.last.version;
       await db.transaction((txn) async {
         for (final item in page) {
@@ -199,6 +205,45 @@ class ContentSync {
           conflictAlgorithm: ConflictAlgorithm.replace,
         );
       });
+    }
+  }
+
+  /// Complète les contenus dont la partie réservée manque encore. Le serveur ne
+  /// l'envoie qu'aux abonnés et à l'administrateur.
+  Future<void> _receivePremium(Database db, AccountService service) async {
+    for (final kind in _reserved.keys) {
+      final table = _kinds[kind]!.table;
+      final rows = await db.rawQuery('''
+        SELECT s.key, s.local_id FROM content_sync s
+        INNER JOIN $table c ON c.id = s.local_id
+        WHERE s.kind = ? AND c.premium_locked = 1
+      ''', [kind]);
+      for (var i = 0; i < rows.length; i += _pageSize) {
+        final page = rows.skip(i).take(_pageSize);
+        final parts = await service
+            .premiumContents([for (final row in page) row['key'] as String]);
+        if (parts.isEmpty) return;
+        await db.transaction((txn) async {
+          for (final row in page) {
+            final part = parts[row['key']];
+            if (part == null) continue;
+            final id = row['local_id'] as int;
+            await txn.update(
+                table,
+                {
+                  for (final column in _reserved[kind]!)
+                    column: part[column] ?? '',
+                  'premium_locked': 0,
+                },
+                where: 'id = ?',
+                whereArgs: [id]);
+            final saved =
+                await txn.query(table, where: 'id = ?', whereArgs: [id]);
+            await _remember(txn, kind, id, row['key'] as String,
+                _encode(await _payloadOf(txn, kind, saved.first)));
+          }
+        });
+      }
     }
   }
 
@@ -232,8 +277,17 @@ class ContentSync {
       return;
     }
 
+    final reserved = _reserved[item.kind];
+    final isPremium = reserved != null && item.payload['is_premium'] == 1;
     final values = <String, Object?>{
       for (final column in kind.columns) column: item.payload[column],
+      if (reserved != null) ...{
+        'is_premium': isPremium ? 1 : 0,
+        'premium_locked':
+            isPremium && !item.payload.containsKey('correction') ? 1 : 0,
+        if (isPremium)
+          for (final column in reserved) column: item.payload[column] ?? '',
+      },
       if (item.kind == 'question' || item.kind == 'mock_exam') 'is_draft': 0,
       if (item.kind == 'knowledge')
         'updated_at': DateTime.now().toIso8601String(),
@@ -283,7 +337,10 @@ class ContentSync {
         final payload = await _payloadOf(db, name, row);
         final json = _encode(payload);
         if (previous?['synced'] == json) continue;
-        if (_isOnlyFile(name, row) || utf8.encode(json).length > _maxBytes) {
+        // Sans sa partie réservée, le contenu serait publié vide.
+        if (row['premium_locked'] == 1 ||
+            _isOnlyFile(name, row) ||
+            utf8.encode(json).length > _maxBytes) {
           heldBack++;
           continue;
         }
@@ -325,6 +382,7 @@ class ContentSync {
       DatabaseExecutor db, String kind, Map<String, Object?> row) async {
     return {
       for (final column in _kinds[kind]!.columns) column: row[column],
+      if (row['is_premium'] == 1) 'is_premium': 1,
       if (kind == 'question')
         'options': [
           for (final option in await db.query('options',

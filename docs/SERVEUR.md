@@ -69,7 +69,14 @@ clé saisies à la main, ne sont pas repris.
 
 L'administrateur crée les offres et valide les demandes dans « Premium », après
 avoir été payé en dehors de l'application. Un renouvellement prolonge la période
-en cours. L'appareil garde la date de fin pour fonctionner hors ligne. Les
+en cours.
+
+Un corrigé d'annale ou un examen blanc devient réservé avec la case « réservé au
+Premium » de son formulaire, puis « Publier ». Le serveur garde alors la partie
+réservée et ne l'envoie qu'aux abonnés. Limite : une annale livrée avec
+l'application reste présente dans ses fichiers, même réservée ensuite.
+
+L'appareil garde la date de fin pour fonctionner hors ligne. Les
 offres créées avant le serveur sont à recréer.
 
 ## Tests des règles d'accès

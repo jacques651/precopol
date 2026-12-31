@@ -7,17 +7,18 @@ import '../data/repositories/candidate_training_repository.dart';
 import '../data/repositories/formation_participant_repository.dart';
 import '../data/repositories/settings_repository.dart';
 import '../data/training_sync.dart';
-import '../models/enums.dart';
-import '../navigation/app_sections.dart';
 import '../navigation/shell_nav.dart';
 import '../state/app_state.dart';
 import '../theme/app_theme.dart';
 import '../utils/app_logger.dart';
 import '../widgets/page_body.dart';
+import '../widgets/study_widgets.dart';
+import '../widgets/training_card.dart';
 import 'coming_soon_screen.dart';
+import 'group_chat_screen.dart';
 import 'join_formation_screen.dart';
 
-/// Mes formations : toutes les demandes, sessions actives et archives.
+/// Formations du candidat : celles qu'il suit, puis celles qui sont terminées.
 class TrainingHubScreen extends StatefulWidget {
   const TrainingHubScreen({super.key});
   @override
@@ -59,8 +60,8 @@ class _TrainingHubScreenState extends State<TrainingHubScreen> {
           .cancelEnrollment(item.enrollment.id);
     } catch (error) {
       if (mounted) {
-        ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text('$error')));
+        ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text('$error'.replaceFirst('Bad state: ', ''))));
       }
     }
     if (mounted) await _read();
@@ -89,76 +90,90 @@ class _TrainingHubScreenState extends State<TrainingHubScreen> {
         context,
         MaterialPageRoute(
             builder: (_) => kPublicTest
-                ? const ComingSoonScreen(title: 'Demander une session')
+                ? const ComingSoonScreen(title: 'Rejoindre une formation')
                 : const JoinFormationScreen()));
     await _load();
   }
 
   /// Les échanges d'une formation se trouvent avec elle.
-  Widget _groups() {
-    final item = candidateSections[3].items.first;
-    return Card(
-      child: ListTile(
-        leading: Icon(item.icon, color: AppTheme.accent),
-        title: Text(item.label,
-            style: const TextStyle(fontWeight: FontWeight.w700)),
-        subtitle: Text(item.caption),
-        trailing: Icon(Icons.chevron_right, color: AppTheme.muted),
-        onTap: () => ShellNav.instance.open(item, section: 3),
+  void _openGroup(CandidateTraining item) => ShellNav.instance.open(
+        NavItem(
+          id: 'groupe-${item.formation.id}',
+          icon: Icons.groups_outlined,
+          label: 'Groupe de la formation',
+          subtitle: '',
+          builder: (_) => GroupChatScreen(
+            sessionId: item.formation.id,
+            sessionName: item.formation.name,
+            leads: false,
+            canWrite: item.enrollment.canUsePrivateSpace &&
+                !item.formation.isReadOnly,
+          ),
+        ),
+        section: 3,
+      );
+
+  Widget _card(CandidateTraining item) => Padding(
+        padding: const EdgeInsets.only(bottom: 14),
+        child: TrainingCard(
+          training: item,
+          onOpenGroup:
+              AccountService.instance == null ? null : () => _openGroup(item),
+          onCancel: () => _cancel(item),
+        ),
+      );
+
+  Widget _joinCard() => StudyCard(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const CardTitle('Rejoindre une formation'),
+            const SizedBox(height: 8),
+            Text(
+                'Demandez le code de la session à votre formateur. Il valide '
+                'ensuite votre inscription.',
+                style: TextStyle(color: AppTheme.muted, height: 1.4)),
+            const SizedBox(height: 14),
+            FilledButton(onPressed: _join, child: const Text('Saisir un code')),
+          ],
+        ),
+      );
+
+  @override
+  Widget build(BuildContext context) {
+    final current = _items.where((item) => !TrainingCard.isPast(item));
+    final past = _items.where(TrainingCard.isPast);
+    return Scaffold(
+      appBar: AppBar(title: const Text('Formations')),
+      body: PageBody.narrow(
+        child: _loading
+            ? const Center(child: CircularProgressIndicator())
+            : RefreshIndicator(
+                onRefresh: _reload,
+                child: ListView(
+                  physics: const AlwaysScrollableScrollPhysics(),
+                  padding: const EdgeInsets.fromLTRB(16, 20, 16, 28),
+                  children: [
+                    Text(
+                        current.isEmpty
+                            ? 'Une formation avec un formateur complète vos '
+                                'révisions. Elle n\'est pas obligatoire.'
+                            : 'Vos cours avec un formateur, en ligne ou en '
+                                'centre.',
+                        style: TextStyle(color: AppTheme.muted, height: 1.4)),
+                    const SizedBox(height: 16),
+                    for (final item in current) _card(item),
+                    _joinCard(),
+                    if (past.isNotEmpty) ...[
+                      const SizedBox(height: 24),
+                      const CardTitle('Terminées ou sans suite'),
+                      const SizedBox(height: 12),
+                      for (final item in past) _card(item),
+                    ],
+                  ],
+                ),
+              ),
       ),
     );
   }
-
-  @override
-  Widget build(BuildContext context) => Scaffold(
-        appBar: AppBar(title: const Text('Formations')),
-        floatingActionButton: FloatingActionButton.extended(
-            onPressed: _join,
-            icon: const Icon(Icons.add),
-            label: const Text('Demander une session')),
-        body: PageBody(
-            child: _loading
-                ? const Center(child: CircularProgressIndicator())
-                : RefreshIndicator(
-                    onRefresh: _reload,
-                    child: ListView(
-                        physics: const AlwaysScrollableScrollPhysics(),
-                        padding: const EdgeInsets.fromLTRB(16, 16, 16, 90),
-                        children: [
-                          Text('Demandes, formations actives et terminées',
-                              style: TextStyle(
-                                  fontSize: 18,
-                                  fontWeight: FontWeight.w800,
-                                  color: AppTheme.primary)),
-                          const SizedBox(height: 12),
-                          if (_items.isEmpty)
-                            const Card(
-                                child: Padding(
-                                    padding: EdgeInsets.all(18),
-                                    child: Text(
-                                        'Vous ne suivez encore aucune formation. Votre compte candidat reste indépendant.'))),
-                          for (final item in _items)
-                            Card(
-                                margin: const EdgeInsets.only(bottom: 10),
-                                child: ListTile(
-                                    leading: Icon(Icons.school_outlined,
-                                        color: AppTheme.primary),
-                                    title: Text(item.formation.name,
-                                        style: const TextStyle(
-                                            fontWeight: FontWeight.w800)),
-                                    subtitle: Text(
-                                        '${item.enrollment.enrollmentStatus.label} · ${item.enrollment.accessStatus.label}'),
-                                    trailing: AccountService.instance != null &&
-                                            item.enrollment.enrollmentStatus ==
-                                                TrainingEnrollmentStatus.pending
-                                        ? TextButton(
-                                            onPressed: () => _cancel(item),
-                                            child: const Text('Annuler'))
-                                        : Chip(
-                                            label: Text(item.formation
-                                                .sessionStatus.label)))),
-                          const SizedBox(height: 8),
-                          _groups(),
-                        ]))),
-      );
 }

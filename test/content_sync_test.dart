@@ -6,8 +6,12 @@ import 'package:police_concours_bf/data/account_service.dart';
 import 'package:police_concours_bf/data/app_database.dart';
 import 'package:police_concours_bf/data/content_sync.dart';
 import 'package:police_concours_bf/data/repositories/knowledge_repository.dart';
+import 'package:police_concours_bf/data/repositories/mock_exam_repository.dart';
+import 'package:police_concours_bf/data/repositories/past_paper_repository.dart';
 import 'package:police_concours_bf/data/repositories/quiz_repository.dart';
 import 'package:police_concours_bf/models/knowledge_entry.dart';
+import 'package:police_concours_bf/models/mock_exam.dart';
+import 'package:police_concours_bf/models/past_paper.dart';
 import 'package:police_concours_bf/models/shared_content.dart';
 import 'package:police_concours_bf/widgets/content_publish_card.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
@@ -20,6 +24,21 @@ class _Server extends Fake implements AccountService {
 
   /// Le serveur enregistre, mais sa réponse se perd.
   var loseAnswer = false;
+
+  /// Parties réservées, séparées comme par le vrai serveur.
+  final reserved = <String, Map<String, Object?>>{};
+  var premium = false;
+
+  @override
+  Future<Map<String, Map<String, Object?>>> premiumContents(
+      List<String> keys) async {
+    if (!online) throw _offline;
+    return {
+      if (premium)
+        for (final key in keys)
+          if (reserved[key] case final part?) key: part,
+    };
+  }
 
   static const _offline = AccountException('Hors ligne', offline: true);
 
@@ -36,6 +55,15 @@ class _Server extends Fake implements AccountService {
   Future<void> publishContents(List<SharedContent> items) async {
     if (!online) throw _offline;
     for (final item in items) {
+      if (item.payload['is_premium'] == 1) {
+        reserved[item.key] = {
+          for (final field in [
+            if (item.kind == 'mock_exam') 'statement',
+            'correction'
+          ])
+            field: item.payload.remove(field),
+        };
+      }
       contents[item.key] =
           SharedContent.fromMap({...item.toMap(), 'version': ++version});
     }
@@ -96,6 +124,60 @@ void main() {
       (await quiz.adminQuestionsForCategory(1))
           .firstWhere((q) => q.text == text)
           .id;
+
+  test('la partie réservée n\'arrive qu\'aux abonnés', () async {
+    final papers = PastPaperRepository();
+    final exams = MockExamRepository();
+    await papers.add(const PastPaper(
+        year: 2024,
+        title: 'Réservée',
+        cycleRestrict: 'OFFICIER',
+        statement: 'Énoncé',
+        correction: 'Corrigé',
+        isPremium: true));
+    await exams.add(const MockExam(
+        cycle: 'OFFICIER',
+        title: 'Blanc',
+        statement: 'Sujet',
+        correction: 'Solution',
+        isPremium: true));
+    server.premium = true;
+    await sync.publish();
+    Future<PastPaper> paper() async => (await papers.adminForCycle('OFFICIER'))
+        .firstWhere((p) => p.title == 'Réservée');
+    Future<MockExam> exam() async =>
+        (await exams.adminForCycle('OFFICIER')).single;
+
+    // Chez l'administrateur, le retour du serveur ne vide rien.
+    await sync.pull(isAdmin: true);
+    expect((await paper()).correction, 'Corrigé');
+    expect((await sync.pendingChanges()).total, 0);
+
+    // Un autre administrateur, sans la partie réservée, ne peut pas la vider.
+    server.premium = false;
+    await device('admin2');
+    await sync.pull(isAdmin: true);
+    final db = await AppDatabase.instance.database;
+    await db.update('past_papers', {'title': 'Changée'},
+        where: 'title = ?', whereArgs: ['Réservée']);
+    final changes = await sync.pendingChanges();
+    expect([changes.total, changes.heldBack], [0, 1]);
+
+    await device('candidat');
+    await sync.pull(isAdmin: false);
+    expect((await paper()).statement, 'Énoncé');
+    expect((await paper()).correction, isEmpty);
+    expect((await paper()).premiumLocked, isTrue);
+    expect((await exam()).statement, isEmpty);
+
+    // Abonné ensuite, sans nouvelle publication.
+    server.premium = true;
+    await sync.pull(isAdmin: false);
+    expect((await paper()).correction, 'Corrigé');
+    expect((await paper()).premiumLocked, isFalse);
+    expect((await exam()).statement, 'Sujet');
+    expect((await exam()).correction, 'Solution');
+  });
 
   test('une installation neuve n\'a rien à envoyer', () async {
     expect((await sync.pendingChanges()).total, 0);

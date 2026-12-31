@@ -317,6 +317,7 @@ class _PastPaperFormScreenState extends State<PastPaperFormScreen> {
   String? _filePath;
   String? _fileName;
   String _concoursType = 'TOUS';
+  bool _isPremium = false;
   bool _saving = false;
 
   @override
@@ -333,6 +334,7 @@ class _PastPaperFormScreenState extends State<PastPaperFormScreen> {
     _filePath = p?.filePath ?? widget.initialFilePath;
     _fileName = p?.fileName ?? widget.initialFileName;
     _concoursType = p?.concoursType ?? 'TOUS';
+    _isPremium = p?.isPremium ?? false;
   }
 
   @override
@@ -359,6 +361,7 @@ class _PastPaperFormScreenState extends State<PastPaperFormScreen> {
       filePath: _filePath,
       fileName: _fileName,
       concoursType: _concoursType,
+      isPremium: _isPremium,
     );
     if (paper.id == null) {
       await _repo.add(paper);
@@ -465,7 +468,15 @@ class _PastPaperFormScreenState extends State<PastPaperFormScreen> {
               minLines: 3,
               maxLines: 12,
             ),
-            const SizedBox(height: 20),
+            const SizedBox(height: 8),
+            SwitchListTile(
+              contentPadding: EdgeInsets.zero,
+              title: const Text('Corrigé réservé au Premium'),
+              subtitle: const Text('L\'énoncé reste visible par tous'),
+              value: _isPremium,
+              onChanged: (value) => setState(() => _isPremium = value),
+            ),
+            const SizedBox(height: 12),
             FilledButton.icon(
               icon: _saving
                   ? const SizedBox(

@@ -7,6 +7,8 @@ import 'package:police_concours_bf/data/app_database.dart';
 import 'package:police_concours_bf/data/repositories/premium_repository.dart';
 import 'package:police_concours_bf/models/account.dart';
 import 'package:police_concours_bf/models/enums.dart';
+import 'package:police_concours_bf/models/past_paper.dart';
+import 'package:police_concours_bf/screens/past_paper_detail_screen.dart';
 import 'package:police_concours_bf/screens/premium_admin_screen.dart';
 import 'package:police_concours_bf/screens/premium_screen.dart';
 import 'package:police_concours_bf/state/app_state.dart';
@@ -209,5 +211,31 @@ void main() {
     await tester.tap(find.text('2000 F'), warnIfMissed: false);
     await tester.pump(const Duration(milliseconds: 50));
     expect(server.requests, hasLength(1));
+  });
+
+  testWidgets('un corrigé réservé s\'ouvre avec l\'abonnement', (tester) async {
+    const paper = PastPaper(
+        id: 1,
+        year: 2024,
+        title: 'Annale',
+        cycleRestrict: 'TOUS',
+        statement: 'Énoncé libre',
+        correction: 'Texte du corrigé',
+        isPremium: true);
+    final server = _Server();
+    AccountService.instance = server;
+    await server.createPremiumPlan(
+        name: 'Mensuel', durationDays: 30, price: 2000);
+    await show(tester, const PastPaperDetailScreen(paper: paper));
+    await waitFor(tester, find.text('Voir les offres'));
+    expect(find.text('Énoncé libre'), findsOneWidget);
+    expect(find.text('Texte du corrigé'), findsNothing);
+
+    await server.requestPremium('p0');
+    await server.reviewPremium('r0', approved: true);
+    await tester.pumpWidget(const SizedBox());
+    await show(tester, const PastPaperDetailScreen(paper: paper));
+    await waitFor(tester, find.text('Texte du corrigé'));
+    expect(find.text('Voir les offres'), findsNothing);
   });
 }

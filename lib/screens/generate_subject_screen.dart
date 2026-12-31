@@ -70,9 +70,15 @@ class _GenerateSubjectScreenState extends State<GenerateSubjectScreen> {
         baseUrl: cfg['baseUrl']!, apiKey: cfg['apiKey']!, model: cfg['model']!);
   }
 
+  /// Un corrigé réservé au Premium ne doit pas ressortir dans un sujet.
+  Future<List<PastPaper>> _openPapers(Cycle cycle, String type) async => [
+        for (final paper in await _annales.forCycle(cycle, concoursType: type))
+          if (!paper.isPremium) paper,
+      ];
+
   /// Style/format : anciens sujets & corrigés du cycle.
   Future<String> _inspiration(Cycle cycle, String type, String matiere) async {
-    final papers = await _annales.forCycle(cycle, concoursType: type);
+    final papers = await _openPapers(cycle, type);
     final kw = matiere.toLowerCase().contains('professionnelle')
         ? 'professionnelle'
         : 'culture';
@@ -126,7 +132,7 @@ class _GenerateSubjectScreenState extends State<GenerateSubjectScreen> {
               model: cfg['model']!,
             )
           : null;
-      final annales = await _annales.forCycle(cycle, concoursType: type);
+      final annales = await _openPapers(cycle, type);
       final localSources = await _knowledge.search();
       final sources = await _sources();
 
