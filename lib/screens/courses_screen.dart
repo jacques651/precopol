@@ -7,11 +7,10 @@ import '../navigation/app_sections.dart';
 import '../navigation/shell_nav.dart';
 import '../state/app_state.dart';
 import '../theme/app_theme.dart';
+import '../widgets/horizon.dart';
 import '../widgets/page_body.dart';
-import '../widgets/pastel_tile.dart';
 import '../widgets/reload_on_nav.dart';
 import '../widgets/study_widgets.dart';
-import '../widgets/tile_grid.dart';
 import 'theme_screen.dart';
 
 /// Cours du candidat : les thèmes de son concours, par matière.
@@ -35,14 +34,10 @@ class _CoursesScreenState extends State<CoursesScreen>
   @override
   Widget build(BuildContext context) => Scaffold(
         appBar: AppBar(title: const Text('Cours')),
-        body: PageBody(
+        body: PageBody.narrow(
           child: ListView(
-            padding: const EdgeInsets.fromLTRB(16, 20, 16, 28),
+            padding: const EdgeInsets.fromLTRB(24, 28, 24, 28),
             children: [
-              Text(
-                  'Chaque thème réunit ses cours, ses fiches et ses questions.',
-                  style: TextStyle(color: AppTheme.muted)),
-              const SizedBox(height: 20),
               if (data != null) ...[
                 if (data!.isEmpty)
                   const StudyCard(
@@ -51,59 +46,42 @@ class _CoursesScreenState extends State<CoursesScreen>
                 for (final group in data!) ..._subject(group),
               ] else if (failed)
                 LoadError(onRetry: reload),
-              const CardTitle('Toute la documentation'),
-              const SizedBox(height: 12),
-              TileGrid(
-                children: [
-                  for (final item in candidateSections[1].items)
-                    PastelTile(
-                      icon: item.icon,
-                      title: item.label,
-                      subtitle: item.subtitle,
-                      onTap: () => ShellNav.instance.open(item, section: 1),
-                    ),
-                ],
-              ),
+              Text('Toute la documentation',
+                  style: TextStyle(fontSize: 14, color: AppTheme.muted)),
+              const SizedBox(height: 4),
+              for (final item in candidateSections[1].items)
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: TextButton(
+                    style: TextButton.styleFrom(
+                        minimumSize: const Size(0, 44),
+                        padding: EdgeInsets.zero,
+                        textStyle: const TextStyle(
+                            fontFamily: 'Inter',
+                            fontSize: 16,
+                            fontWeight: FontWeight.w600)),
+                    onPressed: () => ShellNav.instance.open(item, section: 1),
+                    child: Text(item.label),
+                  ),
+                ),
             ],
           ),
         ),
       );
 
   List<Widget> _subject(SubjectPaths group) => [
-        Wrap(
-          spacing: 10,
-          crossAxisAlignment: WrapCrossAlignment.center,
-          children: [
-            CardTitle(group.subject.title),
-            Text('Coefficient ${group.subject.coefficient}',
-                style: TextStyle(fontSize: 13, color: AppTheme.muted)),
-          ],
-        ),
-        const SizedBox(height: 12),
-        LayoutBuilder(
-          builder: (context, constraints) {
-            final columns = constraints.maxWidth < 600
-                ? 1
-                : constraints.maxWidth < 960
-                    ? 2
-                    : 3;
-            final width = (constraints.maxWidth - 14 * (columns - 1)) / columns;
-            return Wrap(
-              spacing: 14,
-              runSpacing: 14,
-              children: [
-                for (final path in group.themes)
-                  SizedBox(width: width, child: _ThemeCard(path: path)),
-              ],
-            );
-          },
-        ),
-        const SizedBox(height: 24),
+        Text(
+            '${group.subject.title} · '
+            'coefficient ${group.subject.coefficient}',
+            style: TextStyle(fontSize: 14, color: AppTheme.muted)),
+        const SizedBox(height: 4),
+        for (final path in group.themes) _ThemeRow(path: path),
+        const SizedBox(height: 32),
       ];
 }
 
-class _ThemeCard extends StatelessWidget {
-  const _ThemeCard({required this.path});
+class _ThemeRow extends StatelessWidget {
+  const _ThemeRow({required this.path});
 
   final ThemePath path;
 
@@ -116,11 +94,10 @@ class _ThemeCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) =>
-      MergeSemantics(child: Semantics(button: true, child: _card()));
+      MergeSemantics(child: Semantics(button: true, child: _row()));
 
-  Widget _card() => Card(
-        margin: EdgeInsets.zero,
-        clipBehavior: Clip.antiAlias,
+  Widget _row() => Material(
+        type: MaterialType.transparency,
         child: InkWell(
           onTap: () => ShellNav.instance.open(
             NavItem(
@@ -132,35 +109,38 @@ class _ThemeCard extends StatelessWidget {
             ),
             section: 1,
           ),
-          child: Padding(
-            padding: const EdgeInsets.all(18),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
+          child: Ink(
+            padding: const EdgeInsets.symmetric(vertical: 18),
+            decoration: BoxDecoration(
+                border: Border(bottom: BorderSide(color: AppTheme.border))),
+            child: Row(
               children: [
-                Text(path.theme.name,
-                    style: TextStyle(
-                        fontSize: 15.5,
-                        fontWeight: FontWeight.w700,
-                        color: AppTheme.ink)),
-                const SizedBox(height: 12),
-                StudyBar(value: path.ratio),
-                const SizedBox(height: 10),
-                Row(
-                  children: [
-                    Expanded(
-                        child: Text(_status,
-                            style: TextStyle(
-                                fontSize: 13, color: AppTheme.muted))),
-                    if (path.steps.isNotEmpty)
-                      Text('${path.done} sur ${path.steps.length}',
+                SunDisc(value: path.ratio),
+                const SizedBox(width: 20),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(path.theme.name,
                           style: TextStyle(
-                              fontSize: 13,
-                              color: AppTheme.muted,
-                              fontFeatures: const [
-                                FontFeature.tabularFigures()
-                              ])),
-                  ],
+                              fontSize: 18,
+                              fontWeight: FontWeight.w600,
+                              color: AppTheme.ink)),
+                      const SizedBox(height: 4),
+                      Text(_status,
+                          style:
+                              TextStyle(fontSize: 14, color: AppTheme.muted)),
+                    ],
+                  ),
                 ),
+                if (path.steps.isNotEmpty) ...[
+                  const SizedBox(width: 12),
+                  Text('${path.done} sur ${path.steps.length}',
+                      style: TextStyle(
+                          fontSize: 14,
+                          color: AppTheme.muted,
+                          fontFeatures: const [FontFeature.tabularFigures()])),
+                ],
               ],
             ),
           ),

@@ -16,6 +16,7 @@ import '../widgets/exam_date.dart';
 import '../widgets/page_body.dart';
 import '../widgets/study_widgets.dart';
 import '../widgets/tile_grid.dart';
+import '../widgets/trainers_list.dart';
 import '../widgets/training_card.dart';
 import 'group_chat_screen.dart';
 import 'join_formation_screen.dart';
@@ -274,8 +275,9 @@ class _TrainingHubScreenState extends State<TrainingHubScreen> {
                         for (final item in _open) _openCard(item),
                       ]),
                     ],
+                    const SizedBox(height: 24),
+                    const TrainersList(title: CardTitle('Formateurs à suivre')),
                     if (past.isNotEmpty) ...[
-                      const SizedBox(height: 24),
                       const CardTitle('Terminées ou sans suite'),
                       const SizedBox(height: 12),
                       for (final item in past) _card(item),

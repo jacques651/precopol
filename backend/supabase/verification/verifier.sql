@@ -120,6 +120,25 @@ begin
     raise exception 'ECHEC : annonce validée invisible';
   end if;
 
+  -- Formateurs : fiche publique, demande d'association, membre.
+  perform set_config('request.jwt.claim.sub', trainer::text, true);
+  perform set_config('request.jwt.claims', json_build_object('sub', trainer, 'role', 'authenticated')::text, true);
+  perform public.save_my_trainer_card('{"city":"Verification","phone":"0","listed":true}');
+
+  perform set_config('request.jwt.claim.sub', candidate::text, true);
+  perform set_config('request.jwt.claims', json_build_object('sub', candidate, 'role', 'authenticated')::text, true);
+  if not exists (select 1 from public.public_trainers() t where t.id = trainer and t.phone = '') then
+    raise exception 'ECHEC : fiche du formateur absente ou téléphone montré';
+  end if;
+  item := public.request_trainer_link(trainer);
+
+  perform set_config('request.jwt.claim.sub', trainer::text, true);
+  perform set_config('request.jwt.claims', json_build_object('sub', trainer, 'role', 'authenticated')::text, true);
+  perform public.review_trainer_link(item, true);
+  if not exists (select 1 from public.my_members() m where m.id = item and m.status = 'ACCEPTED') then
+    raise exception 'ECHEC : membre absent';
+  end if;
+
   raise exception 'VERIFICATION REUSSIE, rien n''est enregistré';
 end;
 $$;

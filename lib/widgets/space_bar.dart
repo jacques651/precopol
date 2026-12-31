@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../config/public_test.dart';
+import '../data/local_sharing.dart';
 import '../models/enums.dart';
 import '../navigation/shell_nav.dart';
 import '../state/app_state.dart';
@@ -21,14 +22,39 @@ Future<void> openTestSpace(AppState state, UserRole space) async {
     case UserRole.formateur:
       final name = state.formateurName;
       await state.enterFormateur(
-          name: name.isEmpty ? 'Centre de test' : name, code: 'FORM-DEMO-01');
+          name: name.isEmpty
+              ? (await LocalSharing().myTrainerCard())!.name
+              : name,
+          code: LocalSharing.trainerCode);
     case UserRole.admin:
       await state.enterAdmin();
   }
 }
 
-/// Dans la version de test, rappelle en haut de chaque page l'espace où l'on se
-/// trouve et permet d'en changer. Ne change rien à la version normale.
+/// Espaces que la personne peut ouvrir : tous dans la version de test, ceux de
+/// son compte dans la version normale.
+List<UserRole> openSpaces({required bool test, required UserRole? account}) => [
+      UserRole.candidat,
+      if (test || account == UserRole.formateur || account == UserRole.admin)
+        UserRole.formateur,
+      if (test || account == UserRole.admin) UserRole.admin,
+    ];
+
+Future<void> _changeSpace(AppState state, UserRole space) async {
+  if (kPublicTest) return openTestSpace(state, space);
+  if (!await ShellNav.instance.closePages()) return;
+  switch (space) {
+    case UserRole.candidat:
+      await state.switchToCandidat();
+    case UserRole.formateur:
+      await state.enterFormateur();
+    case UserRole.admin:
+      await state.enterAdmin();
+  }
+}
+
+/// Rappelle en haut de chaque page l'espace où l'on se trouve et permet d'en
+/// changer. Rien ne s'affiche si la personne n'a qu'un espace.
 class SpaceBar extends StatelessWidget {
   const SpaceBar({super.key, required this.child});
 
@@ -36,14 +62,15 @@ class SpaceBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (!kPublicTest) return child;
     final state = context.watch<AppState>();
-    final shown = !state.loading &&
+    final spaces = openSpaces(test: kPublicTest, account: state.account?.role);
+    final shown = spaces.length > 1 &&
+        !state.loading &&
         (state.isAdmin || state.isFormateur || state.hasProfile);
     final media = MediaQuery.of(context);
     return Column(
       children: [
-        if (shown) _bar(state, media),
+        if (shown) _bar(state, spaces, media),
         Expanded(
           key: const ValueKey('application'),
           child: MediaQuery(
@@ -55,7 +82,7 @@ class SpaceBar extends StatelessWidget {
     );
   }
 
-  Widget _bar(AppState state, MediaQueryData media) {
+  Widget _bar(AppState state, List<UserRole> spaces, MediaQueryData media) {
     final wide = media.size.width >= 700;
     final where = Text(
       'Vous êtes dans l\'espace ${state.role.label.toLowerCase()}',
@@ -66,8 +93,7 @@ class SpaceBar extends StatelessWidget {
     );
     final choices = Row(
       children: [
-        for (final space in UserRole.values)
-          Expanded(child: _choice(state, space)),
+        for (final space in spaces) Expanded(child: _choice(state, space)),
       ],
     );
     return Material(
@@ -93,10 +119,10 @@ class SpaceBar extends StatelessWidget {
         selected: selected,
         label: 'Espace ${space.label.toLowerCase()}',
         excludeSemantics: true,
-        onTap: selected ? null : () => openTestSpace(state, space),
+        onTap: selected ? null : () => _changeSpace(state, space),
         child: InkWell(
           borderRadius: BorderRadius.circular(20),
-          onTap: selected ? null : () => openTestSpace(state, space),
+          onTap: selected ? null : () => _changeSpace(state, space),
           child: Ink(
             height: 40,
             decoration: BoxDecoration(

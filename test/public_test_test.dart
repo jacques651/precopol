@@ -26,6 +26,8 @@ class _MemoryState extends AppState {
   @override
   bool get hasProfile => true;
   @override
+  String get formateurName => 'Centre de test';
+  @override
   UserRole get role => _space;
   @override
   Future<bool> enterFormateur({String name = '', String code = ''}) async {
@@ -71,6 +73,15 @@ void main() {
         kPublicTest ? findsNothing : findsOneWidget);
   });
 
+  test('dans la version normale, la barre suit les droits du compte', () {
+    int count(UserRole? account) =>
+        openSpaces(test: false, account: account).length;
+    expect(count(null), 1);
+    expect(count(UserRole.candidat), 1);
+    expect(count(UserRole.formateur), 2);
+    expect(count(UserRole.admin), 3);
+  });
+
   testWidgets('la barre passe d\'un espace à l\'autre sans code',
       (tester) async {
     tester.view.devicePixelRatio = 1;
@@ -113,10 +124,14 @@ void main() {
   testWidgets('la page de démarrage propose une question d\'essai',
       (tester) async {
     await show(tester, const DiscoverScreen());
-    expect(find.text('Commencer gratuitement'), findsOneWidget);
+    expect(find.text('Je suis candidat'), findsOneWidget);
+    await tester.scrollUntilVisible(find.text('Le gouverneur'), 300);
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Le procureur du Faso'));
     await tester.pump();
     expect(find.textContaining('Bonne réponse'), findsOneWidget);
+    await tester.ensureVisible(find.text('Continuer l\'entraînement'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Continuer l\'entraînement'));
     await tester.pumpAndSettle();
     expect(find.text('Créer mon parcours'), findsOneWidget);

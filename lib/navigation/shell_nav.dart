@@ -84,6 +84,18 @@ class ShellNav extends ChangeNotifier {
   final ValueNotifier<bool> focused = ValueNotifier<bool>(false);
   int _popups = 0;
 
+  /// Vrai quand une page est ouverte par-dessus la rubrique.
+  final ValueNotifier<bool> covered = ValueNotifier<bool>(false);
+
+  void _updateCovered(bool value) {
+    if (SchedulerBinding.instance.schedulerPhase == SchedulerPhase.idle) {
+      covered.value = value;
+    } else {
+      SchedulerBinding.instance
+          .addPostFrameCallback((_) => covered.value = value);
+    }
+  }
+
   void _updateFocused() {
     void apply() => focused.value = _exercises > 0 || _popups > 0;
     final binding = SchedulerBinding.instance;
@@ -151,9 +163,15 @@ class ShellNav extends ChangeNotifier {
   }
 }
 
-/// Suit l'ouverture des fenêtres, menus et panneaux.
+/// Suit l'ouverture des pages, fenêtres, menus et panneaux.
 class PopupObserver extends NavigatorObserver {
+  final _pages = <Route<dynamic>>{};
+
   void _change(Route<dynamic>? route, int by) {
+    if (route is PageRoute) {
+      by > 0 ? _pages.add(route) : _pages.remove(route);
+      ShellNav.instance._updateCovered(_pages.length > 1);
+    }
     if (route is! PopupRoute) return;
     ShellNav.instance
       .._popups += by

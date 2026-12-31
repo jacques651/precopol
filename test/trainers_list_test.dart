@@ -1,0 +1,127 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:police_concours_bf/data/account_service.dart';
+import 'package:police_concours_bf/models/account.dart';
+import 'package:police_concours_bf/models/trainer_card.dart';
+import 'package:police_concours_bf/screens/account_screen.dart';
+import 'package:police_concours_bf/screens/trainer_application_screen.dart';
+import 'package:police_concours_bf/state/app_state.dart';
+import 'package:police_concours_bf/widgets/trainer_card_form.dart';
+import 'package:police_concours_bf/widgets/trainers_list.dart';
+import 'package:provider/provider.dart';
+
+class _Server extends Fake implements AccountService {
+  var online = true;
+  final links = <TrainerLink>[];
+
+  @override
+  Future<List<TrainerCard>> publicTrainers() async {
+    if (!online) throw const AccountException('Hors ligne', offline: true);
+    return const [
+      TrainerCard(id: 't', name: 'Centre A', city: 'Bobo', bio: 'Vingt ans.'),
+    ];
+  }
+
+  @override
+  Future<List<TrainerLink>> myTrainers() async => [...links];
+
+  @override
+  Future<void> requestTrainerLink(String trainerId,
+          {String message = ''}) async =>
+      links.add(TrainerLink(
+          id: 'l',
+          name: 'Centre A',
+          trainerId: trainerId,
+          message: message,
+          status: TrainerLinkStatus.pending));
+
+  @override
+  Future<void> endTrainerLink(String id) async => links.clear();
+}
+
+class _State extends AppState {
+  _State({required this.signedIn});
+
+  final bool signedIn;
+
+  @override
+  bool get hasProfile => signedIn;
+
+  @override
+  Account? get account => signedIn ? _Account() : null;
+}
+
+class _Account extends Fake implements Account {}
+
+void main() {
+  late _Server server;
+
+  setUp(() => AccountService.instance = server = _Server());
+  tearDown(() => AccountService.instance = null);
+
+  Future<void> show(WidgetTester tester, Widget screen,
+      {bool signedIn = false}) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(360, 1200);
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(ChangeNotifierProvider<AppState>(
+      create: (_) => _State(signedIn: signedIn),
+      child: MaterialApp(home: screen),
+    ));
+    await tester.pumpAndSettle();
+  }
+
+  const list = Scaffold(body: TrainersList(title: Text('Nos formateurs')));
+
+  testWidgets('le candidat demande à suivre un formateur, puis annule',
+      (tester) async {
+    await show(tester, list, signedIn: true);
+    await tester.tap(find.text('Suivre'));
+    await tester.pumpAndSettle();
+    expect(find.text('Vingt ans.'), findsOneWidget);
+    await tester.enterText(find.byType(TextField), 'Bonjour');
+    await tester.tap(find.text('Envoyer ma demande'));
+    await tester.pumpAndSettle();
+    expect((server.links.single.trainerId, server.links.single.message),
+        ('t', 'Bonjour'));
+    await tester.tap(find.text('En attente'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Annuler ma demande'));
+    await tester.pumpAndSettle();
+    expect(find.text('Suivre'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('un visiteur lit la liste, puis ouvre un compte pour suivre',
+      (tester) async {
+    final semantics = tester.ensureSemantics();
+    await show(tester, list);
+    expect(tester.getSemantics(find.text('Centre A')),
+        isSemantics(label: 'C\nCentre A\nBobo\nSuivre', isButton: true));
+    semantics.dispose();
+    await tester.tap(find.text('Centre A'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Envoyer ma demande'));
+    await tester.pumpAndSettle();
+    expect(find.byType(AccountScreen), findsOneWidget);
+    expect(server.links, isEmpty);
+  });
+
+  testWidgets('hors ligne, la liste propose de réessayer', (tester) async {
+    server.online = false;
+    await show(tester, list);
+    server.online = true;
+    await tester.tap(find.text('Réessayer'));
+    await tester.pumpAndSettle();
+    expect(find.text('Centre A'), findsOneWidget);
+  });
+
+  testWidgets('avec le serveur, la demande de formateur commence par un compte',
+      (tester) async {
+    await show(tester, const TrainerApplicationScreen());
+    expect(find.byType(TrainerCardForm), findsNothing);
+    await tester.tap(find.text('Créer mon compte'));
+    await tester.pumpAndSettle();
+    expect(find.byType(AccountScreen), findsOneWidget);
+  });
+}

@@ -1,13 +1,19 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'package:uuid/uuid.dart';
 
+import '../config/public_test.dart';
 import '../data/account_service.dart';
+import '../data/repositories/settings_repository.dart';
 import '../data/repositories/trainer_application_repository.dart';
+import '../models/trainer_card.dart';
 import '../state/app_state.dart';
 import '../theme/app_theme.dart';
 import '../widgets/page_body.dart';
+import '../widgets/trainer_card_form.dart';
+import 'account_screen.dart';
 
-/// Parcours candidat pour demander l'accès à l'espace formateur.
+/// Demande d'accès à l'espace formateur, avec ou sans parcours de candidat.
 class TrainerApplicationScreen extends StatefulWidget {
   const TrainerApplicationScreen({super.key});
 
@@ -17,11 +23,12 @@ class TrainerApplicationScreen extends StatefulWidget {
 }
 
 class _TrainerApplicationScreenState extends State<TrainerApplicationScreen> {
+  static const _visitorKey = 'visitor_id';
+
   final _repository = TrainerApplicationRepository();
-  final _nameController = TextEditingController();
   TrainerApplication? _application;
   bool _loading = true;
-  bool _submitting = false;
+  bool _again = false;
   String? _error;
 
   @override
@@ -30,20 +37,51 @@ class _TrainerApplicationScreenState extends State<TrainerApplicationScreen> {
     _load();
   }
 
-  @override
-  void dispose() {
-    _nameController.dispose();
-    super.dispose();
+  /// Avec le serveur, la demande est liée à un compte.
+  bool get _accountNeeded =>
+      AccountService.instance != null &&
+      context.read<AppState>().account == null;
+
+  /// Sans serveur, la personne n'a peut-être aucun parcours de candidat.
+  Future<String> _visitorId() async {
+    final settings = SettingsRepository();
+    final saved = await settings.get(_visitorKey);
+    if (saved != null && saved.isNotEmpty) return saved;
+    final id = const Uuid().v4();
+    await settings.set(_visitorKey, id);
+    return id;
+  }
+
+  /// La page de connexion revient à l'accueil : on rouvre alors la demande.
+  Future<void> _signIn({required bool create}) async {
+    final state = context.read<AppState>();
+    final navigator = Navigator.of(context);
+    await navigator.push(
+        MaterialPageRoute<void>(builder: (_) => AccountScreen(create: create)));
+    if (state.account == null || !navigator.mounted) return;
+    await navigator.push(MaterialPageRoute<void>(
+        builder: (_) => const TrainerApplicationScreen()));
   }
 
   Future<void> _load() async {
+    if (_accountNeeded) {
+      setState(() => _loading = false);
+      return;
+    }
     final user = context.read<AppState>().user;
-    if (user == null) return;
     try {
-      final application = await _repository.latest(user.id);
+      var application = user == null ? null : await _repository.latest(user.id);
+      // Demande déposée depuis l'accueil, avant de créer un parcours.
+      final visitor = await SettingsRepository().get(_visitorKey);
+      if (application == null && AccountService.instance == null) {
+        if ((visitor ?? '').isNotEmpty) {
+          application = await _repository.latest(visitor!);
+        }
+      }
       if (!mounted) return;
       setState(() {
         _application = application;
+        _again = false;
         _error = null;
         _loading = false;
       });
@@ -56,21 +94,13 @@ class _TrainerApplicationScreenState extends State<TrainerApplicationScreen> {
     }
   }
 
-  Future<void> _submit() async {
-    final state = context.read<AppState>();
-    final user = state.user;
-    final name = _nameController.text.trim();
-    if (user == null || name.isEmpty) return;
-    setState(() => _submitting = true);
+  Future<void> _submit(TrainerCard card) async {
+    final user = context.read<AppState>().user;
     try {
-      await _repository.request(user.id, name);
-      if (!mounted) return;
-      _nameController.clear();
-      await _load();
+      await _repository.request(user?.id ?? await _visitorId(), card);
+      if (mounted) await _load();
     } on AccountException catch (error) {
       _show(error.message);
-    } finally {
-      if (mounted) setState(() => _submitting = false);
     }
   }
 
@@ -128,6 +158,25 @@ class _TrainerApplicationScreenState extends State<TrainerApplicationScreen> {
   }
 
   Widget _content(String userName) {
+    if (_accountNeeded) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          const Text(
+              'Créez d\'abord votre compte : il servira à ouvrir votre espace '
+              'quand votre demande sera acceptée.',
+              textAlign: TextAlign.center),
+          const SizedBox(height: 16),
+          FilledButton(
+              onPressed: () => _signIn(create: true),
+              child: const Text('Créer mon compte')),
+          const SizedBox(height: 8),
+          TextButton(
+              onPressed: () => _signIn(create: false),
+              child: const Text('J\'ai déjà un compte')),
+        ],
+      );
+    }
     if (_error != null) {
       return Column(
         children: [
@@ -139,7 +188,7 @@ class _TrainerApplicationScreenState extends State<TrainerApplicationScreen> {
       );
     }
     final application = _application;
-    if (application == null) {
+    if (application == null || _again) {
       return Card(
         elevation: 0,
         child: Padding(
@@ -147,23 +196,16 @@ class _TrainerApplicationScreenState extends State<TrainerApplicationScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Text('Votre identité candidat : $userName',
-                  style: const TextStyle(fontWeight: FontWeight.w600)),
-              const SizedBox(height: 16),
-              TextField(
-                controller: _nameController,
-                textCapitalization: TextCapitalization.words,
-                decoration: const InputDecoration(
-                  labelText: 'Nom à afficher comme formateur',
-                  hintText: 'Ex. Centre de formation X',
-                  border: OutlineInputBorder(),
-                ),
-              ),
-              const SizedBox(height: 16),
-              FilledButton.icon(
-                onPressed: _submitting ? null : _submit,
-                icon: const Icon(Icons.send_outlined),
-                label: Text(_submitting ? 'Envoi...' : 'Envoyer ma demande'),
+              if (userName.isNotEmpty) ...[
+                Text('Votre identité candidat : $userName',
+                    style: const TextStyle(fontWeight: FontWeight.w600)),
+                const SizedBox(height: 16),
+              ],
+              TrainerCardForm(
+                initial: application?.card,
+                application: true,
+                submitLabel: 'Envoyer ma demande',
+                onSubmit: _submit,
               ),
             ],
           ),
@@ -192,7 +234,10 @@ class _TrainerApplicationScreenState extends State<TrainerApplicationScreen> {
         ? 'Votre espace formateur est prêt.'
         : refused
             ? 'Vous pouvez contacter l’administration pour plus d’informations.'
-            : 'L’administration examinera votre demande prochainement.';
+            : kPublicTest
+                ? 'Version de test : ouvrez l\'espace administrateur pour la '
+                    'valider vous-même.'
+                : 'L’administration examinera votre demande prochainement.';
     return Card(
       elevation: 0,
       child: Padding(
@@ -214,6 +259,13 @@ class _TrainerApplicationScreenState extends State<TrainerApplicationScreen> {
             Text(detail,
                 textAlign: TextAlign.center,
                 style: TextStyle(color: AppTheme.muted)),
+            if (refused) ...[
+              const SizedBox(height: 12),
+              TextButton(
+                onPressed: () => setState(() => _again = true),
+                child: const Text('Refaire une demande'),
+              ),
+            ],
             if (approved) ...[
               const SizedBox(height: 20),
               FilledButton.icon(
