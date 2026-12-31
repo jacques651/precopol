@@ -53,13 +53,17 @@ class ProgressRepository {
     final db = await AppDatabase.instance.database;
     final rows = await db.rawQuery('''
       SELECT c.id AS category_id, c.name AS name,
-             COALESCE(up.questions_answered, 0) AS questions_answered,
-             COALESCE(up.correct_answers, 0)    AS correct_answers
+             COALESCE(up.questions_answered, 0)
+               + COALESCE(rp.answered, 0) AS questions_answered,
+             COALESCE(up.correct_answers, 0)
+               + COALESCE(rp.correct, 0) AS correct_answers
       FROM categories c
       LEFT JOIN user_progress up
         ON up.category_id = c.id AND up.user_id = ?
+      LEFT JOIN remote_progress rp
+        ON rp.category_id = c.id AND rp.user_id = ?
       ORDER BY c.id
-    ''', [userId]);
+    ''', [userId, userId]);
     return rows.map(CategoryProgress.fromMap).toList();
   }
 }

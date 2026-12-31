@@ -11,7 +11,7 @@ void main() {
     databaseFactory = databaseFactoryFfi;
   });
 
-  test('cree la base v21 avec les index des parcours critiques', () async {
+  test('cree la base v22 avec les index des parcours critiques', () async {
     final directory = await Directory.systemTemp.createTemp('preco_pn_db_');
     final database = AppDatabase.forTesting('${directory.path}/preco_test.db');
 
@@ -24,7 +24,7 @@ void main() {
       ''');
       final names = indexes.map((row) => row['name']).toSet();
 
-      expect(version.single['user_version'], 21);
+      expect(version.single['user_version'], 22);
       expect(names, contains('idx_formations_discovery'));
       expect(names, contains('idx_formation_participants_formation'));
       expect(names, contains('idx_payments_formation_participant'));

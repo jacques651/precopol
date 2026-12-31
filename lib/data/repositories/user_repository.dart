@@ -130,7 +130,11 @@ class UserRepository {
           where:
               'session_id IN (SELECT id FROM exam_sessions WHERE user_id = ?)',
           whereArgs: [userId]);
-      for (final table in [..._ownedTables, 'user_progress']) {
+      for (final table in [
+        ..._ownedTables,
+        'user_progress',
+        'remote_progress'
+      ]) {
         await txn.delete(table, where: 'user_id = ?', whereArgs: [userId]);
       }
       await txn.delete('users', where: 'id = ?', whereArgs: [userId]);

@@ -45,6 +45,12 @@ Les paiements restent sur l'appareil du formateur : seul l'accès qui en découl
 est envoyé, dès que le réseau revient. Les sessions créées avant le serveur
 restent sur leur appareil et ne sont pas transférées.
 
+## Progrès
+
+Chaque appareil envoie ses propres totaux par thème et affiche la somme de tous
+les appareils du compte. Personne d'autre ne peut les lire. L'historique des
+examens blancs, que l'application n'affiche pas, reste sur l'appareil.
+
 ## Tests des règles d'accès
 
 `npm install` puis `npm test`.

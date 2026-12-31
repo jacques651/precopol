@@ -44,18 +44,23 @@ class ContentImporter {
     final knowledge = (data['knowledge_base'] as List?) ?? const [];
 
     // Purge du contenu et des données dépendantes (banque exclue : préservée).
+    // Les résultats d'abord : ils dépendent des thèmes et des épreuves.
     for (final t in [
+      'user_progress',
+      'exam_results',
+      'exam_sessions',
       'options',
       'questions',
       'flashcards',
       'categories',
       'subjects',
-      'user_progress',
-      'exam_results',
-      'exam_sessions',
     ]) {
       await e.delete(t);
     }
+    // Les compteurs repartent de zéro : sous un nouvel identifiant d'appareil,
+    // ils n'écrasent pas les totaux déjà gardés par le serveur.
+    await e.delete('app_settings',
+        where: '"key" = ?', whereArgs: ['progress_device_id']);
 
     for (final s in subjects) {
       await e.insert('subjects', {

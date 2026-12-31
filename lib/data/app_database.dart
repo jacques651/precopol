@@ -36,7 +36,7 @@ class AppDatabase {
   // - tarif attendu par formation ;
   // - lien paiement -> formation ;
   // - statut d'accès à la formation piloté par le paiement.
-  static const int _dbVersion = 21;
+  static const int _dbVersion = 22;
 
   Database? _db;
 
@@ -207,6 +207,7 @@ class AppDatabase {
     batch.execute(_createFormationForumsSql);
     batch.execute(_createTrainerApplicationsSql);
     batch.execute(_createContentSyncSql);
+    batch.execute(_createRemoteProgressSql);
     for (final sql in _indexSql) {
       batch.execute(sql);
     }
@@ -701,6 +702,11 @@ class AppDatabase {
       await _safeExecute(db,
           '''ALTER TABLE formation_participants ADD COLUMN access_pending INTEGER NOT NULL DEFAULT 0 ''');
     }
+
+    // V22 : progrès obtenus sur les autres appareils du compte.
+    if (oldVersion < 22) {
+      await _safeExecute(db, _createRemoteProgressSql);
+    }
   }
 
   // =============================================================
@@ -990,6 +996,13 @@ class AppDatabase {
     CREATE TABLE IF NOT EXISTS content_sync (
       kind TEXT NOT NULL, local_id INTEGER NOT NULL, key TEXT NOT NULL UNIQUE,
       synced TEXT NOT NULL DEFAULT '', PRIMARY KEY(kind, local_id)
+    );
+  ''';
+  static const String _createRemoteProgressSql = '''
+    CREATE TABLE IF NOT EXISTS remote_progress (
+      user_id TEXT NOT NULL, category_id INTEGER NOT NULL,
+      answered INTEGER NOT NULL, correct INTEGER NOT NULL,
+      PRIMARY KEY(user_id, category_id)
     );
   ''';
   static const List<String> _indexSql = [

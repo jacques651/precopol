@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../data/progress_sync.dart';
 import '../data/repositories/progress_repository.dart';
 import '../data/repositories/trainer_application_repository.dart';
 import '../models/enums.dart';
@@ -144,7 +145,13 @@ class _ProgressCardState extends State<_ProgressCard> {
     super.dispose();
   }
 
+  /// Affiche d'abord les progrès de l'appareil, puis ceux des autres.
   Future<void> _load() async {
+    await _read();
+    if (await ProgressSync.instance.sync() && mounted) await _read();
+  }
+
+  Future<void> _read() async {
     try {
       final items = await ProgressRepository().progressForUser(widget.userId);
       if (mounted) setState(() => _items = items);
