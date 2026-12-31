@@ -19,7 +19,6 @@ import '../screens/past_paper_admin_screen.dart';
 import '../screens/past_papers_screen.dart';
 import '../screens/payments_screen.dart';
 import '../screens/premium_admin_screen.dart';
-import '../screens/progress_screen.dart';
 import '../screens/quiz_admin_screen.dart';
 import '../screens/quiz_setup_screen.dart';
 import '../screens/trainer_applications_admin_screen.dart';
@@ -33,25 +32,18 @@ List<NavSection> sectionsFor(UserRole role) => switch (role) {
       UserRole.admin => adminSections,
     };
 
+/// Le profil et l'assistant sont en haut de chaque page : ils ne figurent donc
+/// pas ici.
 final List<NavSection> candidateSections = <NavSection>[
-  NavSection(
+  const NavSection(
     id: 'accueil',
     icon: Icons.home_outlined,
     label: 'Accueil',
-    items: [
-      NavItem(
-        id: 'progression',
-        icon: Icons.insights_outlined,
-        label: 'Ma progression',
-        subtitle: 'Résultats et points faibles par thème',
-        builder: (_) => const ProgressScreen(),
-      ),
-    ],
   ),
   NavSection(
-    id: 'apprendre',
+    id: 'cours',
     icon: Icons.menu_book_outlined,
-    label: 'Apprendre',
+    label: 'Cours',
     items: [
       NavItem(
         id: 'cours',
@@ -67,13 +59,6 @@ final List<NavSection> candidateSections = <NavSection>[
         subtitle: 'Synthèses prêtes à relire',
         builder: (_) => const FlashcardsScreen(),
       ),
-      NavItem(
-        id: 'annales',
-        icon: Icons.folder_open_outlined,
-        label: 'Annales et corrigés',
-        subtitle: 'Anciens sujets de votre concours',
-        builder: (_) => const PastPapersScreen(),
-      ),
     ],
   ),
   NavSection(
@@ -84,8 +69,8 @@ final List<NavSection> candidateSections = <NavSection>[
       NavItem(
         id: 'quiz',
         icon: Icons.quiz_outlined,
-        label: 'Quiz et QCM',
-        subtitle: 'Pratique par thème et difficulté',
+        label: 'Composer mon quiz',
+        subtitle: 'Choisir le thème et le nombre de questions',
         builder: (_) => const QuizSetupScreen(),
       ),
       NavItem(
@@ -96,39 +81,48 @@ final List<NavSection> candidateSections = <NavSection>[
         builder: (_) => const ConcoursBlancScreen(),
       ),
       NavItem(
+        id: 'annales',
+        icon: Icons.folder_open_outlined,
+        label: 'Annales et corrigés',
+        subtitle: 'Anciens sujets de votre concours',
+        builder: (_) => const PastPapersScreen(),
+      ),
+      NavItem(
         id: 'generation',
         icon: Icons.auto_awesome_outlined,
-        label: 'Génération par IA',
+        label: 'Questions par IA',
         subtitle: 'Créer des exercices ou des sujets',
         builder: (_) => const AiGenerateScreen(),
         needsServer: true,
       ),
     ],
   ),
-  const NavSection(
-    id: 'formation',
+  NavSection(
+    id: 'formations',
     icon: Icons.school_outlined,
-    label: 'Formation',
+    label: 'Formations',
+    items: [
+      NavItem(
+        id: 'groupes',
+        icon: Icons.groups_outlined,
+        label: 'Groupes de discussion',
+        subtitle: 'Réservés aux inscrits de chaque formation',
+        builder: (_) => const GroupsScreen(),
+        needsServer: true,
+      ),
+    ],
   ),
   NavSection(
-    id: 'communaute',
+    id: 'forum',
     icon: Icons.forum_outlined,
-    label: 'Communauté',
+    label: 'Forum',
     items: [
       NavItem(
         id: 'forum',
         icon: Icons.forum_outlined,
-        label: 'Forum général',
+        label: 'Forum',
         subtitle: 'Entraide et questions ouvertes à tous',
         builder: (_) => const ForumScreen(),
-        needsServer: true,
-      ),
-      NavItem(
-        id: 'groupes',
-        icon: Icons.groups_outlined,
-        label: 'Forums de session',
-        subtitle: 'Groupes privés, réservés aux membres validés',
-        builder: (_) => const GroupsScreen(),
         needsServer: true,
       ),
     ],

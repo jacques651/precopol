@@ -4,12 +4,14 @@ class CategoryProgress {
   final String categoryName;
   final int questionsAnswered;
   final int correctAnswers;
+  final String? lastPracticedAt;
 
   const CategoryProgress({
     required this.categoryId,
     required this.categoryName,
     required this.questionsAnswered,
     required this.correctAnswers,
+    this.lastPracticedAt,
   });
 
   double get successRate =>
@@ -20,5 +22,6 @@ class CategoryProgress {
         categoryName: (m['name'] as String?) ?? 'Thème',
         questionsAnswered: (m['questions_answered'] as int?) ?? 0,
         correctAnswers: (m['correct_answers'] as int?) ?? 0,
+        lastPracticedAt: m['last_practiced_at'] as String?,
       );
 }

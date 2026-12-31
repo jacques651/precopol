@@ -34,7 +34,7 @@ class _PastelTileState extends State<PastelTile> {
   @override
   Widget build(BuildContext context) {
     final raised = _hover && widget.onTap != null;
-    return AnimatedContainer(
+    final tile = AnimatedContainer(
       duration: const Duration(milliseconds: 140),
       transform: Matrix4.translationValues(0, raised ? -2 : 0, 0),
       decoration: BoxDecoration(
@@ -104,5 +104,8 @@ class _PastelTileState extends State<PastelTile> {
         ),
       ),
     );
+    return widget.onTap == null
+        ? tile
+        : MergeSemantics(child: Semantics(button: true, child: tile));
   }
 }

@@ -3,12 +3,14 @@ import 'dart:io';
 
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 import 'package:speech_to_text/speech_to_text.dart' as stt;
 
 import '../ai/resilient_ai_service.dart';
 import '../data/document_importer.dart';
 import '../data/repositories/knowledge_repository.dart';
 import '../data/repositories/settings_repository.dart';
+import '../state/app_state.dart';
 import '../theme/app_theme.dart';
 import '../widgets/page_body.dart';
 import 'ai_settings_screen.dart';
@@ -557,22 +559,24 @@ class _ChatScreenState extends State<ChatScreen> {
       appBar: AppBar(
         title: const Text('Assistant IA'),
         actions: [
-          IconButton(
-            tooltip: 'Réglages IA',
-            icon: const Icon(
-              Icons.settings_outlined,
+          // La clé et le modèle sont réglés par l'administration.
+          if (!context.watch<AppState>().isCandidat)
+            IconButton(
+              tooltip: 'Réglages IA',
+              icon: const Icon(
+                Icons.settings_outlined,
+              ),
+              onPressed: _busy
+                  ? null
+                  : () {
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (_) => const AiSettingsScreen(),
+                        ),
+                      );
+                    },
             ),
-            onPressed: _busy
-                ? null
-                : () {
-                    Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                        builder: (_) => const AiSettingsScreen(),
-                      ),
-                    );
-                  },
-          ),
         ],
       ),
       body: PageBody.narrow(

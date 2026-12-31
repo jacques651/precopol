@@ -3,101 +3,244 @@ import 'package:provider/provider.dart';
 
 import '../config/public_test.dart';
 import '../data/account_service.dart';
+import '../data/progress_sync.dart';
+import '../data/repositories/progress_repository.dart';
+import '../data/repositories/study_repository.dart';
 import '../data/repositories/trainer_application_repository.dart';
 import '../models/enums.dart';
+import '../models/progress.dart';
+import '../models/study.dart';
 import '../state/app_state.dart';
 import '../theme/app_theme.dart';
 import '../theme/theme_controller.dart';
+import '../utils/app_logger.dart';
+import '../widgets/exam_date.dart';
 import '../widgets/page_body.dart';
+import '../widgets/pastel_tile.dart';
+import '../widgets/study_widgets.dart';
+import '../widgets/tile_grid.dart';
 import 'account_screen.dart';
-import 'ai_settings_screen.dart';
 import 'aide_screen.dart';
-import 'chat_screen.dart';
-import 'coming_soon_screen.dart';
-import 'premium_screen.dart';
 import 'trainer_application_screen.dart';
 
-/// Mon compte : assistant, Premium, aide, réglages et espace formateur.
-class OutilsScreen extends StatelessWidget {
-  const OutilsScreen({super.key});
+/// Mon profil : la progression, puis le concours, le compte et l'aide.
+class ProfileScreen extends StatefulWidget {
+  const ProfileScreen({super.key});
+
+  @override
+  State<ProfileScreen> createState() => _ProfileScreenState();
+}
+
+class _ProfileScreenState extends State<ProfileScreen> {
+  bool _showAccount = false;
+  StudyLog _log = const StudyLog();
+  List<CategoryProgress> _themes = const [];
+  bool _loading = true;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  /// Affiche d'abord les progrès de l'appareil, puis ceux des autres.
+  Future<void> _load() async {
+    await _read();
+    if (await ProgressSync.instance.sync() && mounted) await _read();
+  }
+
+  Future<void> _read() async {
+    final state = context.read<AppState>();
+    final user = state.user;
+    if (user == null) {
+      setState(() => _loading = false);
+      return;
+    }
+    try {
+      final log = await StudyRepository().load(user.id);
+      final themes = await ProgressRepository()
+          .progressForUser(user.id, cycle: state.cycle);
+      if (!mounted) return;
+      setState(() {
+        _log = log;
+        _themes = themes;
+      });
+    } catch (error, stackTrace) {
+      logRecoverableError('profile_screen', error, stackTrace);
+    } finally {
+      if (mounted) setState(() => _loading = false);
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
     final state = context.watch<AppState>();
     return Scaffold(
       backgroundColor: AppTheme.surface,
-      appBar: AppBar(title: const Text('Mon compte')),
+      appBar: AppBar(title: const Text('Mon profil')),
       body: PageBody.narrow(
           child: ListView(
-        padding: const EdgeInsets.all(12),
+        padding: const EdgeInsets.all(16),
         children: [
-          if (state.hasServer) ..._account(context, state),
-          _tile(
-            context,
-            icon: Icons.smart_toy_outlined,
-            title: 'Assistant',
-            subtitle: 'Poser une question sur le programme',
-            onTap: () => _push(context, const ChatScreen()),
+          _identity(context, state),
+          const SizedBox(height: 16),
+          SegmentedButton<bool>(
+            showSelectedIcon: false,
+            segments: const [
+              ButtonSegment(value: false, label: Text('Ma progression')),
+              ButtonSegment(value: true, label: Text('Mon compte')),
+            ],
+            selected: {_showAccount},
+            onSelectionChanged: (value) =>
+                setState(() => _showAccount = value.first),
           ),
-          _tile(
-            context,
-            icon: Icons.workspace_premium_outlined,
-            title: 'Premium autonome',
-            subtitle: kPublicTest
-                ? 'Bientôt disponible'
-                : 'Offres et demande d\'activation',
-            onTap: () => _push(
-                context,
-                kPublicTest
-                    ? const ComingSoonScreen(title: 'Premium autonome')
-                    : const PremiumScreen()),
-          ),
-          _tile(
-            context,
-            icon: Icons.help_outline,
-            title: 'Aide et guide',
-            subtitle: 'Comprendre les parcours, les accès et les règles',
-            onTap: () => _push(context, const AideScreen()),
-          ),
-          const Divider(height: 24),
-          const _AppearanceTile(),
-          _tile(
-            context,
-            icon: Icons.tune,
-            title: 'Mon concours',
-            subtitle: 'Type et corps préparés',
-            onTap: () => _changeProfile(context, state),
-          ),
-          _tile(
-            context,
-            icon: Icons.settings_outlined,
-            title: 'Réglages IA',
-            subtitle: 'Modèle et clé de l\'assistant',
-            onTap: () => _push(context, const AiSettingsScreen()),
-          ),
-          const Divider(height: 24),
-          if (!kPublicTest) _trainerEntry(context, state),
-          _tile(
-            context,
-            icon: Icons.logout,
-            color: AppTheme.danger,
-            title: 'Se déconnecter',
-            subtitle: 'Changer d\'identité / de profil',
-            onTap: () => _logout(context, state),
-          ),
-          if (state.account != null && state.account!.role != UserRole.admin)
-            _tile(
-              context,
-              icon: Icons.delete_outline,
-              color: AppTheme.danger,
-              title: 'Supprimer mon compte',
-              subtitle: 'Effacer définitivement le compte et ses résultats',
-              onTap: () => _deleteAccount(context, state),
-            ),
+          const SizedBox(height: 16),
+          if (_showAccount) ..._settings(context, state) else ..._progress(),
         ],
       )),
     );
   }
+
+  Widget _identity(BuildContext context, AppState state) {
+    final name = state.user?.name.trim() ?? '';
+    return StudyCard(
+      child: Wrap(
+        spacing: 16,
+        runSpacing: 12,
+        alignment: WrapAlignment.spaceBetween,
+        crossAxisAlignment: WrapCrossAlignment.center,
+        children: [
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(name.isEmpty ? 'Candidat' : name,
+                  style: TextStyle(
+                      fontSize: 20,
+                      fontWeight: FontWeight.w700,
+                      color: AppTheme.ink)),
+              const SizedBox(height: 4),
+              Text(
+                  [
+                    if (state.cycle != null) state.cycle!.label,
+                    if (state.concoursType != null) state.concoursType!.label,
+                  ].join(' · '),
+                  style: TextStyle(color: AppTheme.muted)),
+            ],
+          ),
+          OutlinedButton(
+            style: OutlinedButton.styleFrom(minimumSize: const Size(0, 44)),
+            onPressed: () async {
+              await _changeProfile(context, state);
+              await _load();
+            },
+            child: const Text('Modifier mon concours'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  List<Widget> _progress() {
+    if (_loading) return const [Center(child: CircularProgressIndicator())];
+    final answered =
+        _themes.fold<int>(0, (sum, theme) => sum + theme.questionsAnswered);
+    final correct =
+        _themes.fold<int>(0, (sum, theme) => sum + theme.correctAnswers);
+    final streak = _log.streak(DateTime.now());
+    final started = _themes.where((t) => t.questionsAnswered > 0).toList()
+      ..sort((a, b) => b.successRate.compareTo(a.successRate));
+    final waiting = _themes.where((t) => t.questionsAnswered == 0);
+    return [
+      TileGrid(
+        tileHeight: 118,
+        children: [
+          PastelTile(
+              icon: Icons.quiz_outlined,
+              title: '$answered',
+              titleFontSize: 20,
+              subtitle: 'question${answered > 1 ? 's' : ''} '
+                  'traitée${answered > 1 ? 's' : ''}'),
+          PastelTile(
+              icon: Icons.check,
+              title: answered == 0
+                  ? '·'
+                  : '${(correct / answered * 100).round()} %',
+              titleFontSize: 20,
+              subtitle: 'de bonnes réponses'),
+          PastelTile(
+              icon: Icons.local_fire_department_outlined,
+              title: '$streak jour${streak > 1 ? 's' : ''}',
+              titleFontSize: 20,
+              subtitle: 'de révision de suite'),
+        ],
+      ),
+      const SizedBox(height: 16),
+      StudyCard(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            const CardTitle('Réussite par thème'),
+            const SizedBox(height: 14),
+            for (final theme in [...started, ...waiting])
+              Padding(
+                padding: const EdgeInsets.only(bottom: 14),
+                child: RateBar(
+                  label: theme.categoryName,
+                  rate: theme.questionsAnswered == 0 ? null : theme.successRate,
+                ),
+              ),
+            Text('Mise à jour après chaque quiz.',
+                style: TextStyle(fontSize: 13, color: AppTheme.muted)),
+          ],
+        ),
+      ),
+    ];
+  }
+
+  List<Widget> _settings(BuildContext context, AppState state) => [
+        const _AppearanceTile(),
+        _tile(
+          context,
+          icon: Icons.event_outlined,
+          title: 'Date de mon concours',
+          subtitle: _log.examDate == null
+              ? 'Facultative, elle règle le compte à rebours'
+              : longDate(_log.examDate!),
+          onTap: () async {
+            final user = state.user;
+            if (user == null) return;
+            if (await editExamDate(context, user.id, _log.examDate)) {
+              await _load();
+            }
+          },
+        ),
+        if (state.hasServer) ..._account(context, state),
+        if (!kPublicTest) _trainerEntry(context, state),
+        _tile(
+          context,
+          icon: Icons.help_outline,
+          title: 'Aide et guide',
+          subtitle: 'Comprendre les parcours, les accès et les règles',
+          onTap: () => _push(context, const AideScreen()),
+        ),
+        _tile(
+          context,
+          icon: Icons.logout,
+          color: AppTheme.danger,
+          title: 'Se déconnecter',
+          subtitle: 'Changer d\'identité ou de profil',
+          onTap: () => _logout(context, state),
+        ),
+        if (state.account != null && state.account!.role != UserRole.admin)
+          _tile(
+            context,
+            icon: Icons.delete_outline,
+            color: AppTheme.danger,
+            title: 'Supprimer mon compte',
+            subtitle: 'Effacer définitivement le compte et ses résultats',
+            onTap: () => _deleteAccount(context, state),
+          ),
+      ];
 
   List<Widget> _account(BuildContext context, AppState state) {
     final account = state.account;
@@ -117,7 +260,6 @@ class OutilsScreen extends StatelessWidget {
           subtitle: 'J\'ai déjà un compte',
           onTap: () => _push(context, const AccountScreen()),
         ),
-        const Divider(height: 24),
       ];
     }
     return [
@@ -141,7 +283,6 @@ class OutilsScreen extends StatelessWidget {
           subtitle: 'Demandes, contenus et accès',
           onTap: () => _openSpace(context, state.enterAdmin),
         ),
-      const Divider(height: 24),
     ];
   }
 
@@ -335,7 +476,7 @@ class OutilsScreen extends StatelessWidget {
     if (ok != true) return;
     await Future<void>.delayed(const Duration(milliseconds: 350));
     if (!context.mounted) return;
-    // Sinon « Mon compte » resterait affiché par-dessus la page de démarrage.
+    // Sinon « Mon profil » resterait affiché par-dessus la page de démarrage.
     Navigator.of(context).popUntil((route) => route.isFirst);
     await state.logout();
   }
