@@ -3,9 +3,11 @@ import 'package:provider/provider.dart';
 
 import '../data/account_service.dart';
 import '../data/repositories/trainer_application_repository.dart';
+import '../models/trainer_card.dart';
 import '../state/app_state.dart';
 import '../theme/app_theme.dart';
 import '../widgets/page_body.dart';
+import '../widgets/trainer_card_form.dart';
 
 /// Parcours candidat pour demander l'accès à l'espace formateur.
 class TrainerApplicationScreen extends StatefulWidget {
@@ -18,22 +20,15 @@ class TrainerApplicationScreen extends StatefulWidget {
 
 class _TrainerApplicationScreenState extends State<TrainerApplicationScreen> {
   final _repository = TrainerApplicationRepository();
-  final _nameController = TextEditingController();
   TrainerApplication? _application;
   bool _loading = true;
-  bool _submitting = false;
+  bool _again = false;
   String? _error;
 
   @override
   void initState() {
     super.initState();
     _load();
-  }
-
-  @override
-  void dispose() {
-    _nameController.dispose();
-    super.dispose();
   }
 
   Future<void> _load() async {
@@ -44,6 +39,7 @@ class _TrainerApplicationScreenState extends State<TrainerApplicationScreen> {
       if (!mounted) return;
       setState(() {
         _application = application;
+        _again = false;
         _error = null;
         _loading = false;
       });
@@ -56,21 +52,14 @@ class _TrainerApplicationScreenState extends State<TrainerApplicationScreen> {
     }
   }
 
-  Future<void> _submit() async {
-    final state = context.read<AppState>();
-    final user = state.user;
-    final name = _nameController.text.trim();
-    if (user == null || name.isEmpty) return;
-    setState(() => _submitting = true);
+  Future<void> _submit(TrainerCard card) async {
+    final user = context.read<AppState>().user;
+    if (user == null) return;
     try {
-      await _repository.request(user.id, name);
-      if (!mounted) return;
-      _nameController.clear();
-      await _load();
+      await _repository.request(user.id, card);
+      if (mounted) await _load();
     } on AccountException catch (error) {
       _show(error.message);
-    } finally {
-      if (mounted) setState(() => _submitting = false);
     }
   }
 
@@ -139,7 +128,7 @@ class _TrainerApplicationScreenState extends State<TrainerApplicationScreen> {
       );
     }
     final application = _application;
-    if (application == null) {
+    if (application == null || _again) {
       return Card(
         elevation: 0,
         child: Padding(
@@ -150,20 +139,11 @@ class _TrainerApplicationScreenState extends State<TrainerApplicationScreen> {
               Text('Votre identité candidat : $userName',
                   style: const TextStyle(fontWeight: FontWeight.w600)),
               const SizedBox(height: 16),
-              TextField(
-                controller: _nameController,
-                textCapitalization: TextCapitalization.words,
-                decoration: const InputDecoration(
-                  labelText: 'Nom à afficher comme formateur',
-                  hintText: 'Ex. Centre de formation X',
-                  border: OutlineInputBorder(),
-                ),
-              ),
-              const SizedBox(height: 16),
-              FilledButton.icon(
-                onPressed: _submitting ? null : _submit,
-                icon: const Icon(Icons.send_outlined),
-                label: Text(_submitting ? 'Envoi...' : 'Envoyer ma demande'),
+              TrainerCardForm(
+                initial: application?.card,
+                application: true,
+                submitLabel: 'Envoyer ma demande',
+                onSubmit: _submit,
               ),
             ],
           ),
@@ -214,6 +194,13 @@ class _TrainerApplicationScreenState extends State<TrainerApplicationScreen> {
             Text(detail,
                 textAlign: TextAlign.center,
                 style: TextStyle(color: AppTheme.muted)),
+            if (refused) ...[
+              const SizedBox(height: 12),
+              TextButton(
+                onPressed: () => setState(() => _again = true),
+                child: const Text('Refaire une demande'),
+              ),
+            ],
             if (approved) ...[
               const SizedBox(height: 20),
               FilledButton.icon(
