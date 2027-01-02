@@ -10,6 +10,7 @@ import '../state/app_state.dart';
 import '../theme/app_theme.dart';
 import '../utils/app_logger.dart';
 import '../widgets/page_body.dart';
+import 'legal_screen.dart';
 
 enum _Step { signIn, signUp, confirm, forgot, reset }
 
@@ -245,6 +246,17 @@ class _AccountScreenState extends State<AccountScreen> {
                 child: Text(_busy ? 'Un instant...' : _action),
               ),
               const SizedBox(height: 8),
+              if (_step == _Step.signUp)
+                TextButton(
+                  onPressed: () => Navigator.push(
+                      context,
+                      MaterialPageRoute<void>(
+                          builder: (_) => const LegalScreen())),
+                  child: const Text(
+                      'En créant un compte, vous acceptez les conditions '
+                      'd\'utilisation. Les lire.',
+                      textAlign: TextAlign.center),
+                ),
               ..._links(),
             ],
           ),

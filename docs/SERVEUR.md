@@ -49,6 +49,26 @@ Brancher un service d'envoi d'e-mails (SMTP), réactiver « Confirm email »,
 afficher le code `{{ .Token }}` dans les modèles « Confirm signup » et « Reset
 password », puis passer `SERVEUR_EMAIL` à `true`.
 
+## Compiler la version publique
+
+Avec `serveur.json` à la racine :
+
+1. Une seule fois, `scripts/creer_cle_android.sh DOSSIER` crée la clé de
+   signature Android dans un dossier hors du projet. En garder une copie sur une
+   clé USB : sans elle, plus aucune mise à jour ne s'installe.
+2. `scripts/compiler_web.sh` compile le site dans `build/web`.
+3. `scripts/compiler_android.sh` y ajoute l'application et sa page de
+   téléchargement.
+
+Les scripts refusent une clé secrète, une adresse absente ou `PUBLIC_TEST`.
+`CONTACT_PUBLIC`, dans `serveur.json`, est l'adresse affichée dans « Conditions et
+confidentialité ». Les codes reçus par e-mail se saisissent dans l'application :
+aucune adresse de retour n'est à régler dans Supabase.
+
+L'application Android s'appelle `bf.precopol.app`. Elle s'installe à côté des
+anciennes versions de test, qui ne se mettent plus à jour. Les données d'une
+version de test restent dans celle-ci.
+
 ## Formateurs et membres
 
 La demande de profil contient des renseignements ; l'expérience n'est lue que par

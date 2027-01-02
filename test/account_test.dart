@@ -391,6 +391,15 @@ void main() {
       expect(find.text('Centre issa'), findsOneWidget);
     });
 
+    testWidgets('les conditions se lisent avant de créer un compte',
+        (tester) async {
+      await show(tester, const AccountScreen(create: true));
+      await tester.tap(find.textContaining('vous acceptez les conditions'));
+      await tester.pumpAndSettle();
+      expect(find.text('Qui peut lire vos données'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+
     testWidgets('administrateur : connexion seule, sans création de compte',
         (tester) async {
       await show(tester, const AccountScreen(space: UserRole.admin));

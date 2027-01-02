@@ -1,5 +1,6 @@
 {
   "SERVEUR_URL": "https://VOTRE-PROJET.supabase.co",
   "SERVEUR_CLE_PUBLIQUE": "sb_publishable_...",
-  "SERVEUR_EMAIL": false
+  "SERVEUR_EMAIL": false,
+  "CONTACT_PUBLIC": ""
 }

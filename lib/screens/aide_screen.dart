@@ -5,6 +5,7 @@ import '../config/public_test.dart';
 import '../data/account_service.dart';
 import '../theme/app_theme.dart';
 import '../widgets/page_body.dart';
+import 'legal_screen.dart';
 
 /// Écran « Aide et guide » — présentation simple et lisible de l'application.
 class AideScreen extends StatelessWidget {
@@ -75,6 +76,12 @@ class AideScreen extends StatelessWidget {
                         'ses formations, participants et paiements ; l\'administrateur '
                         'crée les codes d\'accès formateurs.',
                   ),
+          TextButton.icon(
+            onPressed: () => Navigator.push(context,
+                MaterialPageRoute<void>(builder: (_) => const LegalScreen())),
+            icon: const Icon(Icons.privacy_tip_outlined),
+            label: const Text('Conditions et confidentialité'),
+          ),
         ],
       )),
     );
