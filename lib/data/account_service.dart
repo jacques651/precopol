@@ -13,8 +13,10 @@ import '../models/forum_post.dart';
 import '../models/enums.dart';
 import '../models/open_training.dart';
 import '../models/ad.dart';
+import '../models/admin_question.dart';
 import '../models/shared_content.dart';
 import '../models/trainer_card.dart';
+import '../models/trainer_terms.dart';
 import '../models/training_document.dart';
 import '../utils/app_logger.dart';
 import 'library_service.dart';
@@ -519,6 +521,76 @@ class SupabaseAccountService implements AccountService {
   @override
   Future<void> endTrainerLink(String id) => _run(
       () => _client.rpc<void>('end_trainer_link', params: {'target_link': id}));
+
+  Future<TrainerTerms?> _terms(String target, String id) async =>
+      (await _run(() => _client
+              .rpc<List<dynamic>>('trainer_terms', params: {target: id})))
+          .cast<Map<String, dynamic>>()
+          .map(TrainerTerms.fromMap)
+          .firstOrNull;
+
+  @override
+  Future<TrainerTerms?> trainerTerms(String trainerId) =>
+      _terms('target_trainer', trainerId);
+
+  @override
+  Future<TrainerTerms?> trainingTerms(String sessionId) =>
+      _terms('target_session', sessionId);
+
+  @override
+  Future<TrainerTerms> myTrainerTerms() async {
+    final id = _client.auth.currentUser?.id;
+    return (id == null ? null : await trainerTerms(id)) ?? const TrainerTerms();
+  }
+
+  @override
+  Future<void> saveTrainerTerms(TrainerTerms terms) =>
+      _run(() => _client.rpc<void>('save_my_trainer_terms', params: {
+            'new_conditions': terms.conditions.trim(),
+            'new_methods': [for (final m in terms.methods) m.toMap()],
+          }));
+
+  @override
+  Future<List<AdminQuestion>> myAdminQuestions() async {
+    final id = _client.auth.currentUser?.id;
+    if (id == null) return const [];
+    final rows = await _run(() => _client
+        .from('admin_questions')
+        .select()
+        .eq('user_id', id)
+        .order('asked_at', ascending: false)
+        .limit(200));
+    return rows.map(AdminQuestion.fromMap).toList();
+  }
+
+  @override
+  Future<void> askAdmin({required String title, required String question}) =>
+      _run(() => _client.rpc<String>('ask_admin',
+          params: {'question_title': title, 'question_text': question}));
+
+  @override
+  Future<void> seeAdminAnswers() =>
+      _run(() => _client.rpc<void>('see_admin_answers', params: const {}));
+
+  @override
+  Future<List<AdminQuestion>> adminQuestions() async {
+    final rows = await _run(() => _client
+        .from('admin_questions')
+        .select()
+        .order('answered_at', ascending: false, nullsFirst: true)
+        .order('asked_at', ascending: true)
+        .limit(200));
+    return rows.map(AdminQuestion.fromMap).toList();
+  }
+
+  @override
+  Future<void> answerAdminQuestion(String id, String answer) =>
+      _run(() => _client.rpc<void>('answer_admin_question',
+          params: {'target_question': id, 'answer_text': answer}));
+
+  @override
+  Future<void> deleteAdminQuestion(String id) =>
+      _run(() => _client.from('admin_questions').delete().eq('id', id));
 
   @override
   Future<TrainerRequest?> latestTrainerRequest() async {

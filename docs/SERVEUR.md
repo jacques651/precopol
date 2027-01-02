@@ -57,6 +57,11 @@ publique se lit sans compte et ne montre que les formateurs qui l'acceptent ; le
 téléphone n'y figure que s'ils le choisissent. Un formateur modifie ensuite sa
 fiche sans nouvelle validation.
 
+Chaque formateur écrit ses conditions et ses moyens de paiement. Tous les lisent
+avant de faire une demande, sauf les numéros et leur titulaire, montrés seulement
+au candidat accepté. L'argent va directement au formateur : l'application
+n'encaisse rien et ne vérifie pas ces numéros.
+
 Un candidat connecté demande à s'associer à un formateur, qui accepte ou refuse.
 Cette association n'ouvre l'accès à aucune formation. Après un refus ou un
 retrait, le candidat attend une semaine avant de redemander. Retirer l'accès d'un
@@ -145,19 +150,38 @@ clé saisies à la main, ne sont pas repris.
 
 ## Premium
 
-L'administrateur crée les offres et valide les demandes dans « Offres », après
-avoir été payé en dehors de l'application. Un renouvellement prolonge la période
-en cours.
+L'administrateur crée les offres et indique ses numéros de paiement. Le candidat
+les voit avec un compte, envoie sa demande, paie en dehors de l'application et
+note la référence reçue. L'administrateur vérifie l'argent sur son téléphone,
+puis valide : le Premium s'ouvre. Un renouvellement prolonge la période en cours.
 
-Un corrigé d'annale ou un examen blanc devient réservé avec la case « réservé au
-Premium » de son formulaire, puis « Publier ». Le serveur garde alors la partie
-réservée et ne l'envoie qu'aux abonnés. Limite : une annale livrée avec
-l'application reste présente dans ses fichiers, même réservée ensuite.
+Rien n'est réservé au départ. L'administrateur réserve un contenu, puis utilise
+« Publier ». Le serveur garde alors la partie réservée et ne l'envoie qu'aux
+abonnés :
+
+| Contenu | Visible de tous | Réservé |
+|---|---|---|
+| Cours, fiche | titre | texte |
+| Question | nombre par thème | énoncé, réponses, explication |
+| Annale | énoncé | corrigé |
+| Examen blanc | titre | énoncé et corrigé |
+| Fichier de la médiathèque commune | titre | fichier |
+
+Un fichier de la médiathèque change aussitôt, sans « Publier ». Limite : un
+contenu livré avec l'application reste présent dans ses fichiers, même réservé
+ensuite. Une version de l'application plus ancienne que ces réglages montrerait
+des cours vides : distribuer la nouvelle avant de réserver un contenu.
+
+Un abonné pose ses questions à l'administrateur, 5 sans réponse au plus. Lui seul
+et l'administrateur les lisent, même après la fin de l'abonnement.
 
 L'appareil garde la date de fin pour fonctionner hors ligne. Les
 offres créées avant le serveur sont à recréer.
 
 ## Paiement du Premium (essai seulement)
+
+L'interrupteur « Orange Money et Moov Money » reste fermé au lancement : en mode
+d'essai, un faux paiement ouvre le vrai Premium.
 
 Le candidat choisit une offre et paie par Orange Money ou Moov Money sur la page
 de PayDunya. Le serveur relit ensuite l'état chez PayDunya, compare le montant,

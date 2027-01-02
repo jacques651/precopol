@@ -6,12 +6,10 @@ import 'package:uuid/uuid.dart';
 
 import '../models/enums.dart';
 import '../models/library.dart';
-import '../models/trainer_card.dart';
 import 'account_service.dart';
 import 'library_service.dart';
 import 'local_sharing.dart';
-import 'repositories/formation_participant_repository.dart';
-import 'repositories/formation_repository.dart';
+import 'premium_access.dart';
 import 'repositories/settings_repository.dart';
 import 'repositories/user_repository.dart';
 
@@ -71,19 +69,6 @@ class LocalLibrary extends LibraryService {
             'files': [for (final f in files ?? all.files) f.toMap()],
           }));
 
-  /// Le candidat de l'appareil suit-il le formateur de l'appareil ?
-  Future<bool> _followsTrainer() async {
-    for (final link in await LocalSharing().myTrainers()) {
-      if (link.status == TrainerLinkStatus.accepted) return true;
-    }
-    final enrollments = FormationParticipantRepository();
-    for (final session in await FormationRepository().all()) {
-      final found = await enrollments.enrollmentsForFormation(session.id);
-      if (found.any((enrollment) => enrollment.isApproved)) return true;
-    }
-    return false;
-  }
-
   @override
   Future<Libraries> load() async {
     final all = await _all();
@@ -91,7 +76,9 @@ class LocalLibrary extends LibraryService {
     final reads = {
       null,
       all.viewerId,
-      if (all.role == UserRole.candidat && await _followsTrainer()) trainer,
+      if (all.role == UserRole.candidat &&
+          await LocalSharing().followsTrainer())
+        trainer,
     };
     final proposer = all.role == UserRole.admin
         ? (await UserRepository().currentUser())?.name
@@ -99,6 +86,7 @@ class LocalLibrary extends LibraryService {
     return Libraries.from(
       viewerId: all.viewerId,
       role: all.role,
+      premiumOpen: await PremiumAccess.isOpen(),
       sections: all.sections.where((s) => reads.contains(s.trainerId)),
       folders: all.folders,
       files: [
@@ -273,6 +261,7 @@ class LocalLibrary extends LibraryService {
     required Uint8List bytes,
     String title = '',
     String message = '',
+    bool premium = false,
   }) async {
     final all = await _all();
     _checkPlace(all, sectionId, folderId);
@@ -280,6 +269,9 @@ class LocalLibrary extends LibraryService {
         all.sections.firstWhere((s) => s.id == sectionId).trainerId;
     final proposal = !all.manages(trainerId);
     if (proposal && (all.role != UserRole.candidat || trainerId != null)) {
+      throw LibraryService.notAllowed;
+    }
+    if (premium && (proposal || trainerId != null)) {
       throw LibraryService.notAllowed;
     }
     final extension = checkFile(fileName, bytes, proposal: proposal);
@@ -313,6 +305,7 @@ class LocalLibrary extends LibraryService {
       ownerId: all.viewerId,
       status: proposal ? LibraryStatus.pending : LibraryStatus.accepted,
       message: proposal ? message.trim() : '',
+      isPremium: premium,
     );
     try {
       for (var i = 0; i < _chunks(bytes.length); i++) {
@@ -331,6 +324,9 @@ class LocalLibrary extends LibraryService {
 
   @override
   Future<Uint8List> readFile(LibraryFile file) async {
+    if (file.isPremium && !await PremiumAccess.isOpen()) {
+      throw LibraryService.premiumOnly;
+    }
     final bytes = BytesBuilder(copy: false);
     for (var i = 0; i < _chunks(file.sizeBytes); i++) {
       final part = await _settings.get(_chunkKey(file.id, i));
@@ -381,6 +377,16 @@ class LocalLibrary extends LibraryService {
         files: all.files.where((f) => f.id != current.id).toList());
   }
 
+  @override
+  Future<void> setPremium(LibraryFile file, {required bool premium}) async {
+    final all = await _all();
+    final current = _ownFile(all, file.id);
+    if (all.ownSection(current.sectionId).trainerId != null) {
+      throw LibraryService.notAllowed;
+    }
+    await _replace(all, current, {'is_premium': premium});
+  }
+
   Future<(_Rows, LibraryFile)> _pending(LibraryFile file) async {
     final all = await _all();
     if (!all.manages(null)) throw LibraryService.notAllowed;
@@ -395,7 +401,7 @@ class LocalLibrary extends LibraryService {
 
   @override
   Future<void> acceptFile(LibraryFile file,
-      {String? sectionId, String? folderId}) async {
+      {String? sectionId, String? folderId, bool premium = false}) async {
     final (all, current) = await _pending(file);
     final moved = sectionId != null || folderId != null;
     final section = sectionId ?? current.sectionId;
@@ -406,6 +412,7 @@ class LocalLibrary extends LibraryService {
       'status': LibraryStatus.accepted.code,
       'section_id': section,
       'folder_id': folder,
+      'is_premium': premium,
     });
   }
 

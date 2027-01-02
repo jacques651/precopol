@@ -42,6 +42,7 @@ class ContentSync {
 
   static const _kCursor = 'content_sync_cursor';
   static const _kBaseline = 'content_sync_baseline';
+  static const _kFlashcards = 'content_sync_baseline_fiches';
   static const _pageSize = 50;
   static const _batchSize = 50;
   static const _maxBytes = 900000;
@@ -75,6 +76,16 @@ class ContentSync {
       table: 'knowledge_entries',
       columns: ['rubrique', 'title', 'content', 'source_ref'],
     ),
+    'flashcard': (
+      table: 'flashcards',
+      columns: [
+        'category_id',
+        'cycle_restrict',
+        'title',
+        'content',
+        'article_ref',
+      ],
+    ),
     'mock_exam': (
       table: 'mock_exams',
       columns: [
@@ -90,10 +101,14 @@ class ContentSync {
     ),
   };
 
-  /// Champs que le serveur garde pour les abonnés d'un contenu réservé.
+  /// Champs que le serveur garde pour les abonnés d'un contenu réservé. Ce sont
+  /// des colonnes, sauf « options », rangées dans leur propre table.
   static const Map<String, List<String>> _reserved = {
     'past_paper': ['correction'],
     'mock_exam': ['statement', 'correction'],
+    'knowledge': ['content'],
+    'flashcard': ['content'],
+    'question': ['question_text', 'explanation', 'options'],
   };
 
   final _settings = SettingsRepository();
@@ -233,11 +248,12 @@ class ContentSync {
                 table,
                 {
                   for (final column in _reserved[kind]!)
-                    column: part[column] ?? '',
+                    if (column != 'options') column: part[column] ?? '',
                   'premium_locked': 0,
                 },
                 where: 'id = ?',
                 whereArgs: [id]);
+            if (kind == 'question') await _writeOptions(txn, id, part);
             final saved =
                 await txn.query(table, where: 'id = ?', whereArgs: [id]);
             await _remember(txn, kind, id, row['key'] as String,
@@ -329,17 +345,16 @@ class ContentSync {
       return;
     }
 
-    final reserved = _reserved[item.kind];
-    final isPremium = reserved != null && item.payload['is_premium'] == 1;
+    final reserved = _reserved[item.kind]!;
+    final isPremium = item.payload['is_premium'] == 1;
     final values = <String, Object?>{
       for (final column in kind.columns) column: item.payload[column],
-      if (reserved != null) ...{
-        'is_premium': isPremium ? 1 : 0,
-        'premium_locked':
-            isPremium && !item.payload.containsKey('correction') ? 1 : 0,
-        if (isPremium)
-          for (final column in reserved) column: item.payload[column] ?? '',
-      },
+      'is_premium': isPremium ? 1 : 0,
+      'premium_locked':
+          isPremium && !item.payload.containsKey(reserved.first) ? 1 : 0,
+      if (isPremium)
+        for (final column in reserved)
+          if (column != 'options') column: item.payload[column] ?? '',
       if (item.kind == 'question' || item.kind == 'mock_exam') 'is_draft': 0,
       if (item.kind == 'knowledge')
         'updated_at': DateTime.now().toIso8601String(),
@@ -356,20 +371,25 @@ class ContentSync {
           .update(kind.table, values, where: 'id = ?', whereArgs: [localId]);
     }
     if (item.kind == 'question') {
-      await txn
-          .delete('options', where: 'question_id = ?', whereArgs: [localId]);
-      for (final option in (item.payload['options'] as List?) ?? const []) {
-        await txn.insert('options', {
-          'question_id': localId,
-          'option_text': '${(option as Map)['text']}',
-          'is_correct': option['correct'] == true ? 1 : 0,
-        });
-      }
+      await _writeOptions(txn, localId!, item.payload);
     }
     final saved =
         await txn.query(kind.table, where: 'id = ?', whereArgs: [localId]);
     await _remember(txn, item.kind, localId!, item.key,
         _encode(await _payloadOf(txn, item.kind, saved.first)));
+  }
+
+  static Future<void> _writeOptions(
+      Transaction txn, int questionId, Map<String, Object?> payload) async {
+    await txn
+        .delete('options', where: 'question_id = ?', whereArgs: [questionId]);
+    for (final option in (payload['options'] as List?) ?? const []) {
+      await txn.insert('options', {
+        'question_id': questionId,
+        'option_text': '${(option as Map)['text']}',
+        'is_correct': option['correct'] == true ? 1 : 0,
+      });
+    }
   }
 
   Future<({List<_Change> items, ContentChanges changes})> _diff(
@@ -501,7 +521,10 @@ class ContentSync {
   /// Les contenus livrés avec l'application existent déjà partout sous le même
   /// numéro : ils ont une clé fixe et ne sont envoyés que s'ils ont changé.
   Future<void> _ensureBaseline(Database db) async {
-    if (await _settings.get(_kBaseline) != null) return;
+    if (await _settings.get(_kFlashcards) != null) return;
+    // Les fiches sont partagées depuis la version 26 : un appareil plus ancien
+    // n'a que les leurs à noter.
+    final onlyFlashcards = await _settings.get(_kBaseline) != null;
     final data =
         json.decode(await rootBundle.loadString(ContentImporter.assetPath))
             as Map<String, dynamic>;
@@ -535,10 +558,19 @@ class ContentSync {
           'content': k['content'],
           'source_ref': k['source_ref'],
         },
+      for (final f in (data['flashcards'] as List?) ?? const [])
+        ('flashcard', f['id'] as int): {
+          'category_id': f['category_id'],
+          'cycle_restrict': f['cycle_restrict'] ?? 'TOUS',
+          'title': f['title'],
+          'content': f['content'],
+          'article_ref': f['article_ref'],
+        },
     };
     await db.transaction((txn) async {
       for (final MapEntry(key: (kind, id), value: payload)
           in original.entries) {
+        if (onlyFlashcards && kind != 'flashcard') continue;
         final rows = await txn.query(_kinds[kind]!.table,
             columns: ['id'], where: 'id = ?', whereArgs: [id]);
         // Absent : une installation incomplète ne doit pas passer pour une
@@ -546,8 +578,16 @@ class ContentSync {
         if (rows.isEmpty) continue;
         await _remember(txn, kind, id, 'asset-$kind-$id', _encode(payload));
       }
-      await txn.insert('app_settings', {'key': _kBaseline, 'value': '1'},
-          conflictAlgorithm: ConflictAlgorithm.replace);
+      for (final key in [_kBaseline, _kFlashcards]) {
+        await txn.insert('app_settings', {'key': key, 'value': '1'},
+            conflictAlgorithm: ConflictAlgorithm.replace);
+      }
+      // L'ancienne version a pu passer des fiches sans les comprendre : tout est
+      // relu une fois.
+      if (onlyFlashcards) {
+        await txn
+            .delete('app_settings', where: 'key = ?', whereArgs: [_kCursor]);
+      }
     });
   }
 }

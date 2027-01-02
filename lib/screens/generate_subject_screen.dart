@@ -10,6 +10,7 @@ import '../data/repositories/ai_exam_repository.dart';
 import '../data/repositories/knowledge_repository.dart';
 import '../data/repositories/past_paper_repository.dart';
 import '../data/repositories/settings_repository.dart';
+import '../data/source_selection.dart';
 import '../models/ai_generated_exam.dart';
 import '../models/enums.dart';
 import '../models/knowledge_entry.dart';
@@ -77,31 +78,6 @@ class _GenerateSubjectScreenState extends State<GenerateSubjectScreen> {
           if (kPublicTest || !paper.isPremium) paper,
       ];
 
-  /// Style/format : anciens sujets & corrigés du cycle.
-  Future<String> _inspiration(Cycle cycle, String type, String matiere) async {
-    final papers = await _openPapers(cycle, type);
-    final kw = matiere.toLowerCase().contains('professionnelle')
-        ? 'professionnelle'
-        : 'culture';
-    var rel = papers
-        .where((p) => (p.subject ?? '').toLowerCase().contains(kw))
-        .toList();
-    if (rel.isEmpty) rel = papers;
-    return rel
-        .map((p) =>
-            '${p.title}\nENONCE: ${p.statement}\nCORRIGE: ${p.correction}')
-        .join('\n\n=====\n\n');
-  }
-
-  /// Fondement juridique : textes de la banque de données.
-  Future<String> _sources() async {
-    final entries = await _knowledge.search();
-    return entries
-        .map((e) => '${e.title}\n${e.content}')
-        .where((t) => t.trim().isNotEmpty)
-        .join('\n\n---\n\n');
-  }
-
   Future<void> _autoSave() async {
     if (_statement == null) return;
     final st = context.read<AppState>();
@@ -128,7 +104,6 @@ class _GenerateSubjectScreenState extends State<GenerateSubjectScreen> {
       _serverRefusal = null;
       final annales = await _openPapers(cycle, type);
       final localSources = await _knowledge.search();
-      final sources = await _sources();
 
       if (_complet) {
         final sb = StringBuffer();
@@ -139,7 +114,6 @@ class _GenerateSubjectScreenState extends State<GenerateSubjectScreen> {
             cycle: cycle,
             type: type,
             matiere: m,
-            sources: sources,
             annales: annales,
             localSources: localSources,
           );
@@ -162,7 +136,6 @@ class _GenerateSubjectScreenState extends State<GenerateSubjectScreen> {
           cycle: cycle,
           type: type,
           matiere: _matiere,
-          sources: sources,
           annales: annales,
           localSources: localSources,
         );
@@ -193,18 +166,18 @@ class _GenerateSubjectScreenState extends State<GenerateSubjectScreen> {
     required Cycle cycle,
     required String type,
     required String matiere,
-    required String sources,
     required List<PastPaper> annales,
     required List<KnowledgeEntry> localSources,
   }) async {
     if (service != null && _serverRefusal == null) {
-      final inspiration = await _inspiration(cycle, type, matiere);
+      final selection =
+          SourceSelection(matiere: matiere, instructions: _instructions.text);
       try {
         final generated = await service.generateOriginalExam(
           matiere: matiere,
           cycle: cycle.label,
-          inspiration: inspiration,
-          sources: sources,
+          inspiration: selection.papers(annales),
+          sources: selection.sources(localSources),
           instructions: _instructions.text,
         );
         return generated

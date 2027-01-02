@@ -3,11 +3,14 @@ import 'dart:typed_data';
 
 import 'package:uuid/uuid.dart';
 
+import '../models/admin_question.dart';
 import '../models/enums.dart';
 import '../models/forum_post.dart';
 import '../models/trainer_card.dart';
+import '../models/trainer_terms.dart';
 import '../models/training_document.dart';
 import 'account_service.dart';
+import 'repositories/formation_participant_repository.dart';
 import 'repositories/formation_repository.dart';
 import 'repositories/settings_repository.dart';
 import 'repositories/user_repository.dart';
@@ -21,6 +24,8 @@ class LocalSharing implements SharingService {
   static const _documentsKey = 'test_training_documents';
   static const _cardKey = 'test_trainer_card';
   static const _linksKey = 'test_trainer_links';
+  static const _termsKey = 'test_trainer_terms';
+  static const _questionsKey = 'test_admin_questions';
 
   /// Le testeur n'a qu'un espace formateur : sa demande validée ouvre celui-ci.
   static const trainerCode = 'FORM-DEMO-01';
@@ -292,6 +297,142 @@ class LocalSharing implements SharingService {
                       .code
                 },
       ]);
+
+  /// Le candidat de l'appareil suit-il le formateur de l'appareil : membre
+  /// accepté, ou inscription validée à l'une de ses formations ?
+  Future<bool> followsTrainer() async {
+    for (final link in await myTrainers()) {
+      if (link.status == TrainerLinkStatus.accepted) return true;
+    }
+    final enrollments = FormationParticipantRepository();
+    for (final session in await FormationRepository().all()) {
+      final found = await enrollments.enrollmentsForFormation(session.id);
+      if (found.any((enrollment) => enrollment.isApproved)) return true;
+    }
+    return false;
+  }
+
+  /// Un seul formateur sur l'appareil : ses conditions valent pour sa fiche et
+  /// pour toutes ses formations.
+  @override
+  Future<TrainerTerms> myTrainerTerms() async {
+    final saved = await _settings.get(_termsKey);
+    final card = await myTrainerCard();
+    return TrainerTerms.fromMap({
+      if (saved != null && saved.isNotEmpty)
+        ...jsonDecode(saved) as Map<String, dynamic>,
+      'trainer_id': card?.id,
+      'name': card?.name,
+      'numbers_shown': true,
+    });
+  }
+
+  @override
+  Future<TrainerTerms?> trainerTerms(String trainerId) async {
+    final terms = await myTrainerTerms();
+    if (await _role() == UserRole.formateur || await followsTrainer()) {
+      return terms;
+    }
+    return terms.withoutNumbers;
+  }
+
+  @override
+  Future<TrainerTerms?> trainingTerms(String sessionId) =>
+      trainerTerms(trainerCode);
+
+  @override
+  Future<void> saveTrainerTerms(TrainerTerms terms) async {
+    final problem = terms.problem;
+    if (problem != null) throw AccountException(problem);
+    await _settings.set(
+        _termsKey,
+        jsonEncode({
+          'conditions': terms.conditions.trim(),
+          'payment_methods': [for (final m in terms.methods) m.toMap()],
+        }));
+  }
+
+  @override
+  Future<List<AdminQuestion>> myAdminQuestions() async => [
+        for (final row in (await _read(_questionsKey)).reversed)
+          AdminQuestion.fromMap(row),
+      ];
+
+  static String _checked(String text, int max, String problem) {
+    final clean = text.trim();
+    if (clean.isEmpty || clean.length > max) throw AccountException(problem);
+    return clean;
+  }
+
+  /// La version de test ouvre tout : pas d'abonnement demandé.
+  @override
+  Future<void> askAdmin(
+      {required String title, required String question}) async {
+    final rows = await _read(_questionsKey);
+    final cleanTitle = _checked(title, AdminQuestion.maxTitle,
+        'Donnez un titre de 120 caractères au plus.');
+    final clean = _checked(question, AdminQuestion.maxQuestion,
+        'Écrivez votre question en 1 000 caractères au plus.');
+    if (rows.where((row) => row['answered_at'] == null).length >=
+        AdminQuestion.maxWaiting) {
+      throw const AccountException('Vous avez déjà 5 questions sans réponse. '
+          'Attendez une réponse avant d\'en poser une autre.');
+    }
+    await _write(_questionsKey, [
+      ...rows,
+      {
+        'id': const Uuid().v4(),
+        'user_name':
+            (await UserRepository().currentUser())?.name ?? 'Candidat Test',
+        'title': cleanTitle,
+        'question': clean,
+        'asked_at': DateTime.now().toUtc().toIso8601String(),
+      },
+    ]);
+  }
+
+  @override
+  Future<void> seeAdminAnswers() async => _write(_questionsKey, [
+        for (final row in await _read(_questionsKey)) {...row, 'seen': true},
+      ]);
+
+  @override
+  Future<List<AdminQuestion>> adminQuestions() async {
+    final all = [
+      for (final row in await _read(_questionsKey)) AdminQuestion.fromMap(row),
+    ];
+    return [
+      ...all.where((question) => !question.isAnswered),
+      ...all.where((question) => question.isAnswered).toList()
+        ..sort((a, b) => b.answeredAt!.compareTo(a.answeredAt!)),
+    ];
+  }
+
+  @override
+  Future<void> answerAdminQuestion(String id, String answer) async {
+    final clean = _checked(answer, AdminQuestion.maxAnswer,
+        'Écrivez votre réponse en 3 000 caractères au plus.');
+    await _write(_questionsKey, [
+      for (final row in await _read(_questionsKey))
+        row['id'] != id
+            ? row
+            : {
+                ...row,
+                'answer': clean,
+                'answered_at': DateTime.now().toUtc().toIso8601String(),
+                'seen': false,
+              },
+    ]);
+  }
+
+  @override
+  Future<void> deleteAdminQuestion(String id) async {
+    final admin = await _role() == UserRole.admin;
+    await _write(_questionsKey, [
+      for (final row in await _read(_questionsKey))
+        if (row['id'] != id || (!admin && row['answered_at'] != null)) row,
+    ]);
+  }
 
   @override
   Future<void> endTrainerLink(String id) async {

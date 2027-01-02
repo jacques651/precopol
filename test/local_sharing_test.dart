@@ -11,6 +11,7 @@ import 'package:police_concours_bf/data/repositories/settings_repository.dart';
 import 'package:police_concours_bf/data/repositories/trainer_application_repository.dart';
 import 'package:police_concours_bf/models/enums.dart';
 import 'package:police_concours_bf/models/trainer_card.dart';
+import 'package:police_concours_bf/models/trainer_terms.dart';
 import 'package:police_concours_bf/models/training_document.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
@@ -34,6 +35,64 @@ void main() {
   tearDown(() async {
     await AppDatabase.instance.close();
     await root.delete(recursive: true);
+  });
+
+  test('conditions d\'un formateur : le numéro après l\'acceptation', () async {
+    await be(UserRole.formateur);
+    await sharing.saveTrainerTerms(const TrainerTerms(
+        conditions: ' Payer le 5 ',
+        methods: [PaymentMethod(name: 'Orange Money', number: '70')]));
+    expect((await sharing.myTrainerTerms()).methods.single.number, '70');
+    await expectLater(
+        sharing.saveTrainerTerms(
+            const TrainerTerms(methods: [PaymentMethod(name: ' ')])),
+        throwsA(isA<AccountException>()));
+
+    await be(UserRole.candidat);
+    final before = (await sharing.trainerTerms(LocalSharing.trainerCode))!;
+    expect(before.conditions, 'Payer le 5');
+    expect(before.methods.single.name, 'Orange Money');
+    expect(before.methods.single.number, isEmpty);
+    expect(before.numbersShown, isFalse);
+
+    await settings.set(
+        'test_trainer_links',
+        '[{"id":"l","name":"A","status":"ACCEPTED",'
+            '"trainer_id":"${LocalSharing.trainerCode}"}]');
+    final after = (await sharing.trainingTerms('s'))!;
+    expect(after.numbersShown, isTrue);
+    expect(after.methods.single.number, '70');
+  });
+
+  test('une question à l\'administrateur, sa réponse, puis sa lecture',
+      () async {
+    await be(UserRole.candidat);
+    await sharing.askAdmin(title: 'Examen', question: ' Quand ? ');
+    for (var i = 0; i < 4; i++) {
+      await sharing.askAdmin(title: 'T', question: '$i');
+    }
+    await expectLater(sharing.askAdmin(title: 'T', question: 'trop'),
+        throwsA(isA<AccountException>()));
+
+    await be(UserRole.admin);
+    final first = (await sharing.adminQuestions()).first;
+    expect(first.question, 'Quand ?');
+    await sharing.answerAdminQuestion(first.id, 'En mars');
+    expect((await sharing.adminQuestions()).last.id, first.id);
+
+    await be(UserRole.candidat);
+    final answered =
+        (await sharing.myAdminQuestions()).firstWhere((q) => q.isAnswered);
+    expect([answered.title, answered.answer], ['Examen', 'En mars']);
+    expect(answered.seen, isFalse);
+    await sharing.seeAdminAnswers();
+    expect((await sharing.myAdminQuestions()).every((q) => q.seen), isTrue);
+    // Une question répondue reste ; une autre peut être retirée.
+    await sharing.deleteAdminQuestion(answered.id);
+    expect(await sharing.myAdminQuestions(), hasLength(5));
+    await sharing
+        .deleteAdminQuestion((await sharing.myAdminQuestions()).first.id);
+    expect(await sharing.myAdminQuestions(), hasLength(4));
   });
 
   test('un sujet, sa réponse, un signalement puis la modération', () async {

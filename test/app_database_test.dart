@@ -11,7 +11,7 @@ void main() {
     databaseFactory = databaseFactoryFfi;
   });
 
-  test('cree la base v25 avec les index des parcours critiques', () async {
+  test('cree la base v26 avec les index des parcours critiques', () async {
     final directory = await Directory.systemTemp.createTemp('preco_pn_db_');
     final database = AppDatabase.forTesting('${directory.path}/preco_test.db');
 
@@ -24,7 +24,7 @@ void main() {
       ''');
       final names = indexes.map((row) => row['name']).toSet();
 
-      expect(version.single['user_version'], 25);
+      expect(version.single['user_version'], 26);
       expect(names, contains('idx_formations_discovery'));
       expect(names, contains('idx_formation_participants_formation'));
       expect(names, contains('idx_payments_formation_participant'));
@@ -45,6 +45,10 @@ void main() {
           where: 'id = 1');
       await db.update('categories', {'name': 'Deontologie'}, where: 'id = 3');
       await db.update('categories', {'name': 'Nom choisi'}, where: 'id = 5');
+      for (final table in ['questions', 'flashcards', 'knowledge_entries']) {
+        await db.execute('ALTER TABLE $table DROP COLUMN is_premium');
+        await db.execute('ALTER TABLE $table DROP COLUMN premium_locked');
+      }
       await db.execute('PRAGMA user_version = 24');
       await database.close();
 
@@ -55,6 +59,13 @@ void main() {
       expect(subjects.first['title'], 'Matière professionnelle');
       expect(themes[2]['name'], 'Déontologie');
       expect(themes[4]['name'], 'Nom choisi');
+      // Les contenus déjà présents restent gratuits.
+      for (final table in ['questions', 'flashcards', 'knowledge_entries']) {
+        final rows = await db.query(table);
+        expect(rows, isNotEmpty);
+        expect(rows.every((r) => r['is_premium'] == 0), isTrue);
+        expect(rows.every((r) => r['premium_locked'] == 0), isTrue);
+      }
     } finally {
       await database.close();
       await directory.delete(recursive: true);

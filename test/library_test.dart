@@ -10,6 +10,8 @@ import 'package:police_concours_bf/data/app_database.dart';
 import 'package:police_concours_bf/data/library_service.dart';
 import 'package:police_concours_bf/data/local_library.dart';
 import 'package:police_concours_bf/data/local_sharing.dart';
+import 'package:police_concours_bf/config/public_test.dart';
+import 'package:police_concours_bf/data/premium_access.dart';
 import 'package:police_concours_bf/data/repositories/settings_repository.dart';
 import 'package:police_concours_bf/models/account.dart';
 import 'package:police_concours_bf/models/enums.dart';
@@ -172,6 +174,45 @@ void main() {
       await library.deleteSection(common.sections.last);
       await library.addSection(common, 'Sport');
       expect((await library.load()).common.sections.last.name, 'Sport');
+    });
+
+    test(
+        'un fichier Premium : son titre pour tous, réglé par l\'administrateur',
+        () async {
+      final admin = await be(UserRole.admin);
+      final section = admin.common.sections.first.id;
+      await library.addFile(
+          sectionId: section,
+          fileName: 'reserve.pdf',
+          bytes: Uint8List(3),
+          premium: true);
+      await add(section, 'libre.pdf');
+      final common = (await library.load()).common;
+      expect(common.premiumCount, (free: 1, premium: 1));
+      final reserved = common.files.firstWhere((f) => f.isPremium);
+
+      PremiumAccess.role = UserRole.candidat;
+      final seen = await be(UserRole.candidat);
+      expect(seen.common.files, hasLength(2));
+      expect(seen.premiumOpen, kPublicTest);
+      if (!kPublicTest) {
+        await expectLater(library.readFile(reserved), fails('Premium'));
+      }
+      await expectLater(
+          library.setPremium(reserved, premium: false), fails('autorisation'));
+      await expectLater(
+          library.addFile(
+              sectionId: section,
+              fileName: 'a.pdf',
+              bytes: Uint8List(3),
+              premium: true),
+          fails('autorisation'));
+
+      await be(UserRole.admin);
+      await library.setPremium(reserved, premium: false);
+      expect(await library.readFile((await library.load()).common.files.first),
+          hasLength(3));
+      expect((await library.load()).common.premiumCount, (free: 2, premium: 0));
     });
 
     test('types et tailles', () async {
@@ -339,6 +380,34 @@ void main() {
       expect(calls[2], 'POST rpc/confirm_library_file');
       expect(calls, hasLength(3));
     });
+
+    test('un fichier Premium est réservé avant d\'être envoyé', () async {
+      await library().addFile(
+          sectionId: 's1',
+          fileName: 'a.pdf',
+          bytes: Uint8List(3),
+          premium: true);
+      expect(calls[1], 'POST rpc/set_library_premium');
+      expect(calls[2], startsWith('POST object/mediatheque/'));
+      calls.clear();
+      final pending = LibraryFile.fromMap({...row('f9'), 'status': 'PENDING'});
+      await library().acceptFile(pending, premium: true);
+      expect(calls,
+          ['POST rpc/set_library_premium', 'POST rpc/review_library_file']);
+    });
+
+    test('une copie gardée sur l\'appareil se ferme avec l\'abonnement',
+        () async {
+      tables['library_files'] = [
+        {...row('f1'), 'is_premium': true},
+      ];
+      PremiumAccess.role = UserRole.admin;
+      final file = (await library().load()).common.files.single;
+      expect(await library().readFile(file), [1, 2, 3]);
+      PremiumAccess.role = UserRole.candidat;
+      expect((await library().load()).premiumOpen, isFalse);
+      await expectLater(library().readFile(file), fails('Premium'));
+    }, skip: kPublicTest);
 
     test('un envoi refusé ou abandonné est effacé', () async {
       uploadStatus = 413;

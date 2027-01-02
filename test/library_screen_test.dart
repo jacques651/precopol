@@ -99,7 +99,7 @@ class _Memory extends LibraryService {
 
   @override
   Future<void> acceptFile(LibraryFile file,
-      {String? sectionId, String? folderId}) async {
+      {String? sectionId, String? folderId, bool premium = false}) async {
     files = [
       for (final f in files)
         f.id == file.id

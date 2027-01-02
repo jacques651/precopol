@@ -79,6 +79,9 @@ class Question {
   final String concoursType;
   final List<AnswerOption> options;
 
+  /// Réservée aux abonnés Premium.
+  final bool isPremium;
+
   const Question({
     required this.id,
     required this.categoryId,
@@ -88,6 +91,7 @@ class Question {
     this.isDraft = false,
     this.concoursType = 'TOUS',
     this.options = const [],
+    this.isPremium = false,
   });
 
   factory Question.fromMap(
@@ -103,6 +107,7 @@ class Question {
         isDraft: ((m['is_draft'] as int?) ?? 0) == 1,
         concoursType: (m['concours_type'] as String?) ?? 'TOUS',
         options: options,
+        isPremium: m['is_premium'] == 1,
       );
 
   Question copyWith({List<AnswerOption>? options}) => Question(
@@ -114,6 +119,7 @@ class Question {
         isDraft: isDraft,
         concoursType: concoursType,
         options: options ?? this.options,
+        isPremium: isPremium,
       );
 
   int get correctIndex => options.indexWhere((o) => o.isCorrect);
@@ -127,6 +133,12 @@ class Flashcard {
   final String content;
   final String? articleRef;
 
+  /// Réservée aux abonnés Premium.
+  final bool isPremium;
+
+  /// Réservée, et la personne n'y a pas droit : [content] est vide.
+  final bool closed;
+
   const Flashcard({
     required this.id,
     required this.categoryId,
@@ -134,14 +146,22 @@ class Flashcard {
     required this.title,
     required this.content,
     this.articleRef,
+    this.isPremium = false,
+    this.closed = false,
   });
 
-  factory Flashcard.fromMap(Map<String, Object?> m) => Flashcard(
-        id: m['id'] as int,
-        categoryId: m['category_id'] as int,
-        cycleRestrict: m['cycle_restrict'] as String,
-        title: m['title'] as String,
-        content: m['content'] as String,
-        articleRef: m['article_ref'] as String?,
-      );
+  /// [open] : la personne lit les contenus Premium.
+  factory Flashcard.fromMap(Map<String, Object?> m, {bool open = true}) {
+    final closed = m['premium_locked'] == 1 || (m['is_premium'] == 1 && !open);
+    return Flashcard(
+      id: m['id'] as int,
+      categoryId: m['category_id'] as int,
+      cycleRestrict: m['cycle_restrict'] as String,
+      title: m['title'] as String,
+      content: closed ? '' : m['content'] as String,
+      articleRef: m['article_ref'] as String?,
+      isPremium: m['is_premium'] == 1,
+      closed: closed,
+    );
+  }
 }

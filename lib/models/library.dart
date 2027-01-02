@@ -110,6 +110,7 @@ class LibraryFile {
     this.status = LibraryStatus.accepted,
     this.message = '',
     this.answer = '',
+    this.isPremium = false,
   });
 
   final String id;
@@ -130,6 +131,9 @@ class LibraryFile {
 
   /// Réponse de l'administrateur.
   final String answer;
+
+  /// Réservé aux abonnés Premium, dans la médiathèque commune seulement.
+  final bool isPremium;
 
   LibraryKind get kind => libraryTypes[extension]?.kind ?? LibraryKind.pdf;
   String get mimeType =>
@@ -157,6 +161,7 @@ class LibraryFile {
             orElse: () => LibraryStatus.pending),
         message: map['message'] as String? ?? '',
         answer: map['answer'] as String? ?? '',
+        isPremium: map['is_premium'] == true,
       );
 
   Map<String, dynamic> toMap() => {
@@ -172,6 +177,7 @@ class LibraryFile {
         'status': status.code,
         'message': message,
         'answer': answer,
+        'is_premium': isPremium,
       };
 }
 
@@ -224,6 +230,12 @@ class LibraryContent {
         files: _published.where((file) => file.sectionId == sectionId).length,
       );
 
+  /// Fichiers publiés gratuits et Premium.
+  ({int free, int premium}) get premiumCount {
+    final premium = _published.where((file) => file.isPremium).length;
+    return (free: _published.length - premium, premium: premium);
+  }
+
   int filesInFolder(String folderId) =>
       _published.where((file) => file.folderId == folderId).length;
 
@@ -272,6 +284,7 @@ class Libraries {
     this.mine,
     this.trainers = const [],
     this.offline = false,
+    this.premiumOpen = true,
   });
 
   final LibraryContent common;
@@ -284,6 +297,9 @@ class Libraries {
 
   /// Vrai si c'est la dernière liste connue, faute de connexion.
   final bool offline;
+
+  /// Faux si la personne ne peut pas ouvrir les fichiers Premium.
+  final bool premiumOpen;
 
   List<LibraryContent> get all =>
       [common, if (mine != null) mine!, ...trainers];
@@ -304,6 +320,7 @@ class Libraries {
     required Iterable<LibraryFile> files,
     required Map<String, String> trainerNames,
     bool offline = false,
+    bool premiumOpen = true,
   }) {
     int byName(String a, String b) => foldAccents(a).compareTo(foldAccents(b));
     LibraryContent of(String? trainerId) {
@@ -339,6 +356,7 @@ class Libraries {
       mine: role == UserRole.candidat ? null : of(viewerId),
       trainers: [for (final trainer in others) of(trainer)],
       offline: offline,
+      premiumOpen: premiumOpen,
     );
   }
 }

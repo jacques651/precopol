@@ -2,13 +2,16 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:police_concours_bf/config/public_test.dart';
 import 'package:police_concours_bf/data/account_service.dart';
 import 'package:police_concours_bf/data/app_database.dart';
 import 'package:police_concours_bf/data/content_sync.dart';
+import 'package:police_concours_bf/data/premium_access.dart';
 import 'package:police_concours_bf/data/repositories/knowledge_repository.dart';
 import 'package:police_concours_bf/data/repositories/mock_exam_repository.dart';
 import 'package:police_concours_bf/data/repositories/past_paper_repository.dart';
 import 'package:police_concours_bf/data/repositories/quiz_repository.dart';
+import 'package:police_concours_bf/models/enums.dart';
 import 'package:police_concours_bf/models/knowledge_entry.dart';
 import 'package:police_concours_bf/models/mock_exam.dart';
 import 'package:police_concours_bf/models/past_paper.dart';
@@ -57,10 +60,13 @@ class _Server extends Fake implements AccountService {
     for (final item in items) {
       if (item.payload['is_premium'] == 1) {
         reserved[item.key] = {
-          for (final field in [
-            if (item.kind == 'mock_exam') 'statement',
-            'correction'
-          ])
+          for (final field in const {
+            'past_paper': ['correction'],
+            'mock_exam': ['statement', 'correction'],
+            'knowledge': ['content'],
+            'flashcard': ['content'],
+            'question': ['question_text', 'explanation', 'options'],
+          }[item.kind]!)
             field: item.payload.remove(field),
         };
       }
@@ -177,6 +183,97 @@ void main() {
     expect((await paper()).premiumLocked, isFalse);
     expect((await exam()).statement, 'Sujet');
     expect((await exam()).correction, 'Solution');
+  });
+
+  test('cours, fiches et questions Premium : titre pour tous, texte réservé',
+      () async {
+    PremiumAccess.role = UserRole.admin;
+    addTearDown(() => PremiumAccess.role = UserRole.candidat);
+    final start = await PremiumContents().counts();
+    expect(start.values.every((count) => count.premium == 0), isTrue);
+    await saveQuestion('Question payante');
+    final course = await knowledge.add(const KnowledgeEntry(
+        rubrique: 'Essai', title: 'Cours payant', content: 'Le texte'));
+    await quiz.saveFlashcard(
+        categoryId: 1,
+        cycleRestrict: 'TOUS',
+        title: 'Fiche payante',
+        content: 'Le mémo',
+        isPremium: true);
+    final contents = PremiumContents();
+    await contents.setPremium(PremiumKind.courses, [course], premium: true);
+    await contents.setPremium(
+        PremiumKind.questions, [await idOf('Question payante')],
+        premium: true);
+    // Corriger une question ne change pas son réglage.
+    await saveQuestion('Question payante', id: await idOf('Question payante'));
+    final counts = await contents.counts();
+    for (final kind in [
+      PremiumKind.courses,
+      PremiumKind.questions,
+      PremiumKind.flashcards
+    ]) {
+      expect(counts[kind]!.premium, 1, reason: kind.label);
+      expect(counts[kind]!.free, start[kind]!.free, reason: kind.label);
+    }
+    server.premium = true;
+    await sync.publish();
+    await sync.pull(isAdmin: true);
+    expect((await sync.pendingChanges()).total, 0);
+
+    Future<KnowledgeEntry> readCourse() async =>
+        (await knowledge.search()).firstWhere((e) => e.title == 'Cours payant');
+    Future<String> readCard() async =>
+        (await quiz.flashcardsForCycle(Cycle.officier))
+            .firstWhere((card) => card.title == 'Fiche payante')
+            .content;
+    Future<List<String>> readQuestions() async => [
+          for (final q
+              in await quiz.questionsForCategory(1, concoursType: 'PRO'))
+            q.text,
+        ];
+    Future<void> expectClosed() async {
+      expect((await readCourse()).closed, isTrue);
+      expect((await readCourse()).content, isEmpty);
+      expect(await readCard(), isEmpty);
+      expect(await readQuestions(), isNot(contains('Question payante')));
+      expect(await quiz.closedQuestionCounts(), {1: 1});
+    }
+
+    await device('candidat');
+    PremiumAccess.role = UserRole.candidat;
+    server.premium = false;
+    await sync.pull(isAdmin: false);
+    await expectClosed();
+
+    // Abonné : le serveur envoie tout, les réponses comprises.
+    server.premium = true;
+    await sync.pull(isAdmin: false);
+    // Sans abonnement en cours, ce qui est déjà sur l'appareil reste fermé.
+    await expectClosed();
+    PremiumAccess.role = UserRole.admin;
+    expect((await readCourse()).content, 'Le texte');
+    expect(await readCard(), 'Le mémo');
+    expect(await readQuestions(), contains('Question payante'));
+    expect(await quiz.closedQuestionCounts(), isEmpty);
+    final question = (await quiz.adminQuestionsForCategory(1))
+        .firstWhere((q) => q.text == 'Question payante');
+    expect(question.options.map((o) => (o.text, o.isCorrect)),
+        [('Oui', true), ('Non', false)]);
+  }, skip: kPublicTest);
+
+  test('un appareil déjà installé reçoit les fiches, sans rien renvoyer',
+      () async {
+    await sync.pull(isAdmin: false);
+    final db = await AppDatabase.instance.database;
+    // L'état laissé par la version précédente.
+    await db.delete('app_settings',
+        where: 'key = ?', whereArgs: ['content_sync_baseline_fiches']);
+    await db.update('flashcards', {'title': 'Corrigée ici'},
+        where: 'id = ?', whereArgs: [1]);
+    expect((await sync.pendingChanges()).total, 1);
+    await sync.publish();
+    expect(server.contents.values.single.kind, 'flashcard');
   });
 
   test('une installation neuve n\'a rien à envoyer', () async {

@@ -38,8 +38,13 @@ class ThemePathRepository {
     final themes = await quiz.categoriesForCycle(cycle);
     final counts =
         await quiz.questionCounts(concoursType: concoursType?.code ?? 'TOUS');
-    final cards = await quiz.flashcardsForCycle(cycle);
-    final entries = await KnowledgeRepository().search();
+    // L'avancement ne compte que ce que la personne peut ouvrir.
+    final cards = (await quiz.flashcardsForCycle(cycle))
+        .where((card) => !card.closed)
+        .toList();
+    final entries = (await KnowledgeRepository().search())
+        .where((entry) => !entry.closed)
+        .toList();
     final sections = await KnowledgeTaxonomyRepository().getAll();
     return [
       for (final subject in subjects)
