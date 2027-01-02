@@ -61,6 +61,8 @@ class DiscoverScreen extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
+                    const WelcomePicture(),
+                    const SizedBox(height: 32),
                     AdsCard(empty: _adsInvitation(context)),
                     const SizedBox(height: 28),
                     _title('Les concours préparés'),

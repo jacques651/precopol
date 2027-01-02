@@ -12,6 +12,7 @@ import 'package:police_concours_bf/screens/main_scaffold.dart';
 import 'package:police_concours_bf/screens/welcome_screen.dart';
 import 'package:police_concours_bf/state/app_state.dart';
 import 'package:police_concours_bf/widgets/premium_gate.dart';
+import 'package:police_concours_bf/widgets/public_guide.dart';
 import 'package:police_concours_bf/widgets/space_bar.dart';
 import 'package:provider/provider.dart';
 
@@ -83,6 +84,10 @@ void main() {
   testWidgets('la page publique explique les concours, les étapes et les prix',
       (tester) async {
     await show(tester, const DiscoverScreen());
+    // L'image doit toujours être présentée pour ce qu'elle est.
+    expect(find.byType(WelcomePicture), findsOneWidget);
+    expect(find.textContaining('créée par intelligence artificielle'),
+        findsOneWidget);
     for (final text in [
       'Concours direct',
       'Concours professionnel',

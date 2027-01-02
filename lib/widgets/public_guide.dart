@@ -5,6 +5,33 @@ import '../models/enums.dart';
 import '../theme/app_theme.dart';
 import 'study_widgets.dart';
 
+/// Personne fictive. Pour changer l'image, remplacer le fichier (format 3:2).
+class WelcomePicture extends StatelessWidget {
+  const WelcomePicture({super.key});
+
+  @override
+  Widget build(BuildContext context) => Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          ClipRRect(
+            borderRadius: BorderRadius.circular(20),
+            child: AspectRatio(
+              aspectRatio: 3 / 2,
+              child: Image.asset(
+                'assets/images/illustration_accueil.jpg',
+                fit: BoxFit.cover,
+                semanticLabel: 'Un policier en tenue prépare son concours à '
+                    'son bureau, avec un livre et un cahier',
+              ),
+            ),
+          ),
+          const SizedBox(height: 8),
+          Text('Image d\'illustration créée par intelligence artificielle',
+              style: TextStyle(color: AppTheme.muted, fontSize: 12)),
+        ],
+      );
+}
+
 /// Concours préparés, tels que l'inscription les propose.
 class ExamsCovered extends StatelessWidget {
   const ExamsCovered({super.key});
