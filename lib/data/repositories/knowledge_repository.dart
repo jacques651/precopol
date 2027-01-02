@@ -1,5 +1,6 @@
 import '../../models/knowledge_entry.dart';
 import '../app_database.dart';
+import '../premium_access.dart';
 
 /// Accès à la banque de données documentaire (consultation + administration).
 ///
@@ -7,6 +8,7 @@ import '../app_database.dart';
 /// l'assistant IA (Phase 2) récupère les extraits pertinents avant de répondre.
 class KnowledgeRepository {
   /// Recherche avec filtre optionnel par rubrique et texte (titre + contenu).
+  /// Un cours Premium reste dans la liste sans abonnement, mais sans son texte.
   Future<List<KnowledgeEntry>> search(
       {String query = '', String? rubrique}) async {
     final db = await AppDatabase.instance.database;
@@ -29,7 +31,8 @@ class KnowledgeRepository {
       whereArgs: args.isEmpty ? null : args,
       orderBy: 'rubrique ASC, title ASC',
     );
-    return rows.map(KnowledgeEntry.fromMap).toList();
+    final open = await PremiumAccess.isOpen();
+    return [for (final row in rows) KnowledgeEntry.fromMap(row, open: open)];
   }
 
   Future<List<String>> rubriquesInUse() async {
@@ -52,13 +55,21 @@ class KnowledgeRepository {
 
   Future<int> add(KnowledgeEntry e) async {
     final db = await AppDatabase.instance.database;
-    return db.insert('knowledge_entries', e.toMap());
+    return db.insert(
+        'knowledge_entries', {...e.toMap(), if (e.isPremium) 'is_premium': 1});
   }
 
-  Future<void> update(KnowledgeEntry e) async {
+  /// Sans [isPremium], le réglage Premium du cours reste le même.
+  Future<void> update(KnowledgeEntry e, {bool? isPremium}) async {
     final db = await AppDatabase.instance.database;
-    await db.update('knowledge_entries', e.toMap(),
-        where: 'id = ?', whereArgs: [e.id]);
+    await db.update(
+        'knowledge_entries',
+        {
+          ...e.toMap(),
+          if (isPremium != null) 'is_premium': isPremium ? 1 : 0,
+        },
+        where: 'id = ?',
+        whereArgs: [e.id]);
   }
 
   Future<void> delete(int id) async {
@@ -200,9 +211,7 @@ class KnowledgeRepository {
     int maxEntries = 4,
     int windowChars = 2400,
   }) async {
-    final db = await AppDatabase.instance.database;
-    final rows = await db.query('knowledge_entries');
-    final all = rows.map(KnowledgeEntry.fromMap).toList();
+    final all = await search();
     final kws = _keywords(query);
     if (kws.isEmpty) return (context: '', sources: <String>[]);
 

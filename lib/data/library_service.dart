@@ -34,7 +34,8 @@ abstract class LibraryService {
   Future<void> deleteFolder(LibraryFolder folder);
 
   /// Publie le fichier, ou le propose si la personne est candidate.
-  /// Un [title] vide reprend le nom du fichier.
+  /// Un [title] vide reprend le nom du fichier. [premium] ne vaut que pour
+  /// l'administrateur, dans la médiathèque commune.
   Future<void> addFile({
     required String sectionId,
     String? folderId,
@@ -42,6 +43,7 @@ abstract class LibraryService {
     required Uint8List bytes,
     String title = '',
     String message = '',
+    bool premium = false,
   });
 
   /// Renomme ou déplace. Ce qui est omis reste. Changer de rubrique sans donner
@@ -50,13 +52,17 @@ abstract class LibraryService {
       {String? title, String? sectionId, String? folderId});
   Future<void> deleteFile(LibraryFile file);
 
-  /// Contenu du fichier. Sur téléphone et ordinateur, il reste ensuite
+  /// Réserve aux abonnés un fichier de la médiathèque commune, ou le rend à
+  /// tous. Réservé à l'administrateur.
+  Future<void> setPremium(LibraryFile file, {required bool premium});
+
+  /// Contenu du fichier. Refusé pour un fichier Premium sans abonnement. Sur téléphone et ordinateur, il reste ensuite
   /// disponible hors ligne et n'est plus téléchargé.
   Future<Uint8List> readFile(LibraryFile file);
 
   /// Accepte une proposition, au besoin dans une autre rubrique.
   Future<void> acceptFile(LibraryFile file,
-      {String? sectionId, String? folderId});
+      {String? sectionId, String? folderId, bool premium = false});
   Future<void> refuseFile(LibraryFile file, {String reason = ''});
 
   /// Taille maximale d'un fichier, en octets. Un candidat propose 10 Mo au plus.
@@ -118,6 +124,8 @@ abstract class LibraryService {
     return extension;
   }
 
+  static const premiumOnly =
+      AccountException('Ce fichier est réservé aux abonnés Premium.');
   static const notAllowed = AccountException(
       'Vous n\'avez pas l\'autorisation de faire cette action.');
   static const sectionExists =

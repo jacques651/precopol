@@ -1,8 +1,10 @@
 import 'dart:typed_data';
 
 import '../config/public_test.dart';
+import '../models/admin_question.dart';
 import '../models/forum_post.dart';
 import '../models/trainer_card.dart';
+import '../models/trainer_terms.dart';
 import '../models/training_document.dart';
 import '../state/app_state.dart';
 import 'account_service.dart';
@@ -57,4 +59,33 @@ abstract interface class SharingService {
 
   /// Le candidat annule sa demande ou quitte ; le formateur retire un membre.
   Future<void> endTrainerLink(String id);
+
+  /// Conditions et moyens de paiement d'un formateur de la liste, ou de celui
+  /// d'une formation. Lisible sans compte, mais les numéros n'arrivent qu'au
+  /// candidat accepté. Null si la fiche ou la formation n'est plus proposée.
+  Future<TrainerTerms?> trainerTerms(String trainerId);
+  Future<TrainerTerms?> trainingTerms(String sessionId);
+
+  /// Ceux du formateur connecté, avec les numéros.
+  Future<TrainerTerms> myTrainerTerms();
+  Future<void> saveTrainerTerms(TrainerTerms terms);
+
+  /// Questions du candidat à l'administrateur, de la plus récente à la plus
+  /// ancienne. Les réponses se lisent encore après la fin de l'abonnement.
+  Future<List<AdminQuestion>> myAdminQuestions();
+
+  /// Réservé aux abonnés Premium, avec 5 questions sans réponse au plus.
+  Future<void> askAdmin({required String title, required String question});
+
+  /// Le candidat a lu les réponses.
+  Future<void> seeAdminAnswers();
+
+  /// Questions de tous, sans réponse d'abord. Réservé à l'administrateur.
+  Future<List<AdminQuestion>> adminQuestions();
+
+  /// Répond, ou corrige une réponse déjà envoyée.
+  Future<void> answerAdminQuestion(String id, String answer);
+
+  /// Le candidat retire une question sans réponse ; l'administrateur, toutes.
+  Future<void> deleteAdminQuestion(String id);
 }

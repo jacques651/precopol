@@ -14,6 +14,13 @@ class KnowledgeEntry {
   final String? filePath;
   final String? fileName;
 
+  /// Réservé aux abonnés Premium.
+  final bool isPremium;
+
+  /// Réservé, et la personne n'y a pas droit : le titre se lit, mais [content]
+  /// est vide.
+  final bool closed;
+
   const KnowledgeEntry({
     this.id,
     required this.rubrique,
@@ -22,17 +29,25 @@ class KnowledgeEntry {
     this.sourceRef,
     this.filePath,
     this.fileName,
+    this.isPremium = false,
+    this.closed = false,
   });
 
-  factory KnowledgeEntry.fromMap(Map<String, Object?> m) => KnowledgeEntry(
-        id: m['id'] as int?,
-        rubrique: (m['rubrique'] as String?) ?? 'Autre',
-        title: (m['title'] as String?) ?? '',
-        content: (m['content'] as String?) ?? '',
-        sourceRef: m['source_ref'] as String?,
-        filePath: m['file_path'] as String?,
-        fileName: m['file_name'] as String?,
-      );
+  /// [open] : la personne lit les contenus Premium.
+  factory KnowledgeEntry.fromMap(Map<String, Object?> m, {bool open = true}) {
+    final closed = m['premium_locked'] == 1 || (m['is_premium'] == 1 && !open);
+    return KnowledgeEntry(
+      id: m['id'] as int?,
+      rubrique: (m['rubrique'] as String?) ?? 'Autre',
+      title: (m['title'] as String?) ?? '',
+      content: closed ? '' : (m['content'] as String?) ?? '',
+      sourceRef: m['source_ref'] as String?,
+      filePath: closed ? null : m['file_path'] as String?,
+      fileName: m['file_name'] as String?,
+      isPremium: m['is_premium'] == 1,
+      closed: closed,
+    );
+  }
 
   Map<String, Object?> toMap() => {
         if (id != null) 'id': id,

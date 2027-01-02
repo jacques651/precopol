@@ -36,7 +36,7 @@ class AppDatabase {
   // - tarif attendu par formation ;
   // - lien paiement -> formation ;
   // - statut d'accès à la formation piloté par le paiement.
-  static const int _dbVersion = 25;
+  static const int _dbVersion = 26;
 
   Database? _db;
 
@@ -120,7 +120,9 @@ class AppDatabase {
         explanation   TEXT NOT NULL,
         difficulty    INTEGER NOT NULL,
         is_draft      INTEGER NOT NULL DEFAULT 0,
-        concours_type TEXT NOT NULL DEFAULT 'TOUS'
+        concours_type TEXT NOT NULL DEFAULT 'TOUS',
+        is_premium     INTEGER NOT NULL DEFAULT 0,
+        premium_locked INTEGER NOT NULL DEFAULT 0
       );
     ''');
 
@@ -142,7 +144,9 @@ class AppDatabase {
         cycle_restrict TEXT NOT NULL,
         title          TEXT NOT NULL,
         content        TEXT NOT NULL,
-        article_ref    TEXT
+        article_ref    TEXT,
+        is_premium     INTEGER NOT NULL DEFAULT 0,
+        premium_locked INTEGER NOT NULL DEFAULT 0
       );
     ''');
 
@@ -774,6 +778,20 @@ class AppDatabase {
             "UPDATE $table SET $column = '$after' WHERE $column = '$before'");
       }
     }
+
+    // V26 : cours, fiches et questions réservés au Premium.
+    if (oldVersion < 26) {
+      for (final table in const [
+        'knowledge_entries',
+        'flashcards',
+        'questions'
+      ]) {
+        for (final column in const ['is_premium', 'premium_locked']) {
+          await _safeExecute(db,
+              'ALTER TABLE $table ADD COLUMN $column INTEGER NOT NULL DEFAULT 0');
+        }
+      }
+    }
   }
 
   // =============================================================
@@ -1019,7 +1037,9 @@ class AppDatabase {
       source_ref TEXT,
       file_path  TEXT,
       file_name  TEXT,
-      updated_at TEXT
+      updated_at TEXT,
+      is_premium     INTEGER NOT NULL DEFAULT 0,
+      premium_locked INTEGER NOT NULL DEFAULT 0
     );
   ''';
   static const String _createLearningProgramsSql = '''

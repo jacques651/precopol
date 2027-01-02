@@ -13,6 +13,7 @@ import '../models/library.dart';
 import '../utils/app_logger.dart';
 import 'account_service.dart';
 import 'library_service.dart';
+import 'premium_access.dart';
 import 'repositories/settings_repository.dart';
 
 /// Exécute une requête et traduit ses erreurs. [messages] remplace le message
@@ -65,12 +66,13 @@ class ServerLibrary extends LibraryService {
         await _clearOrphans();
       }
       await _keep(me, rows);
-      return _libraries(me, rows);
+      return _libraries(me, rows, premiumOpen: await PremiumAccess.isOpen());
     } on AccountException catch (error) {
       if (!error.offline) rethrow;
       final saved = await _saved(me);
       if (saved == null) rethrow;
-      return _libraries(me, saved, offline: true);
+      return _libraries(me, saved,
+          offline: true, premiumOpen: await PremiumAccess.isOpen());
     }
   }
 
@@ -91,11 +93,12 @@ class ServerLibrary extends LibraryService {
 
   static Libraries _libraries(
           Account me, Map<String, List<Map<String, dynamic>>> rows,
-          {bool offline = false}) =>
+          {bool offline = false, required bool premiumOpen}) =>
       Libraries.from(
         viewerId: me.id,
         role: me.role,
         offline: offline,
+        premiumOpen: premiumOpen,
         sections: rows['sections']!.map(LibrarySection.fromMap),
         folders: rows['folders']!.map(LibraryFolder.fromMap),
         files: [
@@ -194,6 +197,10 @@ class ServerLibrary extends LibraryService {
 
   @override
   Future<Uint8List> readFile(LibraryFile file) async {
+    // Vaut aussi pour une copie gardée depuis un abonnement terminé.
+    if (file.isPremium && !await PremiumAccess.isOpen()) {
+      throw LibraryService.premiumOnly;
+    }
     File? copy;
     if (!kIsWeb) {
       try {
@@ -336,6 +343,7 @@ class ServerLibrary extends LibraryService {
     required Uint8List bytes,
     String title = '',
     String message = '',
+    bool premium = false,
   }) async {
     final me = await _me();
     final extension =
@@ -360,6 +368,8 @@ class ServerLibrary extends LibraryService {
             }),
         messages: {..._placeErrors, '23514': 'Ce mot dépasse 300 caractères.'});
     try {
+      // Avant l'envoi : il n'est jamais lisible de tous, même un instant.
+      if (premium) await setPremium(file, premium: true);
       await _run(
           () => _client.storage.from(_bucket).uploadBinary(file.path, bytes,
               fileOptions: FileOptions(contentType: file.mimeType)),
@@ -410,11 +420,18 @@ class ServerLibrary extends LibraryService {
   }
 
   @override
+  Future<void> setPremium(LibraryFile file, {required bool premium}) =>
+      _run<void>(() => _client.rpc<void>('set_library_premium',
+          params: {'file_id': file.id, 'reserved': premium}));
+
+  @override
   Future<void> acceptFile(LibraryFile file,
-          {String? sectionId, String? folderId}) =>
-      _review(file, true,
-          sectionId: sectionId ?? (folderId == null ? null : file.sectionId),
-          folderId: folderId);
+      {String? sectionId, String? folderId, bool premium = false}) async {
+    if (premium != file.isPremium) await setPremium(file, premium: premium);
+    await _review(file, true,
+        sectionId: sectionId ?? (folderId == null ? null : file.sectionId),
+        folderId: folderId);
+  }
 
   @override
   Future<void> refuseFile(LibraryFile file, {String reason = ''}) async {

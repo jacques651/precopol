@@ -7,6 +7,7 @@ import '../data/account_service.dart';
 import '../data/admin_account.dart';
 import '../data/content_sync.dart';
 import '../data/local_sharing.dart';
+import '../data/premium_access.dart';
 import '../data/repositories/premium_repository.dart';
 import '../data/repositories/settings_repository.dart';
 import '../data/repositories/user_repository.dart';
@@ -54,6 +55,13 @@ class AppState extends ChangeNotifier {
   bool _loading = true;
 
   bool _atEntrance = true;
+
+  @override
+  void notifyListeners() {
+    // Avant les écrans, qui relisent alors leurs contenus.
+    PremiumAccess.role = _role;
+    super.notifyListeners();
+  }
 
   // ============================================================
   // GETTERS

@@ -1,9 +1,16 @@
 import '../../models/content.dart';
 import '../../models/enums.dart';
 import '../app_database.dart';
+import '../premium_access.dart';
 
 /// Accès aux thèmes, questions et fiches (100 % offline).
 class QuizRepository {
+  /// Les questions réservées ne sortent que pour les personnes qui y ont droit,
+  /// une fois reçues du serveur.
+  static Future<String> _readable([String table = 'questions']) async =>
+      '$table.premium_locked = 0'
+      '${await PremiumAccess.isOpen() ? '' : ' AND $table.is_premium = 0'}';
+
   /// Thèmes disponibles pour un cycle donné (filtre cycle_restrict).
   Future<List<Category>> categoriesForCycle(Cycle cycle,
       {int? subjectId}) async {
@@ -27,7 +34,7 @@ class QuizRepository {
     final qRows = await db.query(
       'questions',
       where:
-          'category_id = ? AND is_draft = 0 AND (concours_type = ? OR concours_type = ?)',
+          'category_id = ? AND is_draft = 0 AND (concours_type = ? OR concours_type = ?) AND ${await _readable()}',
       whereArgs: [categoryId, concoursType, 'TOUS'],
       orderBy: 'RANDOM()',
       limit: limit,
@@ -47,18 +54,35 @@ class QuizRepository {
       WHERE q.is_draft = 0
         AND c.cycle_restrict IN ('TOUS', ?)
         AND q.concours_type IN ('TOUS', ?)
+        AND ${await _readable('q')}
         ${ids == null ? '' : 'AND q.id IN (${List.filled(ids.length, '?').join(',')})'}
       ORDER BY RANDOM() LIMIT ?
     ''', [cycle.code, concoursType, ...?ids, limit ?? -1]);
     return _attachOptions(qRows);
   }
 
-  /// Nombre de questions publiées par thème.
+  /// Nombre de questions publiées que la personne peut ouvrir, par thème.
   Future<Map<int, int>> questionCounts({String concoursType = 'TOUS'}) async {
     final db = await AppDatabase.instance.database;
     final rows = await db.rawQuery('''
       SELECT category_id, COUNT(*) AS total FROM questions
       WHERE is_draft = 0 AND concours_type IN ('TOUS', ?)
+        AND ${await _readable()}
+      GROUP BY category_id
+    ''', [concoursType]);
+    return {
+      for (final row in rows) row['category_id'] as int: row['total'] as int,
+    };
+  }
+
+  /// Questions Premium que la personne n'a pas, par thème. Vide pour un abonné.
+  Future<Map<int, int>> closedQuestionCounts(
+      {String concoursType = 'TOUS'}) async {
+    final db = await AppDatabase.instance.database;
+    final rows = await db.rawQuery('''
+      SELECT category_id, COUNT(*) AS total FROM questions
+      WHERE is_draft = 0 AND concours_type IN ('TOUS', ?)
+        AND NOT (${await _readable()})
       GROUP BY category_id
     ''', [concoursType]);
     return {
@@ -81,6 +105,7 @@ class QuizRepository {
         AND q.is_draft = 0
         AND (c.cycle_restrict = 'TOUS' OR c.cycle_restrict = ?)
         AND (q.concours_type = 'TOUS' OR q.concours_type = ?)
+        AND ${await _readable('q')}
       ORDER BY RANDOM() LIMIT ?
     ''', [subjectId, cycle.code, concoursType, limit]);
     return _attachOptions(qRows);
@@ -99,6 +124,7 @@ class QuizRepository {
     return questions;
   }
 
+  /// Une fiche Premium reste dans la liste sans abonnement, mais sans son texte.
   Future<List<Flashcard>> flashcardsForCycle(Cycle cycle) async {
     final db = await AppDatabase.instance.database;
     final rows = await db.query(
@@ -107,7 +133,46 @@ class QuizRepository {
       whereArgs: [cycle.code],
       orderBy: 'id',
     );
+    final open = await PremiumAccess.isOpen();
+    return [for (final row in rows) Flashcard.fromMap(row, open: open)];
+  }
+
+  /// Toutes les fiches, pour l'administration.
+  Future<List<Flashcard>> adminFlashcards() async {
+    final db = await AppDatabase.instance.database;
+    final rows = await db.query('flashcards', orderBy: 'category_id, id');
     return rows.map(Flashcard.fromMap).toList();
+  }
+
+  /// Crée ou modifie une fiche. Elle part chez les candidats avec « Publier ».
+  Future<void> saveFlashcard({
+    int? id,
+    required int categoryId,
+    required String cycleRestrict,
+    required String title,
+    required String content,
+    String? articleRef,
+    bool isPremium = false,
+  }) async {
+    final db = await AppDatabase.instance.database;
+    final values = {
+      'category_id': categoryId,
+      'cycle_restrict': cycleRestrict,
+      'title': title.trim(),
+      'content': content.trim(),
+      'article_ref': articleRef?.trim(),
+      'is_premium': isPremium ? 1 : 0,
+    };
+    if (id == null) {
+      await db.insert('flashcards', values);
+    } else {
+      await db.update('flashcards', values, where: 'id = ?', whereArgs: [id]);
+    }
+  }
+
+  Future<void> deleteFlashcard(int id) async {
+    final db = await AppDatabase.instance.database;
+    await db.delete('flashcards', where: 'id = ?', whereArgs: [id]);
   }
 
   Future<List<Subject>> allSubjects() async {
@@ -131,7 +196,8 @@ class QuizRepository {
     return _attachOptions(qRows);
   }
 
-  /// Crée ou met à jour une question et ses options (transaction).
+  /// Crée ou met à jour une question et ses options (transaction). Sans
+  /// [isPremium], une question existante garde son réglage.
   Future<void> saveQuestion({
     int? id,
     required int categoryId,
@@ -141,6 +207,7 @@ class QuizRepository {
     required List<Map<String, Object?>> options,
     bool isDraft = false,
     String concoursType = 'TOUS',
+    bool? isPremium,
   }) async {
     final db = await AppDatabase.instance.database;
     await db.transaction((txn) async {
@@ -153,6 +220,7 @@ class QuizRepository {
           'difficulty': difficulty,
           'is_draft': isDraft ? 1 : 0,
           'concours_type': concoursType,
+          'is_premium': isPremium == true ? 1 : 0,
         });
       } else {
         qid = id;
@@ -165,6 +233,7 @@ class QuizRepository {
             'difficulty': difficulty,
             'is_draft': isDraft ? 1 : 0,
             'concours_type': concoursType,
+            if (isPremium != null) 'is_premium': isPremium ? 1 : 0,
           },
           where: 'id = ?',
           whereArgs: [id],
