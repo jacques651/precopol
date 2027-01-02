@@ -85,24 +85,31 @@ void main() {
       (tester) async {
     await show(tester, const DiscoverScreen());
     // L'image doit toujours être présentée pour ce qu'elle est.
-    expect(find.byType(WelcomePicture), findsOneWidget);
+    expect(find.byType(SunrisePicture), findsOneWidget);
     expect(find.textContaining('créée par intelligence artificielle'),
         findsOneWidget);
     for (final text in [
-      'Concours direct',
-      'Concours professionnel',
-      'Vous êtes candidat',
-      'Vous êtes formateur',
+      'Apprenez',
+      'Quels concours puis-je préparer ?',
       'Est-ce gratuit ?',
     ]) {
       await tester.scrollUntilVisible(find.text(text), 200);
     }
-    await tester.ensureVisible(find.text('Est-ce gratuit ?'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Est-ce gratuit ?'));
-    await tester.pumpAndSettle();
-    expect(
-        find.textContaining('Créer son parcours est gratuit'), findsOneWidget);
+    // Les réponses sont repliées : la page reste courte.
+    for (final (question, answer) in [
+      ('Est-ce gratuit ?', 'Créer son parcours est gratuit'),
+      (
+        'Quels concours puis-je préparer ?',
+        'sous-officier, officier, commissaire'
+      ),
+    ]) {
+      await tester.ensureVisible(find.text(question));
+      await tester.pumpAndSettle();
+      expect(find.textContaining(answer), findsNothing);
+      await tester.tap(find.text(question));
+      await tester.pumpAndSettle();
+      expect(find.textContaining(answer), findsOneWidget);
+    }
     expect(tester.takeException(), isNull);
   });
 
@@ -159,7 +166,7 @@ void main() {
         value: state, child: const PoliceConcoursApp()));
     await tester.pump(const Duration(seconds: 1));
     expect(find.byType(DiscoverScreen), findsOneWidget);
-    expect(find.text('Annonces'), findsOneWidget);
+    expect(find.byType(SunrisePicture), findsOneWidget);
     await tester.tap(find.text('Je suis candidat'));
     await tester.pump(const Duration(seconds: 1));
     expect(find.byType(MainScaffold), findsOneWidget);

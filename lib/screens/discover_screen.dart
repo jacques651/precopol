@@ -7,11 +7,9 @@ import '../models/enums.dart';
 import '../state/app_state.dart';
 import '../theme/app_theme.dart';
 import '../widgets/ads_card.dart';
-import '../widgets/horizon.dart';
 import '../widgets/page_body.dart';
 import '../widgets/public_guide.dart';
 import '../widgets/sample_question.dart';
-import '../widgets/study_widgets.dart';
 import '../widgets/theme_mode_button.dart';
 import '../widgets/trainers_list.dart';
 import 'account_screen.dart';
@@ -55,44 +53,57 @@ class DiscoverScreen extends StatelessWidget {
           padding: EdgeInsets.zero,
           children: [
             _hero(context),
-            PageBody.narrow(
+            PageBody(
               child: Padding(
-                padding: const EdgeInsets.fromLTRB(24, 40, 24, 32),
+                padding: const EdgeInsets.fromLTRB(24, 14, 24, 48),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    const WelcomePicture(),
-                    const SizedBox(height: 32),
-                    AdsCard(empty: _adsInvitation(context)),
-                    const SizedBox(height: 28),
-                    _title('Les concours préparés'),
-                    const SizedBox(height: 14),
-                    const ExamsCovered(),
-                    const SizedBox(height: 44),
-                    _title('Ce que vous trouverez ici'),
-                    const SizedBox(height: 8),
-                    const _Feature('Cours et fiches',
-                        'L\'essentiel du programme, classé par matière.'),
-                    const _Feature('Quiz corrigés',
-                        'La bonne réponse, expliquée à chaque question.'),
-                    const _Feature('Examens blancs',
-                        'Des sujets chronométrés, comme le jour du concours.'),
-                    const _Feature('Des formateurs',
-                        'Suivez celui de votre choix et rejoignez ses membres.'),
-                    const SizedBox(height: 44),
-                    _title('Comment ça se passe'),
-                    const SizedBox(height: 14),
-                    ProfileSteps(
-                      onCandidate: () => _candidate(context),
-                      onTrainer: () => _trainer(context),
-                    ),
-                    const SizedBox(height: 44),
-                    TrainersList(title: _title('Nos formateurs')),
-                    SampleQuestion(onStart: () => _candidate(context)),
-                    const SizedBox(height: 44),
-                    _title('Vos questions'),
-                    const SizedBox(height: 14),
-                    const CommonQuestions(),
+                    Text(pictureNotice,
+                        textAlign: TextAlign.end,
+                        style: TextStyle(color: AppTheme.muted, fontSize: 11)),
+                    const SizedBox(height: 40),
+                    const Promises(),
+                    const SizedBox(height: 56),
+                    LayoutBuilder(builder: (context, constraints) {
+                      final trial = [
+                        _title('Essayez une question'),
+                        const SizedBox(height: 16),
+                        SampleQuestion(onStart: () => _candidate(context)),
+                      ];
+                      final answers = [
+                        _title('Avant de commencer'),
+                        const SizedBox(height: 6),
+                        const CommonQuestions(),
+                      ];
+                      return constraints.maxWidth < 820
+                          ? Column(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
+                                ...trial,
+                                const SizedBox(height: 48),
+                                ...answers
+                              ],
+                            )
+                          : Row(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              spacing: 64,
+                              children: [
+                                for (final part in [trial, answers])
+                                  Expanded(
+                                    child: Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.stretch,
+                                      children: part,
+                                    ),
+                                  ),
+                              ],
+                            );
+                    }),
+                    const SizedBox(height: 48),
+                    TrainersList(
+                        title: _title('Nos formateurs'), hideEmpty: true),
+                    const AdsCard(),
                     // Avec un serveur, chacun entre par son compte.
                     if (!kPublicTest && AccountService.instance == null) ...[
                       const SizedBox(height: 16),
@@ -112,21 +123,6 @@ class DiscoverScreen extends StatelessWidget {
                 ),
               ),
             ),
-          ],
-        ),
-      );
-
-  /// Sans annonce publiée, la place réservée le dit.
-  Widget _adsInvitation(BuildContext context) => StudyCard(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const CardTitle('Annonces'),
-            const SizedBox(height: 8),
-            Text(
-                'Les annonces des formateurs et des partenaires s\'affichent ici. '
-                'Aucune n\'est publiée pour le moment.',
-                style: TextStyle(color: AppTheme.muted, height: 1.4)),
           ],
         ),
       );
@@ -177,14 +173,14 @@ class DiscoverScreen extends StatelessWidget {
                               ),
                             ),
                             const SizedBox(width: 48),
-                            const Sunrise(radius: 190),
+                            const SunrisePicture(radius: 236),
                           ],
                         )
                       else ...[
                         const SizedBox(height: 28),
                         _pitch(context, 34),
                         const SizedBox(height: 28),
-                        const Center(child: Sunrise(radius: 64)),
+                        const Center(child: SunrisePicture(radius: 132)),
                       ],
                     ],
                   );
@@ -238,8 +234,8 @@ class DiscoverScreen extends StatelessWidget {
           ),
           const SizedBox(height: 14),
           const Text(
-            'Révisez à votre rythme, seul ou avec un formateur, sur téléphone '
-            'comme sur ordinateur.',
+            'Sous-officier, officier ou commissaire : révisez à votre rythme, '
+            'seul ou avec un formateur.',
             style: TextStyle(
                 color: AppTheme.frameText, fontSize: 16, height: 1.55),
           ),
@@ -288,41 +284,5 @@ class DiscoverScreen extends StatelessWidget {
             ),
           ],
         ],
-      );
-}
-
-class _Feature extends StatelessWidget {
-  const _Feature(this.title, this.text);
-
-  final String title;
-  final String text;
-
-  @override
-  Widget build(BuildContext context) => Container(
-        padding: const EdgeInsets.symmetric(vertical: 18),
-        decoration: BoxDecoration(
-            border: Border(bottom: BorderSide(color: AppTheme.border))),
-        child: Row(
-          children: [
-            const SunDisc(value: 1, size: 12),
-            const SizedBox(width: 18),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(title,
-                      style: TextStyle(
-                          color: AppTheme.ink,
-                          fontSize: 18,
-                          fontWeight: FontWeight.w600)),
-                  const SizedBox(height: 4),
-                  Text(text,
-                      style: TextStyle(
-                          color: AppTheme.muted, fontSize: 15, height: 1.4)),
-                ],
-              ),
-            ),
-          ],
-        ),
       );
 }

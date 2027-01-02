@@ -34,16 +34,6 @@ class _SampleQuestionState extends State<SampleQuestion> {
           mainAxisSize: MainAxisSize.min,
           children: [
             Text(
-              'ESSAYEZ TOUT DE SUITE',
-              style: TextStyle(
-                color: AppTheme.accent,
-                fontSize: 11,
-                fontWeight: FontWeight.w700,
-                letterSpacing: 1.2,
-              ),
-            ),
-            const SizedBox(height: 8),
-            Text(
               'Qui dirige et contrôle l\'activité des officiers de police '
               'judiciaire ?',
               style: TextStyle(
