@@ -219,8 +219,8 @@ class DiscoverScreen extends StatelessWidget {
   Widget _welcome(double size) => Semantics(
         header: true,
         child: Text(
-          'Bienvenue sur la plateforme de préparation aux concours de la '
-          'Police',
+          'Bienvenue sur PRECO‑POL, une plateforme de préparation aux '
+          'concours de la Police',
           style: TextStyle(
             color: AppTheme.onFill,
             fontSize: size,
