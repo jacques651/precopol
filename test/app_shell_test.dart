@@ -343,8 +343,11 @@ void main() {
           for (final group in menuFor(role))
             for (final card in group.cards) card.id,
         };
-    expect(cards(UserRole.candidat),
-        {'cours', 'quiz', 'examens', 'annales', 'formations', 'forum'});
+    expect(
+        cards(UserRole.candidat),
+        containsAll([
+          'cours', 'quiz', 'examens', 'annales', 'formations', 'forum' //
+        ]));
     expect(
         cards(UserRole.formateur),
         containsAll([

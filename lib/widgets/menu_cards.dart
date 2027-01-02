@@ -11,6 +11,7 @@ import '../state/app_state.dart';
 import '../theme/app_theme.dart';
 import '../theme/theme_controller.dart';
 import 'app_shell.dart';
+import 'card_rows.dart';
 
 /// Le menu d'un espace en petites cartes cliquables. À la souris, l'information
 /// d'une carte s'affiche au survol ; au doigt, elle est écrite dessus.
@@ -66,36 +67,16 @@ class MenuCards extends StatelessWidget {
     });
   }
 
-  Widget _grid(List<MenuCard> cards, int columns, bool written) => Column(
+  Widget _grid(List<MenuCard> cards, int columns, bool written) => CardRows(
+        columns: columns,
+        gap: columns > 3 ? 12 : 10,
         children: [
-          for (var row = 0; row < cards.length; row += columns)
-            Padding(
-              padding: EdgeInsets.only(top: row == 0 ? 0 : 10),
-              child: IntrinsicHeight(
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    for (var i = row; i < row + columns; i++)
-                      // Une carte seule sur sa ligne prend toute la largeur du
-                      // téléphone.
-                      if (i < cards.length ||
-                          columns > 2 ||
-                          cards.length - row > 1) ...[
-                        if (i > row) SizedBox(width: columns > 3 ? 12 : 10),
-                        Expanded(
-                          child: i < cards.length
-                              ? _Card(
-                                  card: cards[i],
-                                  written: written,
-                                  tall: columns > 3,
-                                  onOpen: onOpen)
-                              : const SizedBox.shrink(),
-                        ),
-                      ],
-                  ],
-                ),
-              ),
-            ),
+          for (final card in cards)
+            _Card(
+                card: card,
+                written: written,
+                tall: columns > 3,
+                onOpen: onOpen),
         ],
       );
 }
@@ -115,6 +96,7 @@ String _spoken(MenuCard card, int pending) =>
 Widget _bubble(
         {required MenuCard card,
         required String text,
+        required double below,
         required Widget child}) =>
     Tooltip(
       richMessage: TextSpan(children: [
@@ -125,15 +107,19 @@ Widget _bubble(
       ]),
       excludeFromSemantics: true,
       preferBelow: true,
+      verticalOffset: below,
       constraints: const BoxConstraints(maxWidth: 250),
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
       decoration: BoxDecoration(
         color: AppTheme.frame,
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: AppTheme.frameEnd),
+        border: Border.all(color: AppTheme.focus),
       ),
-      textStyle:
-          const TextStyle(color: AppTheme.onFill, fontSize: 13.5, height: 1.4),
+      textStyle: const TextStyle(
+          color: AppTheme.onFill,
+          fontSize: 13.5,
+          letterSpacing: 0,
+          height: 1.4),
       child: child,
     );
 
@@ -224,7 +210,9 @@ class _Card extends StatelessWidget {
             builder: (hover, focus) => _face(text, pending, hover, focus),
           ),
         );
-        return written ? child : _bubble(card: card, text: text, child: child);
+        return written
+            ? child
+            : _bubble(card: card, text: text, below: 56, child: child);
       });
 
   Widget _face(String text, int pending, bool hover, bool focus) {
@@ -416,6 +404,7 @@ class _Entry extends StatelessWidget {
         (text, pending) => _bubble(
           card: card,
           text: text,
+          below: 32,
           child: Semantics(
             button: true,
             selected: selected,

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -11,6 +13,7 @@ import '../data/training_sync.dart';
 import '../models/enums.dart';
 import '../models/trainer_card.dart';
 import '../navigation/app_sections.dart';
+import '../navigation/library_fact.dart';
 import '../navigation/shell_nav.dart';
 import '../state/app_state.dart';
 import '../utils/app_logger.dart';
@@ -70,6 +73,7 @@ class _TrainerDashboardState extends State<_TrainerDashboard> {
 
   /// Affiche d'abord la copie locale, puis les nouveautés du serveur.
   Future<void> _loadStats() async {
+    unawaited(refreshLibraryFact(UserRole.formateur));
     await _readStats();
     if (await TrainingSync.instance.pull() && mounted) await _readStats();
   }

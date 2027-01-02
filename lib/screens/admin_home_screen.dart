@@ -1,4 +1,6 @@
 // admin_home_screen.dart
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
@@ -14,6 +16,7 @@ import '../models/enums.dart';
 import '../models/formateur_code.dart';
 import '../navigation/app_sections.dart';
 import '../navigation/leave_space.dart';
+import '../navigation/library_fact.dart';
 import '../navigation/shell_nav.dart';
 import '../state/app_state.dart';
 import '../theme/app_theme.dart';
@@ -145,6 +148,7 @@ class _AdminHomeScreenState extends State<AdminHomeScreen>
   void _refreshQuietly() => _loadAllData(quiet: true);
 
   Future<void> _loadAllData({bool quiet = false}) async {
+    unawaited(refreshLibraryFact(UserRole.admin));
     if (mounted && !quiet) {
       setState(() {
         _loading = true;

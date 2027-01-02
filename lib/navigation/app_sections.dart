@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../config/public_test.dart';
 import '../data/account_service.dart';
+import '../data/library_service.dart';
 import '../data/sharing_service.dart';
 import '../models/enums.dart';
 import '../screens/admis_screen.dart';
@@ -14,6 +15,7 @@ import '../screens/flashcards_screen.dart';
 import '../screens/forum_reports_screen.dart';
 import '../screens/knowledge_base_screen.dart';
 import '../screens/learning_admin_screen.dart';
+import '../screens/library_screen.dart';
 import '../screens/mock_exam_admin_screen.dart';
 import '../screens/participants_screen.dart';
 import '../screens/past_paper_admin_screen.dart';
@@ -167,6 +169,15 @@ final List<MenuGroup> _candidateMenu = [
       builder: (_) => const PastPapersScreen(),
     )),
     MenuCard.page(3, candidateSections[3]),
+    if (LibraryService.instance != null)
+      MenuCard.tool(NavItem(
+        id: 'mediatheque',
+        icon: Icons.local_library_outlined,
+        label: 'Médiathèque',
+        shortLabel: 'Médiathèque',
+        subtitle: 'Lois, décrets, modules et modèles',
+        builder: (_) => const LibraryScreen(),
+      )),
     MenuCard.page(4, candidateSections[4]),
   ]),
 ];
@@ -176,7 +187,7 @@ final NavItem _reports = NavItem(
   id: 'signalements',
   icon: Icons.flag_outlined,
   label: 'Signalements',
-  subtitle: 'Messages signalés, à garder ou supprimer',
+  subtitle: 'Messages à garder ou supprimer',
   builder: (_) => const ForumReportsScreen(),
 );
 
@@ -205,7 +216,7 @@ final List<MenuGroup> _trainerMenu = [
         id: 'membres',
         icon: Icons.group_add_outlined,
         label: 'Demandes',
-        subtitle: 'Candidats à accepter, membres et fiche publique',
+        subtitle: 'Candidats à accepter et membres',
         builder: (_) => const TrainerMembersScreen(),
       )),
     MenuCard.tool(NavItem(
@@ -246,6 +257,15 @@ final List<MenuGroup> _trainerMenu = [
       subtitle: 'Textes et fiches de cours',
       builder: (_) => const KnowledgeBaseScreen(),
     )),
+    if (LibraryService.instance != null)
+      MenuCard.tool(NavItem(
+        id: 'mediatheque',
+        icon: Icons.local_library_outlined,
+        label: 'Ma médiathèque',
+        shortLabel: 'Médiathèque',
+        subtitle: 'Vos textes, visibles par vos candidats seulement',
+        builder: (_) => const LibraryScreen(),
+      )),
     MenuCard.tool(NavItem(
       id: 'assistant',
       icon: Icons.auto_awesome_outlined,
@@ -323,6 +343,15 @@ final List<MenuGroup> _adminMenu = [
       subtitle: 'Textes et fiches de cours',
       builder: (_) => const KnowledgeBaseScreen(),
     )),
+    if (LibraryService.instance != null)
+      MenuCard.tool(NavItem(
+        id: 'mediatheque',
+        icon: Icons.local_library_outlined,
+        label: 'Médiathèque',
+        shortLabel: 'Médiathèque',
+        subtitle: 'Textes et fichiers des candidats',
+        builder: (_) => const LibraryScreen(),
+      )),
     MenuCard.tool(NavItem(
       id: 'epreuves',
       icon: Icons.timer_outlined,

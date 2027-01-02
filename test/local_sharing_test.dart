@@ -80,6 +80,17 @@ void main() {
     expect(await sharing.trainingDocuments('s1'), isEmpty);
   });
 
+  test('entrer dans l\'espace formateur le rend visible aux candidats',
+      () async {
+    await sharing.openTrainerSpace();
+    final trainer = (await sharing.publicTrainers()).single;
+    expect(trainer.name, 'Centre de test');
+    await sharing
+        .saveTrainerCard(const TrainerCard(name: 'Centre A', listed: false));
+    await sharing.openTrainerSpace();
+    expect(await sharing.publicTrainers(), isEmpty);
+  });
+
   test('un formateur validé est suivi par un candidat, puis le retire',
       () async {
     expect(await sharing.publicTrainers(), isEmpty);

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -6,6 +8,7 @@ import '../data/repositories/study_repository.dart';
 import '../data/repositories/trainer_application_repository.dart';
 import '../models/enums.dart';
 import '../models/study.dart';
+import '../navigation/library_fact.dart';
 import '../navigation/shell_nav.dart';
 import '../state/app_state.dart';
 import '../theme/app_theme.dart';
@@ -54,6 +57,7 @@ class _AccueilTabState extends State<AccueilTab>
                   '${weak == null ? '' : ' À revoir : ${weak.categoryName}.'}'),
       };
     }
+    unawaited(refreshLibraryFact(UserRole.candidat));
     return data;
   }
 
