@@ -10,7 +10,7 @@ plugins {
 // Clé de signature, hors du dépôt public : voir scripts/creer_cle_android.sh.
 val signature = Properties().apply {
     val file = rootProject.file("key.properties")
-    if (file.exists()) file.inputStream().use { load(it) }
+    if (file.exists()) file.reader().use { load(it) } // UTF-8 : le dossier a un accent
 }
 
 android {
