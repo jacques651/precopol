@@ -139,6 +139,52 @@ begin
     raise exception 'ECHEC : membre absent';
   end if;
 
+  -- Médiathèque : une proposition cachée, puis acceptée.
+  perform set_config('request.jwt.claim.sub', candidate::text, true);
+  perform set_config('request.jwt.claims', json_build_object('sub', candidate, 'role', 'authenticated')::text, true);
+  item := gen_random_uuid();
+  perform public.add_library_file(item,
+    (select s.id from public.library_sections s order by s.position limit 1),
+    'Verification', 'pdf', 1000);
+  insert into storage.objects (bucket_id, name, metadata)
+  values ('mediatheque', item || '.pdf', '{"size":1000}');
+  perform public.confirm_library_file(item);
+
+  perform set_config('request.jwt.claim.sub', trainer::text, true);
+  perform set_config('request.jwt.claims', json_build_object('sub', trainer, 'role', 'authenticated')::text, true);
+  if exists (select 1 from public.library_files where id = item)
+     or exists (select 1 from storage.objects where name = item || '.pdf') then
+    raise exception 'ECHEC : proposition visible avant l''accord';
+  end if;
+
+  perform set_config('request.jwt.claim.sub', boss::text, true);
+  perform set_config('request.jwt.claims', json_build_object('sub', boss, 'role', 'authenticated')::text, true);
+  perform public.review_library_file(item, true);
+
+  perform set_config('request.jwt.claim.sub', trainer::text, true);
+  perform set_config('request.jwt.claims', json_build_object('sub', trainer, 'role', 'authenticated')::text, true);
+  if not exists (select 1 from storage.objects where name = item || '.pdf') then
+    raise exception 'ECHEC : fichier accepté invisible';
+  end if;
+  update public.library_files set title = 'Autre' where id = item;
+  if exists (select 1 from public.library_files where title = 'Autre') then
+    raise exception 'ECHEC : un formateur a modifié le fichier d''une autre personne';
+  end if;
+
+  -- Médiathèque d'un formateur : ses membres la lisent, pas l'administrateur.
+  insert into public.library_sections (name, trainer_id)
+  values ('Verification', trainer) returning id into item;
+  perform set_config('request.jwt.claim.sub', candidate::text, true);
+  perform set_config('request.jwt.claims', json_build_object('sub', candidate, 'role', 'authenticated')::text, true);
+  if not exists (select 1 from public.library_sections where id = item) then
+    raise exception 'ECHEC : médiathèque du formateur invisible pour son membre';
+  end if;
+  perform set_config('request.jwt.claim.sub', boss::text, true);
+  perform set_config('request.jwt.claims', json_build_object('sub', boss, 'role', 'authenticated')::text, true);
+  if exists (select 1 from public.library_sections where id = item) then
+    raise exception 'ECHEC : médiathèque du formateur visible par l''administrateur';
+  end if;
+
   raise exception 'VERIFICATION REUSSIE, rien n''est enregistré';
 end;
 $$;
