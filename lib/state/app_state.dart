@@ -2,9 +2,11 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 
+import '../config/public_test.dart';
 import '../data/account_service.dart';
 import '../data/admin_account.dart';
 import '../data/content_sync.dart';
+import '../data/local_sharing.dart';
 import '../data/repositories/premium_repository.dart';
 import '../data/repositories/settings_repository.dart';
 import '../data/repositories/user_repository.dart';
@@ -386,6 +388,7 @@ class AppState extends ChangeNotifier {
         cleanCode,
       );
     }
+    if (kPublicTest) await LocalSharing().openTrainerSpace();
 
     notifyListeners();
     return true;

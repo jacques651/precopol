@@ -1,4 +1,6 @@
 // admin_home_screen.dart
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
@@ -10,26 +12,26 @@ import '../data/repositories/formateur_code_repository.dart';
 import '../data/repositories/participant_repository.dart';
 import '../data/repositories/trainer_application_repository.dart';
 import '../data/repositories/user_repository.dart';
+import '../models/enums.dart';
 import '../models/formateur_code.dart';
 import '../navigation/app_sections.dart';
 import '../navigation/leave_space.dart';
+import '../navigation/library_fact.dart';
 import '../navigation/shell_nav.dart';
 import '../state/app_state.dart';
 import '../theme/app_theme.dart';
 import '../widgets/admin_header_bar.dart';
 import '../widgets/admin_loading_skeleton.dart';
 import '../widgets/content_publish_card.dart';
-import '../widgets/header_banner.dart';
+import '../widgets/horizon.dart';
+import '../widgets/menu_cards.dart';
 import '../widgets/page_body.dart';
-import '../widgets/pastel_tile.dart';
-import '../widgets/study_widgets.dart';
-import '../widgets/tile_grid.dart';
+import '../widgets/theme_mode_button.dart';
 import 'admin_password_screen.dart';
 import 'ai_settings_screen.dart';
 import 'main_scaffold.dart';
 import 'backup_screen.dart';
 import 'premium_admin_screen.dart';
-import 'section_hub_screen.dart';
 import 'trainer_access_screen.dart';
 
 /// Espace Administrateur : gestion complète de la plateforme.
@@ -146,6 +148,7 @@ class _AdminHomeScreenState extends State<AdminHomeScreen>
   void _refreshQuietly() => _loadAllData(quiet: true);
 
   Future<void> _loadAllData({bool quiet = false}) async {
+    unawaited(refreshLibraryFact(UserRole.admin));
     if (mounted && !quiet) {
       setState(() {
         _loading = true;
@@ -190,6 +193,13 @@ class _AdminHomeScreenState extends State<AdminHomeScreen>
         _pendingTrainerApplications = pendingTrainerApplications;
         _loading = false;
       });
+      ShellNav.instance.facts.value = {
+        ...ShellNav.instance.facts.value,
+        'demandes': MenuFact(pending: pendingTrainerApplications),
+        if (!_hasServer && codes.isNotEmpty)
+          'formateurs': MenuFact(
+              text: 'Codes actifs : $_activeCount. Utilisés : $_usedCount.'),
+      };
     } catch (e) {
       if (!mounted) {
         return;
@@ -730,26 +740,20 @@ Structure des concours :
 
   @override
   Widget build(BuildContext context) => SectionScaffold(
-        sections: adminSections,
         pages: [
-          _page(_buildDashboard()),
+          _dashboard(),
           _hasServer
-              ? _page(_users('Formateurs', const TrainerAccessList()))
-              : _page(
-                  _users('Codes formateur', _buildCodesList(_filteredCodes)),
+              ? _page('Formateurs', const TrainerAccessList())
+              : _page('Codes formateur', _buildCodesList(_filteredCodes),
                   action: _buildFloatingActionButton()),
-          const SectionHubScreen(
-              section: 2,
-              tagline: 'Ce que les candidats lisent et ce qui les entraîne'),
           const PremiumAdminScreen(),
-          _page(_buildSettings()),
+          _page('Paramètres', _buildSettings()),
         ],
       );
 
-  Widget _page(Widget content, {Widget? action}) => Scaffold(
+  Widget _page(String title, Widget content, {Widget? action}) => Scaffold(
         appBar: AdminHeaderBar(
-          pendingRequests: _pendingTrainerApplications,
-          onOpenRequests: _openRequests,
+          title: title,
           onRefresh: _loadAllData,
           onLogout: _logout,
         ),
@@ -758,385 +762,49 @@ Structure des concours :
             _loading ? const AdminLoadingSkeleton() : PageBody(child: content),
       );
 
-  /// Demandes et signalements d'abord, puis les personnes déjà acceptées.
-  Widget _users(String title, Widget list) => Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
-            child: Wrap(
-              spacing: 10,
-              runSpacing: 10,
-              children: [
-                for (final item in adminSections[1].items)
-                  OutlinedButton.icon(
-                    style: OutlinedButton.styleFrom(
-                        minimumSize: const Size(0, 44)),
-                    onPressed: () => ShellNav.instance.open(item, section: 1),
-                    icon: Icon(item.icon, size: 18),
-                    label: Text(
-                        item.id == 'demandes' && _pendingTrainerApplications > 0
-                            ? '${item.label} ($_pendingTrainerApplications)'
-                            : item.label),
-                  ),
-              ],
-            ),
-          ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
-            child: CardTitle(title),
-          ),
-          Expanded(child: list),
-        ],
-      );
-
-  void _openRequests() =>
-      ShellNav.instance.open(adminSections[1].items.first, section: 1);
-
   // ============================================================
   // TABLEAU DE BORD
   // ============================================================
 
-  Widget _buildDashboard() {
-    final int activeCount = _activeCount;
-    final int usedCount = _usedCount;
-    final double usageRate = _usageRate;
-
-    return SingleChildScrollView(
-      padding: const EdgeInsets.all(16),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const HeaderBanner(
-            icon: Icons.admin_panel_settings_outlined,
-            title: 'Bonjour, Administrateur',
-            tagline: 'Pilotage de la plateforme',
+  Widget _dashboard() => SkyPage(
+        title: 'Tableau de bord',
+        actions: [
+          const ThemeModeButton(),
+          IconButton(
+            tooltip: 'Quitter',
+            onPressed: _logout,
+            icon: const Icon(Icons.logout),
           ),
-
-          const SizedBox(height: 20),
-
-          if (_hasServer) ...const [
-            ContentPublishCard(),
-            SizedBox(height: 20),
+        ],
+        trailing: (_) {
+          final n = _pendingTrainerApplications;
+          return n == 0
+              ? const SkyNote('Aucune demande en attente')
+              : SkyNote('$n demande${n > 1 ? 's' : ''} formateur à traiter',
+                  onTap: () => openMenu(UserRole.admin, 'demandes'));
+        },
+        child: ListView(
+          padding: EdgeInsets.zero,
+          children: [
+            PageBody(
+              maxWidth: 1240,
+              child: Padding(
+                padding: const EdgeInsets.all(20),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    const MenuCards(role: UserRole.admin),
+                    if (_hasServer) ...const [
+                      SizedBox(height: 20),
+                      ContentPublishCard(),
+                    ],
+                  ],
+                ),
+              ),
+            ),
           ],
-
-          // ------------------------------------------------------
-          // VUE D'ENSEMBLE
-          // ------------------------------------------------------
-
-          Text(
-            'Vue d\'ensemble',
-            style: TextStyle(
-              fontSize: 16,
-              fontWeight: FontWeight.bold,
-              color: AppTheme.primary,
-            ),
-          ),
-
-          const SizedBox(height: 12),
-
-          TileGrid(
-            children: [
-              if (!_hasServer)
-                _buildDashboardCard(
-                  icon: Icons.vpn_key,
-                  value: '${_codes.length}',
-                  label: 'Codes générés',
-                  color: AppTheme.primary,
-                ),
-              if (!_hasServer)
-                _buildDashboardCard(
-                  icon: Icons.check_circle,
-                  value: '$activeCount',
-                  label: 'Codes actifs',
-                  color: AppTheme.muted,
-                ),
-              _buildDashboardCard(
-                icon: Icons.people,
-                value: '$_totalParticipants',
-                label: 'Participants',
-                color: AppTheme.danger,
-              ),
-              if (!_hasServer)
-                _buildDashboardCard(
-                  icon: Icons.percent,
-                  value: '${(usageRate * 100).toStringAsFixed(0)}%',
-                  label: 'Taux d\'utilisation',
-                  color: AppTheme.info,
-                ),
-              PastelTile(
-                icon: Icons.fact_check_outlined,
-                title: '$_pendingTrainerApplications',
-                subtitle: 'Demandes à valider',
-                titleFontSize: 20,
-                onTap: _openRequests,
-              ),
-            ],
-          ),
-
-          const SizedBox(height: 20),
-
-          // ------------------------------------------------------
-          // STRUCTURE DES CONCOURS
-          // ------------------------------------------------------
-
-          _buildCompetitionStructure(),
-
-          const SizedBox(height: 20),
-          // ------------------------------------------------------
-          // UTILISATION DES CODES
-          // ------------------------------------------------------
-
-          if (!_hasServer)
-            Container(
-              padding: const EdgeInsets.all(16),
-              decoration: BoxDecoration(
-                color: AppTheme.card,
-                borderRadius: BorderRadius.circular(14),
-                boxShadow: [
-                  BoxShadow(
-                    color: AppTheme.shadow,
-                    blurRadius: 8,
-                    offset: const Offset(0, 2),
-                  ),
-                ],
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      const Text(
-                        'Utilisation des codes',
-                        style: TextStyle(
-                          fontWeight: FontWeight.bold,
-                          fontSize: 14,
-                        ),
-                      ),
-                      Text(
-                        '${(usageRate * 100).toStringAsFixed(0)}%',
-                        style: TextStyle(
-                          fontWeight: FontWeight.bold,
-                          color: usageRate > 0.5
-                              ? AppTheme.success
-                              : AppTheme.warning,
-                          fontSize: 14,
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 8),
-                  ClipRRect(
-                    borderRadius: BorderRadius.circular(6),
-                    child: LinearProgressIndicator(
-                      value: usageRate,
-                      backgroundColor: AppTheme.surfaceAlt,
-                      valueColor: AlwaysStoppedAnimation<Color>(
-                        usageRate > 0.7
-                            ? AppTheme.success
-                            : usageRate > 0.3
-                                ? AppTheme.warning
-                                : AppTheme.danger,
-                      ),
-                      minHeight: 8,
-                    ),
-                  ),
-                  const SizedBox(height: 4),
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Text(
-                        '$usedCount utilisés sur ${_codes.length}',
-                        style: TextStyle(
-                          fontSize: 12,
-                          color: AppTheme.muted,
-                        ),
-                      ),
-                      Text(
-                        '${_codes.length - usedCount} disponibles',
-                        style: TextStyle(
-                          fontSize: 12,
-                          color: AppTheme.muted,
-                        ),
-                      ),
-                    ],
-                  ),
-                ],
-              ),
-            ),
-        ],
-      ),
-    );
-  }
-
-  // ============================================================
-  // STRUCTURE DES CONCOURS
-  // ============================================================
-
-  Widget _buildCompetitionStructure() {
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: AppTheme.card,
-        borderRadius: BorderRadius.circular(14),
-        boxShadow: [
-          BoxShadow(
-            color: AppTheme.shadow,
-            blurRadius: 8,
-            offset: const Offset(0, 2),
-          ),
-        ],
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Icon(
-                Icons.account_tree_outlined,
-                color: AppTheme.primary,
-                size: 20,
-              ),
-              const SizedBox(width: 8),
-              Text(
-                'Structure des concours',
-                style: TextStyle(
-                  fontSize: 14,
-                  fontWeight: FontWeight.bold,
-                  color: AppTheme.primary,
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 14),
-
-          // Concours professionnel.
-          _buildCompetitionType(
-            icon: Icons.work_outline,
-            title: 'Concours professionnel',
-            color: AppTheme.info,
-            cycles: const [
-              'Officier',
-              'Commissaire',
-            ],
-          ),
-
-          const SizedBox(height: 10),
-
-          // Concours direct.
-          _buildCompetitionType(
-            icon: Icons.school_outlined,
-            title: 'Concours direct',
-            color: AppTheme.danger,
-            cycles: const [
-              'Sous-officier',
-              'Officier',
-              'Commissaire',
-            ],
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildCompetitionType({
-    required IconData icon,
-    required String title,
-    required Color color,
-    required List<String> cycles,
-  }) {
-    return Container(
-      padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.05),
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(
-          color: color.withValues(alpha: 0.15),
         ),
-      ),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Container(
-            padding: const EdgeInsets.all(8),
-            decoration: BoxDecoration(
-              color: color.withValues(alpha: 0.12),
-              borderRadius: BorderRadius.circular(10),
-            ),
-            child: Icon(
-              icon,
-              color: color,
-              size: 20,
-            ),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  title,
-                  style: TextStyle(
-                    fontSize: 13,
-                    fontWeight: FontWeight.bold,
-                    color: color,
-                  ),
-                ),
-                const SizedBox(height: 6),
-                Wrap(
-                  spacing: 6,
-                  runSpacing: 6,
-                  children: cycles.map((String cycle) {
-                    return Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 8,
-                        vertical: 4,
-                      ),
-                      decoration: BoxDecoration(
-                        color: AppTheme.card,
-                        borderRadius: BorderRadius.circular(8),
-                        border: Border.all(
-                          color: color.withValues(alpha: 0.15),
-                        ),
-                      ),
-                      child: Text(
-                        cycle,
-                        style: TextStyle(
-                          fontSize: 10,
-                          fontWeight: FontWeight.w600,
-                          color: color,
-                        ),
-                      ),
-                    );
-                  }).toList(),
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  // ============================================================
-  // CARTE STATISTIQUE
-  // ============================================================
-
-  Widget _buildDashboardCard({
-    required IconData icon,
-    required String value,
-    required String label,
-    required Color color,
-  }) {
-    return PastelTile(
-      icon: icon,
-      title: value,
-      subtitle: label,
-      color: color,
-      titleFontSize: 20,
-    );
-  }
+      );
 
   // ============================================================
   // LISTE DES CODES

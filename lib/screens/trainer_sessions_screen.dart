@@ -9,7 +9,6 @@ import '../data/training_sync.dart';
 import '../data/sharing_service.dart';
 import '../models/enums.dart';
 import '../models/formation.dart';
-import '../navigation/app_sections.dart';
 import '../navigation/shell_nav.dart';
 import '../state/app_state.dart';
 import '../theme/app_theme.dart';
@@ -365,7 +364,7 @@ class _TrainerSessionsScreenState extends State<TrainerSessionsScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Mes formations')),
+      appBar: AppBar(title: const Text('Mes sessions')),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: _formateurCode == null ? null : _create,
         icon: const Icon(Icons.add),
@@ -384,21 +383,6 @@ class _TrainerSessionsScreenState extends State<TrainerSessionsScreen> {
                           'Créez, ouvrez et clôturez vos sessions. Chaque '
                           'demande est validée une par une.',
                           style: TextStyle(color: AppTheme.muted, height: 1.4)),
-                      const SizedBox(height: 14),
-                      Text('Toutes les formations',
-                          style: TextStyle(
-                              fontWeight: FontWeight.w700,
-                              color: AppTheme.ink)),
-                      const SizedBox(height: 8),
-                      Wrap(spacing: 10, runSpacing: 10, children: [
-                        for (final item in trainerSections[1].items)
-                          OutlinedButton.icon(
-                              style: _compact,
-                              onPressed: () =>
-                                  ShellNav.instance.open(item, section: 1),
-                              icon: Icon(item.icon, size: 18),
-                              label: Text(item.label)),
-                      ]),
                       const SizedBox(height: 18),
                       if (_sessions.isEmpty)
                         const Card(

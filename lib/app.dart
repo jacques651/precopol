@@ -71,7 +71,9 @@ class _PoliceConcoursAppState extends State<PoliceConcoursApp>
       navigatorObservers: [_popups],
       theme: AppTheme.theme,
       themeAnimationDuration: Duration.zero,
-      builder: (context, child) => SpaceBar(child: AppShell(child: child!)),
+      // Le menu est au-dessus des pages : ses bulles ont leur propre calque.
+      builder: (context, child) =>
+          Overlay.wrap(child: SpaceBar(child: AppShell(child: child!))),
       home: const _RootRouter(),
     );
   }

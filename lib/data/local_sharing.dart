@@ -183,6 +183,16 @@ class LocalSharing implements SharingService {
     await saveTrainerCard(card);
   }
 
+  /// Version de test : entrer dans l'espace formateur l'ajoute à la liste, pour
+  /// qu'un candidat puisse le suivre. Une fiche déjà enregistrée est gardée.
+  Future<void> openTrainerSpace() async {
+    if ((await _settings.get(_cardKey) ?? '').isNotEmpty) return;
+    final card = await myTrainerCard();
+    if (card != null) {
+      await saveTrainerCard(TrainerCard(id: card.id, name: card.name));
+    }
+  }
+
   @override
   Future<TrainerCard?> myTrainerCard() async {
     final saved = await _settings.get(_cardKey);

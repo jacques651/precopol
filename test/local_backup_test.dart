@@ -56,7 +56,8 @@ void main() {
     expect(await db.rawQuery('PRAGMA foreign_key_check'), isEmpty);
   });
 
-  test('la clé de l\'assistant et le mot de passe admin restent hors de la copie',
+  test(
+      'la clé de l\'assistant et le mot de passe admin restent hors de la copie',
       () async {
     await settings.set(SettingsRepository.kApiKey, 'cle-secrete');
     await settings.set('admin_password_hash', 'sel:EMPREINTE');
