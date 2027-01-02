@@ -16,9 +16,12 @@ import 'card_rows.dart';
 /// Le menu d'un espace en petites cartes cliquables. À la souris, l'information
 /// d'une carte s'affiche au survol ; au doigt, elle est écrite dessus.
 class MenuCards extends StatelessWidget {
-  const MenuCards({super.key, required this.role, this.onOpen});
+  const MenuCards({super.key, required this.role, this.groups, this.onOpen});
 
   final UserRole role;
+
+  /// Remplace le menu de l'espace.
+  final List<MenuGroup>? groups;
 
   /// Appelé avant d'ouvrir une carte, pour fermer le panneau du téléphone.
   final VoidCallback? onOpen;
@@ -30,7 +33,7 @@ class MenuCards extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final groups = menuFor(role);
+    final groups = this.groups ?? menuFor(role);
     final written = _written(context);
     return LayoutBuilder(builder: (context, constraints) {
       final width = constraints.maxWidth;
@@ -38,7 +41,7 @@ class MenuCards extends StatelessWidget {
           0, (n, group) => group.cards.length > n ? group.cards.length : n);
       // Sur un grand écran, le groupe le plus long tient sur une ligne.
       final columns = width >= 900
-          ? longest.clamp(6, 8)
+          ? (this.groups == null ? longest.clamp(6, 8) : longest)
           : width >= 600
               ? 3
               : width / MediaQuery.textScalerOf(context).scale(1) < 250
@@ -90,8 +93,11 @@ Widget _withFact(
           facts[card.id]?.text ?? card.subtitle, facts[card.id]?.pending ?? 0),
     );
 
-String _spoken(MenuCard card, int pending) =>
-    pending == 0 ? card.label : '${card.label}, $pending en attente';
+String _spoken(MenuCard card, int pending) => [
+      card.label,
+      if (card.note != null) card.note!,
+      if (pending > 0) '$pending en attente',
+    ].join(', ');
 
 Widget _bubble(
         {required MenuCard card,
@@ -244,6 +250,16 @@ class _Card extends StatelessWidget {
             letterSpacing: 0,
             height: 1.3,
             color: AppTheme.muted));
+    final note = card.note == null
+        ? null
+        : Text(card.note!,
+            textAlign: align,
+            style: TextStyle(
+                fontSize: 12.5,
+                letterSpacing: 0,
+                height: 1.3,
+                fontWeight: FontWeight.w600,
+                color: AppTheme.accent));
     return AnimatedContainer(
       duration: const Duration(milliseconds: 150),
       transform: Matrix4.translationValues(0, hover ? -3 : 0, 0),
@@ -275,6 +291,7 @@ class _Card extends StatelessWidget {
                         icon,
                         const SizedBox(height: 8),
                         name,
+                        if (note != null) ...[const SizedBox(height: 2), note],
                         if (written) ...[const SizedBox(height: 2), detail],
                       ],
                     ),
@@ -287,12 +304,22 @@ class _Card extends StatelessWidget {
                         child: Column(
                           mainAxisAlignment: MainAxisAlignment.center,
                           crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [name, if (written) detail],
+                          children: [
+                            name,
+                            if (note != null) note,
+                            if (written) detail,
+                          ],
                         ),
                       ),
                     ],
                   ),
           ),
+          if (card.locked)
+            Positioned(
+                top: 9,
+                right: 10,
+                child:
+                    Icon(Icons.lock_outline, size: 16, color: AppTheme.muted)),
           if (pending > 0) Positioned(top: 8, right: 9, child: _Badge(pending)),
         ],
       ),

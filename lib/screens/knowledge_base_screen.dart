@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../widgets/premium_gate.dart';
 import '../data/repositories/knowledge_repository.dart';
 import '../data/repositories/knowledge_taxonomy_repository.dart';
 import '../models/knowledge_entry.dart';
@@ -363,7 +364,11 @@ class _KnowledgeBaseScreenState extends State<KnowledgeBaseScreen> {
               style: const TextStyle(fontWeight: FontWeight.w700)),
           subtitle: Text(entry.fileName ?? _folderTitle(entry.rubrique),
               maxLines: 1, overflow: TextOverflow.ellipsis),
-          trailing: const Icon(Icons.chevron_right),
+          trailing: Row(mainAxisSize: MainAxisSize.min, children: [
+            if (entry.isPremium) const PremiumBadge(),
+            Icon(entry.closed ? Icons.lock_outline : Icons.chevron_right,
+                color: AppTheme.muted),
+          ]),
           onTap: () => Navigator.push(
               context,
               MaterialPageRoute(

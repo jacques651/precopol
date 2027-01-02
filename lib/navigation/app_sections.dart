@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../screens/trainer_terms_screen.dart';
 import '../config/features.dart';
 import '../config/public_test.dart';
 import '../data/account_service.dart';
@@ -235,6 +236,14 @@ final List<MenuGroup> _trainerMenu = [
       subtitle: 'Suivre les versements',
       builder: (_) => const PaymentsScreen(),
     )),
+    if (SharingService.instance != null)
+      MenuCard.tool(NavItem(
+        id: 'conditions',
+        icon: Icons.handshake_outlined,
+        label: 'Conditions',
+        subtitle: 'Conditions d\'accès et moyens de paiement',
+        builder: (_) => const TrainerTermsScreen(),
+      )),
     MenuCard.tool(NavItem(
       id: 'admis',
       icon: Icons.emoji_events_outlined,
@@ -291,8 +300,8 @@ final List<NavSection> adminSections = <NavSection>[
   const NavSection(
     id: 'offres',
     icon: Icons.workspace_premium_outlined,
-    label: 'Offres',
-    subtitle: 'Offre Premium et ses demandes',
+    label: 'Premium',
+    subtitle: 'Abonnés, contenus réservés et questions',
   ),
   const NavSection(
     id: 'parametres',

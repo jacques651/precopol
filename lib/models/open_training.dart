@@ -9,6 +9,7 @@ class OpenTraining {
     this.center,
     this.startsOn,
     this.endsOn,
+    this.trainerId = '',
   });
 
   final String id;
@@ -20,6 +21,9 @@ class OpenTraining {
   final DateTime? startsOn;
   final DateTime? endsOn;
 
+  /// Vide si le serveur ne l'indique pas.
+  final String trainerId;
+
   factory OpenTraining.fromMap(Map<String, dynamic> map) => OpenTraining(
         id: map['id'] as String,
         name: map['name'] as String,
@@ -29,5 +33,6 @@ class OpenTraining {
         center: map['center'] as String?,
         startsOn: DateTime.tryParse((map['starts_on'] as String?) ?? ''),
         endsOn: DateTime.tryParse((map['ends_on'] as String?) ?? ''),
+        trainerId: (map['trainer_id'] as String?) ?? '',
       );
 }

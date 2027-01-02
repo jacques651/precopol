@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import 'about_screen.dart';
+import 'legal_screen.dart';
 import '../config/public_test.dart';
 import '../data/account_service.dart';
 import '../models/enums.dart';
@@ -286,8 +287,26 @@ class DiscoverScreen extends StatelessWidget {
           ),
           const SizedBox(height: 8),
           // Le titre pourrait laisser croire à un site de l'État.
-          const Text('Ce n\'est pas le site officiel des concours.',
-              style: TextStyle(color: AppTheme.frameText, fontSize: 13)),
+          Wrap(
+            crossAxisAlignment: WrapCrossAlignment.center,
+            spacing: 14,
+            children: [
+              const Text('Ce n\'est pas le site officiel des concours.',
+                  style: TextStyle(color: AppTheme.frameText, fontSize: 13)),
+              TextButton(
+                style: TextButton.styleFrom(
+                  foregroundColor: AppTheme.frameText,
+                  padding: EdgeInsets.zero,
+                  textStyle: const TextStyle(
+                      fontFamily: 'Inter',
+                      fontSize: 13,
+                      decoration: TextDecoration.underline),
+                ),
+                onPressed: () => _push(context, const LegalScreen()),
+                child: const Text('Conditions et confidentialité'),
+              ),
+            ],
+          ),
           if (AccountService.instance != null &&
               context.watch<AppState>().account == null) ...[
             const SizedBox(height: 8),

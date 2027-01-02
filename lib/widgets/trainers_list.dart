@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../screens/trainer_screen.dart';
 import '../data/account_service.dart';
 import '../data/sharing_service.dart';
 import '../models/trainer_card.dart';
@@ -97,10 +98,10 @@ class _TrainersListState extends State<TrainersList> {
 
   Future<void> _open(TrainerCard card) async {
     final link = _linkOf(card);
-    final message = await showDialog<String>(
-      context: context,
-      builder: (_) => _TrainerDialog(card: card, link: link),
-    );
+    final message = await Navigator.push<String>(
+        context,
+        MaterialPageRoute<String>(
+            builder: (_) => TrainerScreen(card: card, link: link)));
     if (message == null || !mounted) return;
     if (link != null && link.status != TrainerLinkStatus.refused) {
       return _run(
@@ -250,101 +251,5 @@ class _TrainersListState extends State<TrainersList> {
                 ),
               ),
             )));
-  }
-}
-
-/// Présentation d'un formateur. Renvoie le message à lui transmettre, ou null
-/// si la personne ferme la fenêtre.
-class _TrainerDialog extends StatefulWidget {
-  const _TrainerDialog({required this.card, required this.link});
-
-  final TrainerCard card;
-  final TrainerLink? link;
-
-  @override
-  State<_TrainerDialog> createState() => _TrainerDialogState();
-}
-
-class _TrainerDialogState extends State<_TrainerDialog> {
-  final _message = TextEditingController();
-
-  @override
-  void dispose() {
-    _message.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final card = widget.card;
-    final status = widget.link?.status;
-    final asking = status == null || status == TrainerLinkStatus.refused;
-    // Le formateur montre son téléphone à ses membres, ou à tous.
-    final phone =
-        (widget.link?.phone ?? '').isNotEmpty ? widget.link!.phone : card.phone;
-    return AlertDialog(
-      title: Text(card.name),
-      content: SizedBox(
-        width: 420,
-        child: SingleChildScrollView(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              for (final (label, text) in [
-                ('Ville', card.city),
-                ('Matières', card.specialties),
-                ('Téléphone', phone),
-              ])
-                if (text.trim().isNotEmpty) Text('$label : $text'),
-              if (card.bio.trim().isNotEmpty) ...[
-                const SizedBox(height: 12),
-                Text(card.bio, style: const TextStyle(height: 1.45)),
-              ],
-              const SizedBox(height: 16),
-              Text(
-                  switch (status) {
-                    null => 'S\'il accepte votre demande, vous devenez l\'un '
-                        'de ses membres.',
-                    TrainerLinkStatus.pending =>
-                      'Votre demande est envoyée. Il ne l\'a pas encore lue.',
-                    TrainerLinkStatus.accepted => 'Vous êtes l\'un de ses '
-                        'membres.',
-                    TrainerLinkStatus.refused =>
-                      'Votre dernière demande n\'a pas été acceptée.',
-                  },
-                  style: TextStyle(color: AppTheme.muted, height: 1.4)),
-              if (asking) ...[
-                const SizedBox(height: 12),
-                TextField(
-                  controller: _message,
-                  maxLength: 300,
-                  minLines: 2,
-                  maxLines: 4,
-                  textCapitalization: TextCapitalization.sentences,
-                  decoration: const InputDecoration(
-                      labelText: 'Message (facultatif)', counterText: ''),
-                ),
-              ],
-            ],
-          ),
-        ),
-      ),
-      actions: [
-        TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: const Text('Fermer')),
-        if (asking)
-          FilledButton(
-              onPressed: () => Navigator.pop(context, _message.text),
-              child: const Text('Envoyer ma demande'))
-        else
-          TextButton(
-              onPressed: () => Navigator.pop(context, ''),
-              child: Text(status == TrainerLinkStatus.pending
-                  ? 'Annuler ma demande'
-                  : 'Ne plus le suivre')),
-      ],
-    );
   }
 }

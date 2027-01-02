@@ -2,7 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:police_concours_bf/data/account_service.dart';
 import 'package:police_concours_bf/models/account.dart';
+import 'package:police_concours_bf/models/open_training.dart';
 import 'package:police_concours_bf/models/trainer_card.dart';
+import 'package:police_concours_bf/models/trainer_terms.dart';
 import 'package:police_concours_bf/screens/account_screen.dart';
 import 'package:police_concours_bf/screens/trainer_application_screen.dart';
 import 'package:police_concours_bf/state/app_state.dart';
@@ -37,6 +39,31 @@ class _Server extends Fake implements AccountService {
           trainerId: trainerId,
           message: message,
           status: TrainerLinkStatus.pending));
+
+  @override
+  Future<TrainerTerms?> trainerTerms(String trainerId) async => TrainerTerms(
+        conditions: 'Payer la moitié à l\'inscription.',
+        methods: [
+          PaymentMethod(
+              name: 'Orange Money',
+              number: links.any((l) => l.status == TrainerLinkStatus.accepted)
+                  ? '70 00 00 00'
+                  : ''),
+        ],
+        numbersShown: links.any((l) => l.status == TrainerLinkStatus.accepted),
+      );
+
+  @override
+  Future<List<OpenTraining>> openTrainings() async => const [
+        OpenTraining(
+            id: 'f1',
+            name: 'Droit pénal',
+            concoursType: 'PRO',
+            feeAmount: 15000,
+            trainerId: 't'),
+        OpenTraining(
+            id: 'f2', name: 'Autre', concoursType: 'PRO', trainerId: 'x'),
+      ];
 
   @override
   Future<void> endTrainerLink(String id) async => links.clear();
@@ -85,6 +112,11 @@ void main() {
     await tester.tap(find.text('Suivre').first);
     await tester.pumpAndSettle();
     expect(find.text('Vingt ans.'), findsOneWidget);
+    expect(find.text('Payer la moitié à l\'inscription.'), findsOneWidget);
+    expect(find.text('Orange Money'), findsOneWidget);
+    expect(find.textContaining('Les numéros s\'affichent'), findsOneWidget);
+    expect(find.text('Droit pénal'), findsOneWidget);
+    expect(find.text('Autre'), findsNothing);
     await tester.enterText(find.byType(TextField), 'Bonjour');
     await tester.tap(find.text('Envoyer ma demande'));
     await tester.pumpAndSettle();
@@ -97,6 +129,19 @@ void main() {
     expect(find.text('Suivre'), findsOneWidget);
     expect(find.text('Vous'), findsOneWidget);
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('un membre voit le numéro où payer', (tester) async {
+    server.links.add(const TrainerLink(
+        id: 'l',
+        name: 'Centre A',
+        trainerId: 't',
+        status: TrainerLinkStatus.accepted));
+    await show(tester, list, signedIn: true);
+    await tester.tap(find.text('Membre'));
+    await tester.pumpAndSettle();
+    expect(find.text('70 00 00 00'), findsOneWidget);
+    expect(find.text('Ne plus le suivre'), findsOneWidget);
   });
 
   testWidgets('un visiteur lit la liste, puis ouvre un compte pour suivre',

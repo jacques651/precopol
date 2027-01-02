@@ -2,12 +2,14 @@ import 'package:flutter/material.dart';
 import 'package:open_filex/open_filex.dart';
 import 'package:share_plus/share_plus.dart';
 
+import '../widgets/premium_gate.dart';
+import '../data/repositories/knowledge_repository.dart';
 import '../models/knowledge_entry.dart';
 import '../theme/app_theme.dart';
 import '../widgets/page_body.dart';
 
 /// Détail d'une entrée : document joint (Voir / Télécharger) + notes.
-class KnowledgeEntryDetailScreen extends StatelessWidget {
+class KnowledgeEntryDetailScreen extends StatefulWidget {
   final KnowledgeEntry entry;
 
   /// Présent quand la lecture fait partie d'un programme.
@@ -15,6 +17,23 @@ class KnowledgeEntryDetailScreen extends StatelessWidget {
 
   const KnowledgeEntryDetailScreen(
       {super.key, required this.entry, this.onRead});
+
+  @override
+  State<KnowledgeEntryDetailScreen> createState() =>
+      _KnowledgeEntryDetailScreenState();
+}
+
+class _KnowledgeEntryDetailScreenState
+    extends State<KnowledgeEntryDetailScreen> {
+  late KnowledgeEntry entry = widget.entry;
+  VoidCallback? get onRead => widget.onRead;
+
+  /// Relit le cours, que l'abonnement vient peut-être d'ouvrir.
+  Future<void> _reload() async {
+    for (final found in await KnowledgeRepository().search()) {
+      if (found.id == entry.id && mounted) setState(() => entry = found);
+    }
+  }
 
   Future<void> _view(BuildContext context) async {
     final path = entry.filePath;
@@ -31,7 +50,7 @@ class KnowledgeEntryDetailScreen extends StatelessWidget {
     final path = entry.filePath;
     if (path == null) return;
     // Ouvre la feuille de partage Android : « Enregistrer dans Fichiers »,
-    // Drive, etc. — c'est la façon fiable d'exporter/télécharger le document.
+    // Drive, etc. : c'est la façon fiable d'exporter/télécharger le document.
     await Share.shareXFiles([XFile(path)], text: entry.title);
   }
 
@@ -42,7 +61,7 @@ class KnowledgeEntryDetailScreen extends StatelessWidget {
     return Scaffold(
       backgroundColor: AppTheme.surface,
       appBar: AppBar(title: Text(onRead == null ? 'Fiche' : 'Cours')),
-      bottomNavigationBar: onRead == null
+      bottomNavigationBar: onRead == null || entry.closed
           ? null
           : PageActionBar(
               child: FilledButton(
@@ -69,6 +88,16 @@ class KnowledgeEntryDetailScreen extends StatelessWidget {
                     color: AppTheme.accent,
                     fontWeight: FontWeight.w700)),
           ),
+          if (entry.closed) ...[
+            const SizedBox(height: 16),
+            PremiumGate(
+              reserved: true,
+              received: false,
+              what: 'Ce cours',
+              onReceived: _reload,
+              child: (_) => const SizedBox.shrink(),
+            ),
+          ],
           if (hasFile) ...[
             const SizedBox(height: 16),
             if (entry.fileName != null)
@@ -132,7 +161,7 @@ class KnowledgeEntryDetailScreen extends StatelessWidget {
               ],
             ),
           ],
-          if (!hasFile && !hasText) ...[
+          if (!hasFile && !hasText && !entry.closed) ...[
             const SizedBox(height: 24),
             Center(
               child: Text('Aucun document ni note pour cette fiche.',

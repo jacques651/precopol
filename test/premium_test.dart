@@ -316,7 +316,7 @@ void main() {
     await tester.tap(find.text('Activer'));
     await waitFor(tester, find.text('Aucune demande.'));
     expect(server.requests.single['status'], 'ACTIVE');
-  });
+  }, skip: kOnlinePayment);
 
   testWidgets('le paiement en ligne active le Premium après vérification',
       (tester) async {

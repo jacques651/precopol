@@ -36,8 +36,42 @@ enum PremiumKind {
 }
 
 typedef PremiumCount = ({int free, int premium});
+typedef PremiumTitle = ({int id, String title, String detail, bool premium});
 
 class PremiumContents {
+  /// Contenus publiés d'un type, pour que l'administrateur choisisse.
+  Future<List<PremiumTitle>> titles(PremiumKind kind) async {
+    final db = await AppDatabase.instance.database;
+    final (title, detail, drafts) = switch (kind) {
+      PremiumKind.courses => ('c.title', 'c.rubrique', false),
+      PremiumKind.questions => (
+          'c.question_text',
+          '(SELECT name FROM categories WHERE categories.id = c.category_id)',
+          true
+        ),
+      PremiumKind.flashcards => (
+          'c.title',
+          '(SELECT name FROM categories WHERE categories.id = c.category_id)',
+          false
+        ),
+      PremiumKind.pastPapers => ('c.title', 'CAST(c.year AS TEXT)', false),
+      PremiumKind.mockExams => ('c.title', 'c.subject', true),
+    };
+    final rows = await db.rawQuery(
+        'SELECT c.id, $title AS title, $detail AS detail, c.is_premium '
+        'FROM ${kind.table} c ${drafts ? 'WHERE c.is_draft = 0 ' : ''}'
+        'ORDER BY detail, c.id');
+    return [
+      for (final row in rows)
+        (
+          id: row['id'] as int,
+          title: (row['title'] as String?) ?? '',
+          detail: (row['detail'] as String?) ?? '',
+          premium: row['is_premium'] == 1,
+        ),
+    ];
+  }
+
   /// Réserve ces contenus au Premium, ou les rend gratuits. Comme toute
   /// modification, le choix part chez les candidats avec « Publier ».
   Future<void> setPremium(PremiumKind kind, Iterable<int> ids,

@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import 'premium_screen.dart';
+import '../widgets/premium_gate.dart';
 import '../data/repositories/quiz_repository.dart';
 import '../models/content.dart';
 import '../models/enums.dart';
@@ -34,6 +36,7 @@ class _FlashcardsScreenState extends State<FlashcardsScreen> {
   Future<void> _load() async {
     final cycle = context.read<AppState>().cycle ?? Cycle.officier;
     final cards = await _repo.flashcardsForCycle(cycle);
+    if (!mounted) return;
     setState(() {
       _cards = widget.only == null
           ? cards
@@ -41,6 +44,18 @@ class _FlashcardsScreenState extends State<FlashcardsScreen> {
       _loading = false;
     });
   }
+
+  /// Une ligne par fiche fermée : la liste reste lisible.
+  Widget _closed() => TextButton.icon(
+        style: TextButton.styleFrom(padding: EdgeInsets.zero),
+        onPressed: () async {
+          await Navigator.push(context,
+              MaterialPageRoute<void>(builder: (_) => const PremiumScreen()));
+          if (mounted) await _load();
+        },
+        icon: const Icon(Icons.lock_outline, size: 18),
+        label: const Text('Réservée au Premium · voir les offres'),
+      );
 
   @override
   Widget build(BuildContext context) {
@@ -72,13 +87,21 @@ class _FlashcardsScreenState extends State<FlashcardsScreen> {
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                Text(c.title,
-                                    style: const TextStyle(
-                                        fontWeight: FontWeight.w700,
-                                        fontSize: 16)),
+                                Row(children: [
+                                  Expanded(
+                                    child: Text(c.title,
+                                        style: const TextStyle(
+                                            fontWeight: FontWeight.w700,
+                                            fontSize: 16)),
+                                  ),
+                                  if (c.isPremium) const PremiumBadge(),
+                                ]),
                                 const SizedBox(height: 8),
-                                Text(c.content,
-                                    style: const TextStyle(height: 1.4)),
+                                if (c.closed)
+                                  _closed()
+                                else
+                                  Text(c.content,
+                                      style: const TextStyle(height: 1.4)),
                                 if (c.articleRef != null) ...[
                                   const SizedBox(height: 10),
                                   Row(
