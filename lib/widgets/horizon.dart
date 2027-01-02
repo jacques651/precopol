@@ -1,48 +1,44 @@
 import 'package:flutter/material.dart';
-import 'package:provider/provider.dart';
 
-import '../data/repositories/study_repository.dart';
-import '../data/repositories/theme_path_repository.dart';
-import '../models/enums.dart';
-import '../models/study.dart';
-import '../navigation/shell_nav.dart';
-import '../state/app_state.dart';
 import '../theme/app_theme.dart';
-import 'app_shell.dart';
-import 'exam_date.dart';
-import 'offline_banner.dart';
-import 'reload_on_nav.dart';
 
-/// Espace candidat : le ciel, le disque et le menu posé sur l'horizon, puis la
-/// rubrique choisie.
+/// Accueil d'un espace : le ciel, le disque, puis le contenu.
 ///
-/// Le disque se place au-dessus de la rubrique ouverte. Sa hauteur dit où en
-/// est le programme du candidat.
-class HorizonScaffold extends StatefulWidget {
-  const HorizonScaffold({
+/// En descendant, le ciel se replie pour laisser la place au contenu.
+class SkyPage extends StatefulWidget {
+  const SkyPage({
     super.key,
-    required this.sections,
-    required this.pages,
-  }) : assert(sections.length == pages.length);
+    required this.title,
+    required this.child,
+    this.ratio = 0,
+    this.ratioLabel,
+    this.trailing,
+    this.actions = const [],
+  });
 
-  final List<NavSection> sections;
-  final List<Widget> pages;
+  final String title;
 
-  /// Le salut de l'accueil, à droite du disque, sur un écran large.
-  static double wideInset(double width) => width / 10 + 92;
+  /// Hauteur du disque, de 0 à 1, et ce qu'elle signifie.
+  final double ratio;
+  final String? ratioLabel;
+
+  /// Information à droite du titre, ou dessous sur téléphone.
+  final Widget Function(bool wide)? trailing;
+
+  /// Boutons en haut à droite.
+  final List<Widget> actions;
+
+  /// Contenu qui défile.
+  final Widget child;
 
   @override
-  State<HorizonScaffold> createState() => _HorizonScaffoldState();
+  State<SkyPage> createState() => _SkyPageState();
 }
 
-class _HorizonScaffoldState extends State<HorizonScaffold> {
-  /// Une rubrique n'est chargée qu'à sa première ouverture.
-  final _visited = <int>{};
+class _SkyPageState extends State<SkyPage> {
+  bool _folded = false;
 
-  /// Rubriques où l'on est descendu : le ciel s'y replie, le menu reste.
-  final _folded = <int>{};
-
-  bool _onScroll(ScrollNotification scroll, int index, double gain) {
+  bool _onScroll(ScrollNotification scroll, double gain) {
     if (scroll is! ScrollUpdateNotification ||
         scroll.depth != 0 ||
         scroll.metrics.axis != Axis.vertical) {
@@ -54,373 +50,172 @@ class _HorizonScaffoldState extends State<HorizonScaffold> {
     if (metrics.pixels > 24 &&
         (scroll.scrollDelta ?? 0) > 0 &&
         metrics.maxScrollExtent > gain + 60) {
-      if (_folded.add(index)) setState(() {});
-    } else if (metrics.pixels <= 0 && _folded.remove(index)) {
-      setState(() {});
+      if (!_folded) setState(() => _folded = true);
+    } else if (metrics.pixels <= 0 && _folded) {
+      setState(() => _folded = false);
     }
     return false;
   }
 
   @override
   Widget build(BuildContext context) {
-    final nav = ShellNav.instance;
-    return ListenableBuilder(
-      listenable: nav,
-      builder: (context, _) {
-        final pages = widget.pages;
-        final index = nav.tab < pages.length ? nav.tab : 0;
-        _visited.add(index);
-        final size = MediaQuery.sizeOf(context);
-        final theme = Theme.of(context);
-        return Scaffold(
-          body: LayoutBuilder(builder: (context, constraints) {
-            final sky = _skyHeight(size, index);
-            return Column(
-              children: [
-                _Horizon(
-                  sections: widget.sections,
-                  index: index,
-                  height: _folded.contains(index) ? kToolbarHeight : sky,
-                  folded: _folded.contains(index),
-                  maxHeight: constraints.maxHeight * .55,
+    final wide = MediaQuery.sizeOf(context).width >= 700;
+    final open = wide ? 128.0 : 150.0;
+    return Scaffold(
+      body: LayoutBuilder(
+        builder: (context, constraints) => Column(
+          children: [
+            MediaQuery.withClampedTextScaling(
+              maxScaleFactor: 1.3,
+              child: ConstrainedBox(
+                constraints:
+                    BoxConstraints(maxHeight: constraints.maxHeight * .5),
+                child: _sky(wide, open),
+              ),
+            ),
+            Expanded(
+              child: MediaQuery.removePadding(
+                context: context,
+                removeTop: true,
+                child: NotificationListener<ScrollNotification>(
+                  onNotification: (scroll) =>
+                      _onScroll(scroll, open - kToolbarHeight),
+                  child: widget.child,
                 ),
-                Expanded(
-                  child: MediaQuery.removePadding(
-                    context: context,
-                    removeTop: true,
-                    // Le ciel porte déjà le titre : la barre des rubriques se
-                    // retire, celle des pages ouvertes reste.
-                    child: Theme(
-                      data: theme.copyWith(
-                          appBarTheme:
-                              theme.appBarTheme.copyWith(toolbarHeight: 0)),
-                      child: NotificationListener<ScrollNotification>(
-                        onNotification: (scroll) =>
-                            _onScroll(scroll, index, sky - kToolbarHeight),
-                        child: IndexedStack(
-                          index: index,
-                          children: [
-                            for (var i = 0; i < pages.length; i++)
-                              _visited.contains(i)
-                                  ? pages[i]
-                                  : const SizedBox.shrink(),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-              ],
-            );
-          }),
-          bottomNavigationBar:
-              size.width < AppShell.breakpoint ? const OfflineBanner() : null,
-        );
-      },
+              ),
+            ),
+          ],
+        ),
+      ),
     );
   }
 
-  static double _skyHeight(Size size, int index) => index == 0
-      ? (size.width >= 700 ? 128 : 150)
-      : (size.height * .22).clamp(96, 200);
-}
-
-class _Horizon extends StatefulWidget {
-  const _Horizon({
-    required this.sections,
-    required this.index,
-    required this.height,
-    required this.folded,
-    required this.maxHeight,
-  });
-
-  final List<NavSection> sections;
-  final int index;
-  final double height;
-  final bool folded;
-
-  /// Plafond immédiat, même pendant l'animation : la barre des espaces et la
-  /// bannière hors ligne prennent une partie de l'écran.
-  final double maxHeight;
-
-  @override
-  State<_Horizon> createState() => _HorizonState();
-}
-
-class _HorizonState extends State<_Horizon>
-    with ReloadOnNav<_Horizon, ({StudyLog log, double ratio})> {
-  @override
-  Future<({StudyLog log, double ratio})> fetch(AppState state) async {
-    final user = state.user!.id;
-    final log = await StudyRepository().load(user);
-    final ratio = await ThemePathRepository().completion(
-      userId: user,
-      cycle: state.cycle ?? Cycle.officier,
-      concoursType: state.concoursType,
-    );
-    return (log: log, ratio: ratio);
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final width = MediaQuery.sizeOf(context).width;
+  Widget _sky(bool wide, double open) {
     final top = MediaQuery.paddingOf(context).top;
-    final wide = width >= 700;
-    final home = widget.index == 0;
-    final height = widget.height;
     final duration = MediaQuery.disableAnimationsOf(context)
         ? Duration.zero
         : const Duration(milliseconds: 550);
     const curve = Curves.easeInOutCubic;
-    final ratio = data?.ratio ?? 0;
     // Le disque pointe toujours un peu : même au premier jour, il se lève.
-    final risen = .3 + .7 * ratio;
-    final radius = widget.folded
+    final risen = .3 + .7 * widget.ratio;
+    final radius = _folded
         ? 9.0
-        : home
-            ? (wide ? 68.0 : 40.0)
-            : height * .26;
-    final column = width / widget.sections.length;
-
-    return MediaQuery.withClampedTextScaling(
-      maxScaleFactor: 1.3,
-      child: Column(
+        : wide
+            ? 68.0
+            : 40.0;
+    return AnimatedContainer(
+      duration: duration,
+      curve: curve,
+      height: (_folded ? kToolbarHeight : open) + top,
+      decoration: const BoxDecoration(
+        border: Border(bottom: BorderSide(color: AppTheme.frameAccent)),
+        gradient: LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: AppTheme.sky,
+        ),
+      ),
+      child: Stack(
         children: [
-          ConstrainedBox(
-              constraints: BoxConstraints(maxHeight: widget.maxHeight),
-              child: AnimatedContainer(
-                duration: duration,
-                curve: curve,
-                height: height + top,
-                decoration: const BoxDecoration(
-                  gradient: LinearGradient(
-                    begin: Alignment.topCenter,
-                    end: Alignment.bottomCenter,
-                    colors: AppTheme.sky,
-                  ),
-                ),
-                child: Stack(
-                  children: [
-                    AnimatedPositioned(
-                      duration: duration,
-                      curve: curve,
-                      // Sur téléphone, le disque laisse la gauche au texte.
-                      left: home && !wide && !widget.folded
-                          ? width - 2 * radius - 24
-                          : column * (widget.index + .5) - radius,
-                      bottom: 2 * radius * (risen - 1),
-                      width: 2 * radius,
-                      height: 2 * radius,
-                      child: Semantics(
-                        label: 'Programme fait à ${(ratio * 100).round()} %',
-                        child: const DecoratedBox(
-                          decoration: BoxDecoration(
-                              color: AppTheme.frameAccent,
-                              shape: BoxShape.circle),
-                        ),
-                      ),
-                    ),
-                    Positioned(
-                      left: wide ? 32 : 24,
-                      right: 116,
-                      top: top,
-                      height: kToolbarHeight,
-                      child: Align(
-                        alignment: Alignment.centerLeft,
-                        child: _title(wide, home),
-                      ),
-                    ),
-                    if (home && !widget.folded && wide)
-                      Positioned(
-                        left: HorizonScaffold.wideInset(width),
-                        right: width * .36,
-                        bottom: 20,
-                        child: _greeting(30),
-                      ),
-                    if (home && !widget.folded)
-                      Positioned(
-                        left: wide ? width * .64 : 24,
-                        right: wide ? 24 : 120,
-                        top: top + kToolbarHeight,
-                        bottom: wide ? 12 : 16,
-                        child: FittedBox(
-                          fit: BoxFit.scaleDown,
-                          alignment: wide
-                              ? Alignment.bottomRight
-                              : Alignment.bottomLeft,
-                          child: _countdown(wide),
-                        ),
-                      ),
-                  ],
-                ),
-              )),
-          HorizonMenu(sections: widget.sections, index: widget.index),
+          AnimatedPositioned(
+            duration: duration,
+            curve: curve,
+            // Sur téléphone, le disque laisse la gauche au texte.
+            left: wide ? 140 - radius : null,
+            right: wide ? null : 24,
+            bottom: 2 * radius * (risen - 1),
+            width: 2 * radius,
+            height: 2 * radius,
+            child: Semantics(
+              label: widget.ratioLabel,
+              child: const DecoratedBox(
+                decoration: BoxDecoration(
+                    color: AppTheme.frameAccent, shape: BoxShape.circle),
+              ),
+            ),
+          ),
+          Positioned(
+            left: wide ? 32 : 16,
+            right: 116,
+            top: top,
+            height: kToolbarHeight,
+            child: Align(
+              alignment: Alignment.centerLeft,
+              child: wide
+                  ? const Text('PRECO-POL',
+                      style: TextStyle(
+                          color: AppTheme.onFill,
+                          fontSize: 18,
+                          fontWeight: FontWeight.w600))
+                  : _title(20),
+            ),
+          ),
+          if (widget.actions.isNotEmpty)
+            Positioned(
+              top: top,
+              right: wide ? 20 : 8,
+              height: kToolbarHeight,
+              child: IconButtonTheme(
+                data: IconButtonThemeData(
+                    style:
+                        IconButton.styleFrom(foregroundColor: AppTheme.onFill)),
+                child: Row(children: widget.actions),
+              ),
+            ),
+          if (!_folded && wide)
+            Positioned(left: 232, right: 400, bottom: 20, child: _title(30)),
+          if (!_folded && widget.trailing != null)
+            Positioned(
+              left: wide ? null : 16,
+              right: wide ? 24 : 120,
+              width: wide ? 360 : null,
+              top: top + kToolbarHeight,
+              bottom: wide ? 12 : 16,
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: wide ? Alignment.bottomRight : Alignment.bottomLeft,
+                child: widget.trailing!(wide),
+              ),
+            ),
         ],
       ),
     );
   }
 
-  Widget _greeting(double size) {
-    final name = context.watch<AppState>().userName?.trim() ?? '';
-    return Semantics(
-      header: true,
-      child: Text('Bonjour ${name.isEmpty ? 'Candidat' : name}',
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-          style: TextStyle(
-              color: AppTheme.onFill,
-              fontSize: size,
-              fontWeight: FontWeight.w600,
-              letterSpacing: -.6)),
-    );
-  }
-
-  Widget _title(bool wide, bool home) {
-    if (wide) {
-      return const Text('PRECO-POL',
-          style: TextStyle(
-              color: AppTheme.onFill,
-              fontSize: 18,
-              fontWeight: FontWeight.w600));
-    }
-    return home
-        ? _greeting(20)
-        : Semantics(
-            header: true,
-            child: Text(widget.sections[widget.index].label,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                    color: AppTheme.onFill,
-                    fontSize: widget.folded ? 19 : 28,
-                    fontWeight: FontWeight.w600,
-                    letterSpacing: -.6)),
-          );
-  }
-
-  Future<void> _editDate(DateTime? date) async {
-    final user = context.read<AppState>().user;
-    if (user == null) return;
-    if (await editExamDate(context, user.id, date) && mounted) await reload();
-  }
-
-  /// Le concours préparé, et le temps qu'il reste si la date est connue.
-  Widget _countdown(bool wide) {
-    final log = data?.log;
-    if (log == null) return const SizedBox.shrink();
-    final cycle = context.watch<AppState>().cycle ?? Cycle.officier;
-    final date = log.examDate;
-    final days = date == null ? null : daysBetween(DateTime.now(), date);
-    final counting = days != null && days > 0;
-    final label = days == null
-        ? 'Ajouter la date du concours'
-        : days == 0
-            ? 'C\'est aujourd\'hui. Bon courage !'
-            : 'Changer la date du concours';
-    final exam = Text('Concours : ${cycle.label}',
-        style: const TextStyle(color: AppTheme.frameText, fontSize: 14));
-    return Semantics(
-      button: true,
-      label: counting
-          ? '$days jour${days > 1 ? 's' : ''} avant le concours. '
-              'Changer la date'
-          : label,
-      excludeSemantics: true,
-      onTap: () => _editDate(date),
-      child: InkWell(
-        onTap: () => _editDate(date),
-        child: Column(
-          crossAxisAlignment:
-              wide ? CrossAxisAlignment.end : CrossAxisAlignment.start,
-          children: [
-            if (counting)
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.baseline,
-                textBaseline: TextBaseline.alphabetic,
-                children: [
-                  Text('$days',
-                      style: const TextStyle(
-                          color: AppTheme.onFill,
-                          fontSize: 36,
-                          height: 1.1,
-                          fontWeight: FontWeight.w600,
-                          letterSpacing: -1.2)),
-                  const SizedBox(width: 8),
-                  Text('jour${days > 1 ? 's' : ''} avant le concours',
-                      style: const TextStyle(
-                          color: AppTheme.onFill, fontSize: 16)),
-                ],
-              ),
-            exam,
-            if (!counting) ...[
-              const SizedBox(height: 4),
-              Text(label,
-                  style: const TextStyle(
-                      color: AppTheme.frameAccent,
-                      fontSize: 15,
-                      fontWeight: FontWeight.w600)),
-            ],
-          ],
-        ),
-      ),
-    );
-  }
+  Widget _title(double size) => Semantics(
+        header: true,
+        child: Text(widget.title,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(
+                color: AppTheme.onFill,
+                fontSize: size,
+                fontWeight: FontWeight.w600,
+                letterSpacing: -.6)),
+      );
 }
 
-/// Les rubriques, sur la ligne d'horizon.
-class HorizonMenu extends StatelessWidget {
-  const HorizonMenu({super.key, required this.sections, required this.index});
+/// Ce qui attend une réponse, dans le ciel du formateur et de l'administrateur.
+class SkyNote extends StatelessWidget {
+  const SkyNote(this.text, {super.key, this.onTap});
 
-  final List<NavSection> sections;
-
-  /// Vide quand la page ouverte n'est dans aucune rubrique.
-  final int? index;
+  final String text;
+  final VoidCallback? onTap;
 
   @override
-  Widget build(BuildContext context) {
-    final wide = MediaQuery.sizeOf(context).width >= 700;
-    return Material(
-      color: AppTheme.frame,
-      shape: const Border(top: BorderSide(color: AppTheme.frameAccent)),
-      child: SizedBox(
-        height: wide ? 50 : 52,
-        child: Row(
-          children: [
-            for (final (i, section) in sections.indexed)
-              Expanded(
-                child: Semantics(
-                  button: true,
-                  selected: i == index,
-                  label: section.label,
-                  excludeSemantics: true,
-                  onTap: () => ShellNav.instance.selectSection(i),
-                  child: InkWell(
-                    onTap: () => ShellNav.instance.selectSection(i),
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 3),
-                      child: FittedBox(
-                        fit: BoxFit.scaleDown,
-                        child: Text(
-                          section.tabLabel ?? section.label,
-                          style: TextStyle(
-                            fontSize: wide ? 16 : 13,
-                            color: i == index
-                                ? AppTheme.onFill
-                                : AppTheme.frameText,
-                            fontWeight:
-                                i == index ? FontWeight.w700 : FontWeight.w400,
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-          ],
+  Widget build(BuildContext context) => InkWell(
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 8),
+          child: Text(text,
+              style: TextStyle(
+                  fontSize: 15,
+                  fontWeight: onTap == null ? FontWeight.w400 : FontWeight.w600,
+                  color: onTap == null
+                      ? AppTheme.frameText
+                      : AppTheme.frameAccent)),
         ),
-      ),
-    );
-  }
+      );
 }
 
 /// Un disque qui se remplit de bas en haut. La valeur est écrite à côté.

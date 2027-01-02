@@ -1,5 +1,7 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:police_concours_bf/app.dart';
@@ -11,6 +13,7 @@ import 'package:police_concours_bf/theme/app_theme.dart';
 import 'package:police_concours_bf/theme/theme_controller.dart';
 import 'package:police_concours_bf/widgets/app_shell.dart';
 import 'package:police_concours_bf/widgets/horizon.dart';
+import 'package:police_concours_bf/widgets/menu_cards.dart';
 import 'package:provider/provider.dart';
 
 class _CandidateState extends AppState {
@@ -27,6 +30,11 @@ class _TrainerState extends _CandidateState {
   bool get isFormateur => true;
   @override
   String get formateurName => 'Centre Essai';
+}
+
+class _AdminState extends _CandidateState {
+  @override
+  bool get isAdmin => true;
 }
 
 Future<void> _pump(WidgetTester tester, Size size, [AppState? state]) async {
@@ -57,59 +65,127 @@ void main() {
     await _close(tester);
   });
 
-  testWidgets('ordinateur : le menu du candidat est sur l\'horizon',
+  testWidgets('ordinateur : des cartes à l\'accueil, des icônes ailleurs',
       (tester) async {
     await _pump(tester, const Size(1366, 768));
-    expect(
-        find.descendant(
-            of: find.byType(AppShell), matching: find.text('Espace candidat')),
-        findsNothing);
-    expect(find.byType(HorizonMenu), findsOneWidget);
-    expect(find.byType(NavigationBar), findsNothing);
-    for (final section in candidateSections) {
-      expect(find.text(section.label), findsWidgets, reason: section.id);
+    expect(find.byType(MenuCards), findsOneWidget);
+    expect(find.byType(MenuStrip), findsNothing);
+    expect(find.byType(PhoneBar), findsNothing);
+    for (final card in menuFor(UserRole.candidat).single.cards) {
+      expect(find.text(card.label), findsOneWidget, reason: card.id);
     }
-    // Les fonctions sont dans leur rubrique, plus dans le menu.
-    expect(find.text('Composer mon quiz'), findsNothing);
+    await tester.tap(find.text('Cours'));
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(ShellNav.instance.tab, 1);
+    expect(find.byType(MenuStrip), findsOneWidget);
+    await tester.tap(find.descendant(
+        of: find.byType(MenuStrip), matching: find.text('Accueil')));
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(find.byType(MenuStrip), findsNothing);
     await _close(tester);
   });
 
-  testWidgets('revenir sur la fenêtre ne met pas « Accueil » en évidence',
+  testWidgets('survoler une carte affiche son information', (tester) async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.windows;
+    await _pump(tester, const Size(1366, 768));
+    final card = menuCard(UserRole.candidat, 'annales')!;
+    bool shown() => find
+        .textContaining(card.subtitle, findRichText: true)
+        .evaluate()
+        .isNotEmpty;
+    expect(shown(), isFalse);
+    final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+    await mouse.addPointer(location: Offset.zero);
+    await mouse.moveTo(tester.getCenter(find.text('Annales')));
+    await tester.pump(const Duration(milliseconds: 500));
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(shown(), isTrue);
+    await mouse.removePointer();
+    debugDefaultTargetPlatformOverride = null;
+    await _close(tester);
+  });
+
+  testWidgets('revenir sur la fenêtre ne met aucune carte en évidence',
       (tester) async {
     await _pump(tester, const Size(1366, 768), _TrainerState());
     FocusManager.instance.highlightStrategy =
         FocusHighlightStrategy.alwaysTraditional;
     addTearDown(() => FocusManager.instance.highlightStrategy =
         FocusHighlightStrategy.automatic);
-    final entry = find.ancestor(
-        of: find.text('Contenus'), matching: find.byType(InkWell));
-    Border border() => ((tester
-            .widget<Ink>(find.descendant(of: entry, matching: find.byType(Ink)))
-            .decoration! as BoxDecoration)
-        .border! as Border);
-    final node = Focus.of(tester.element(find.text('Contenus')));
+    final entry = find
+        .ancestor(of: find.text('Sujets'), matching: find.byType(InkWell))
+        .first;
+    Color border() => tester
+        .widgetList<AnimatedContainer>(find.descendant(
+            of: entry, matching: find.byType(AnimatedContainer)))
+        .map((box) => (box.decoration! as BoxDecoration).border)
+        .whereType<Border>()
+        .single
+        .top
+        .color;
+    final node = Focus.of(tester.element(find.text('Sujets')));
     node.requestFocus();
     await tester.pump();
     expect(node.hasFocus, isTrue);
-    expect(border().top.color, Colors.transparent);
-    expect(tester.widget<InkWell>(entry).focusColor, Colors.transparent);
+    expect(border(), AppTheme.border);
     await _close(tester);
   });
 
-  testWidgets('téléphone : même menu, sans onglets en bas', (tester) async {
+  testWidgets('téléphone : l\'information est écrite, le menu est en bas',
+      (tester) async {
     await _pump(tester, const Size(390, 844));
-    expect(
-        find.descendant(
-            of: find.byType(AppShell), matching: find.text('Espace candidat')),
-        findsNothing);
-    expect(find.byType(NavigationBar), findsNothing);
-    expect(find.byType(HorizonMenu), findsOneWidget);
-
-    await tester.tap(find.text('Cours'));
+    expect(find.text('Anciens sujets et corrigés'), findsOneWidget);
+    Finder bar(String label) =>
+        find.descendant(of: find.byType(PhoneBar), matching: find.text(label));
+    await tester.tap(bar('Cours'));
     await tester.pump(const Duration(milliseconds: 500));
     expect(ShellNav.instance.tab, 1);
     expect(find.text('Fiches de révision'), findsOneWidget);
+
+    await tester.tap(bar('Menu'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(find.text('Toutes les rubriques'), findsOneWidget);
+    await tester.tap(find.text('Formations'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(find.text('Toutes les rubriques'), findsNothing);
+    expect(ShellNav.instance.tab, 3);
     await _close(tester);
+  });
+
+  testWidgets('chaque espace a ses cartes, sans débordement', (tester) async {
+    for (final size in const [
+      Size(1366, 650),
+      Size(1000, 700),
+      Size(700, 900),
+      Size(360, 640),
+    ]) {
+      for (final (role, state) in [
+        (UserRole.formateur, _TrainerState()),
+        (UserRole.admin, _AdminState()),
+      ]) {
+        await _pump(tester, size, state);
+        expect(tester.takeException(), isNull);
+        for (final group in menuFor(role)) {
+          for (final card in group.cards) {
+            expect(find.text(card.label), findsWidgets, reason: card.id);
+          }
+        }
+        unawaited(ShellNav.instance.open(
+            NavItem(
+                id: 'essai',
+                icon: Icons.abc,
+                label: '',
+                subtitle: '',
+                builder: (_) => const Scaffold()),
+            section: 0));
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 500));
+        expect(tester.takeException(), isNull, reason: '$role $size');
+        await _close(tester);
+      }
+    }
   });
 
   testWidgets('le mode sombre s\'applique aux pages déjà affichées',
@@ -151,24 +227,22 @@ void main() {
     semantics.dispose();
   });
 
-  testWidgets(
-      'une page ouverte garde le menu sur ordinateur, pas sur téléphone',
-      (tester) async {
+  testWidgets('une page ouverte garde le menu', (tester) async {
     final semantics = tester.ensureSemantics();
-    for (final (size, menus) in const [
-      (Size(1366, 768), 1),
-      (Size(390, 844), 0),
+    for (final (size, menu) in const [
+      (Size(1366, 768), MenuStrip),
+      (Size(390, 844), PhoneBar),
     ]) {
       await _pump(tester, size);
       unawaited(ShellNav.instance.open(accountItem, section: 0));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 600));
-      expect(find.byType(HorizonMenu), findsNWidgets(menus));
-      expect(find.bySemanticsLabel('Cours'), findsNWidgets(menus));
+      expect(find.byType(menu), findsOneWidget);
+      expect(find.bySemanticsLabel('Cours'), findsOneWidget);
       ShellNav.instance.navigatorKey.currentState!.pop();
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 600));
-      expect(find.byType(HorizonMenu), findsOneWidget);
+      expect(find.byType(MenuCards), findsOneWidget);
       await _close(tester);
     }
     semantics.dispose();
@@ -189,61 +263,26 @@ void main() {
     }
   });
 
-  testWidgets('en descendant, le ciel se replie et le menu reste',
-      (tester) async {
+  testWidgets('en descendant, le ciel se replie', (tester) async {
     tester.view.devicePixelRatio = 1;
     tester.view.physicalSize = const Size(390, 844);
     addTearDown(tester.view.reset);
-    await tester.pumpWidget(ChangeNotifierProvider<AppState>(
-      create: (_) => AppState(),
-      child: MaterialApp(
-        home: HorizonScaffold(
-          sections: candidateSections,
-          pages: [
-            for (final section in candidateSections)
-              ListView(children: [
-                for (var i = 0; i < 40; i++)
-                  SizedBox(height: 60, child: Text('${section.id} $i')),
-              ]),
-          ],
-        ),
+    await tester.pumpWidget(MaterialApp(
+      home: SkyPage(
+        title: 'Bonjour',
+        child: ListView(children: [
+          for (var i = 0; i < 40; i++) SizedBox(height: 60, child: Text('$i')),
+        ]),
       ),
     ));
-    await tester.pump(const Duration(milliseconds: 600));
-    double menu() => tester.getTopLeft(find.byType(HorizonMenu)).dy;
-    final open = menu();
-    expect(open, greaterThan(kToolbarHeight + 60));
+    double content() => tester.getTopLeft(find.byType(ListView)).dy;
+    expect(content(), 150);
     await tester.drag(find.byType(ListView), const Offset(0, -200));
     await tester.pumpAndSettle();
-    expect(menu(), kToolbarHeight);
+    expect(content(), kToolbarHeight);
     await tester.drag(find.byType(ListView), const Offset(0, 900));
     await tester.pumpAndSettle();
-    expect(menu(), open);
-    await _close(tester);
-  });
-
-  testWidgets('l\'accueil du candidat montre tout ce qu\'il peut faire',
-      (tester) async {
-    for (final size in const [Size(1366, 768), Size(360, 640)]) {
-      await _pump(tester, size);
-      for (final action in [
-        'Lire les cours',
-        'Faire un quiz',
-        'Passer un examen',
-        'Voir les annales',
-        'Suivre une formation',
-        'Poser une question',
-      ]) {
-        expect(find.text(action, skipOffstage: false), findsOneWidget);
-      }
-      await tester.ensureVisible(find.text('Poser une question'));
-      await tester.pump();
-      await tester.tap(find.text('Poser une question'));
-      await tester.pump();
-      expect(ShellNav.instance.tab, 4);
-      await ShellNav.instance.selectSection(0);
-      await _close(tester);
-    }
+    expect(content(), 150);
   });
 
   testWidgets('pendant une épreuve, l\'assistant et le profil sont masqués',
@@ -253,6 +292,7 @@ void main() {
     ShellNav.instance.beginExercise();
     await tester.pump();
     expect(find.bySemanticsLabel('Assistant'), findsNothing);
+    expect(find.byType(PhoneBar), findsNothing);
     ShellNav.instance.endExercise();
     await tester.pump();
     expect(find.bySemanticsLabel('Assistant'), findsOneWidget);
@@ -298,43 +338,32 @@ void main() {
     semantics.dispose();
   });
 
-  test('chaque espace garde peu de menus et toutes ses fonctions', () {
-    List<String> menus(UserRole role) =>
-        [for (final section in sectionsFor(role)) section.label];
-    Set<String> tools(UserRole role) => {
-          for (final section in sectionsFor(role))
-            for (final item in section.items) item.id,
+  test('chaque espace garde toutes ses fonctions', () {
+    Set<String> cards(UserRole role) => {
+          for (final group in menuFor(role))
+            for (final card in group.cards) card.id,
         };
-    expect(menus(UserRole.formateur),
-        ['Accueil', 'Mes formations', 'Contenus', 'Promotion']);
-    expect(menus(UserRole.admin), [
-      'Tableau de bord',
-      'Utilisateurs',
-      'Contenus',
-      'Offres',
-      'Paramètres'
-    ]);
+    expect(cards(UserRole.candidat),
+        {'cours', 'quiz', 'examens', 'annales', 'formations', 'forum'});
     expect(
-        tools(UserRole.formateur),
+        cards(UserRole.formateur),
         containsAll([
-          'participants', 'paiements', 'admis', //
-          'sujets', 'banque', 'assistant'
+          'formations', 'participants', 'paiements', 'admis', //
+          'sujets', 'banque', 'assistant', 'promotion'
         ]));
     expect(
-        tools(UserRole.admin),
+        cards(UserRole.admin),
         containsAll([
-          'demandes',
-          'programmes',
-          'qcm',
-          'banque',
-          'epreuves',
-          'annales'
+          'demandes', 'formateurs', 'programmes', 'qcm', 'banque', //
+          'epreuves', 'annales', 'offres', 'parametres'
         ]));
   });
 
   test('chaque fonction figure une seule fois par espace', () {
     for (final role in UserRole.values) {
       final ids = [
+        for (final group in menuFor(role))
+          for (final card in group.cards) card.id,
         for (final section in sectionsFor(role))
           for (final item in section.items) item.id,
       ];

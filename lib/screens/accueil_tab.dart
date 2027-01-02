@@ -6,7 +6,6 @@ import '../data/repositories/study_repository.dart';
 import '../data/repositories/trainer_application_repository.dart';
 import '../models/enums.dart';
 import '../models/study.dart';
-import '../navigation/app_sections.dart';
 import '../navigation/shell_nav.dart';
 import '../state/app_state.dart';
 import '../theme/app_theme.dart';
@@ -14,6 +13,7 @@ import '../utils/app_logger.dart';
 import '../widgets/ads_card.dart';
 import '../widgets/exam_date.dart';
 import '../widgets/horizon.dart';
+import '../widgets/menu_cards.dart';
 import '../widgets/page_body.dart';
 import '../widgets/reload_on_nav.dart';
 import '../widgets/study_widgets.dart';
@@ -22,8 +22,8 @@ import 'knowledge_entry_detail_screen.dart';
 import 'quiz_screen.dart';
 import 'theme_screen.dart';
 
-/// Accueil du candidat, sous l'horizon : le programme du jour, où il en est et
-/// tout ce qu'il peut faire.
+/// Accueil du candidat, sous l'horizon : tout ce qu'il peut faire, le programme
+/// du jour et où il en est.
 class AccueilTab extends StatefulWidget {
   const AccueilTab({super.key});
 
@@ -34,11 +34,28 @@ class AccueilTab extends StatefulWidget {
 class _AccueilTabState extends State<AccueilTab>
     with ReloadOnNav<AccueilTab, StudyDashboard> {
   @override
-  Future<StudyDashboard> fetch(AppState state) => StudyDashboard.load(
-        userId: state.user!.id,
-        cycle: state.cycle ?? Cycle.officier,
-        concoursType: state.concoursType,
-      );
+  Future<StudyDashboard> fetch(AppState state) async {
+    final data = await StudyDashboard.load(
+      userId: state.user!.id,
+      cycle: state.cycle ?? Cycle.officier,
+      concoursType: state.concoursType,
+    );
+    final result = data.log.results.firstOrNull;
+    final weak = data.weak.firstOrNull;
+    if (mounted) {
+      ShellNav.instance.facts.value = {
+        ...ShellNav.instance.facts.value,
+        if (data.completion > 0)
+          'cours': MenuFact(
+              text: '${(data.completion * 100).round()} % du programme fait'),
+        if (result != null)
+          'quiz': MenuFact(
+              text: 'Dernier résultat : ${result.correct} sur ${result.total}.'
+                  '${weak == null ? '' : ' À revoir : ${weak.categoryName}.'}'),
+      };
+    }
+    return data;
+  }
 
   void _open(String id, String label, Widget Function(BuildContext) builder) =>
       ShellNav.instance.open(
@@ -119,17 +136,18 @@ class _AccueilTabState extends State<AccueilTab>
         (_) => QuizScreen(category: data.quizTheme!, count: data.quizCount),
       );
 
-  void _openSection(int section, String id) => ShellNav.instance.open(
-      candidateSections[section].items.firstWhere((item) => item.id == id),
-      section: section);
-
   @override
   Widget build(BuildContext context) {
     final state = context.watch<AppState>();
     final content = data;
-    return Scaffold(
-      appBar: AppBar(title: const Text('Accueil')),
-      body: ListView(
+    final name = state.userName?.trim() ?? '';
+    return SkyPage(
+      title: 'Bonjour ${name.isEmpty ? 'Candidat' : name}',
+      ratio: content?.completion ?? 0,
+      ratioLabel:
+          'Programme fait à ${((content?.completion ?? 0) * 100).round()} %',
+      trailing: _countdown,
+      child: ListView(
         padding: EdgeInsets.zero,
         children: [
           PageBody(
@@ -142,6 +160,8 @@ class _AccueilTabState extends State<AccueilTab>
                   return Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
+                      const MenuCards(role: UserRole.candidat),
+                      const SizedBox(height: 16),
                       if (content != null)
                         wide
                             ? IntrinsicHeight(
@@ -168,10 +188,6 @@ class _AccueilTabState extends State<AccueilTab>
                         LoadError(onRetry: reload)
                       else if (state.user != null)
                         const Center(child: CircularProgressIndicator()),
-                      SizedBox(height: wide ? 14 : 24),
-                      const _Title('Que voulez-vous faire ?'),
-                      const SizedBox(height: 10),
-                      _actions(constraints.maxWidth),
                       _trainerNotification(state),
                       const AdsCard(),
                     ],
@@ -181,6 +197,74 @@ class _AccueilTabState extends State<AccueilTab>
             ),
           ),
         ],
+      ),
+    );
+  }
+
+  Future<void> _editDate(DateTime? date) async {
+    final user = context.read<AppState>().user;
+    if (user == null) return;
+    if (await editExamDate(context, user.id, date) && mounted) await reload();
+  }
+
+  /// Le concours préparé, et le temps qu'il reste si la date est connue.
+  Widget _countdown(bool wide) {
+    final log = data?.log;
+    if (log == null) return const SizedBox.shrink();
+    final cycle = context.watch<AppState>().cycle ?? Cycle.officier;
+    final date = log.examDate;
+    final days = date == null ? null : daysBetween(DateTime.now(), date);
+    final counting = days != null && days > 0;
+    final label = days == null
+        ? 'Ajouter la date du concours'
+        : days == 0
+            ? 'C\'est aujourd\'hui. Bon courage !'
+            : 'Changer la date du concours';
+    final exam = Text('Concours : ${cycle.label}',
+        style: const TextStyle(color: AppTheme.frameText, fontSize: 14));
+    return Semantics(
+      button: true,
+      label: counting
+          ? '$days jour${days > 1 ? 's' : ''} avant le concours. '
+              'Changer la date'
+          : label,
+      excludeSemantics: true,
+      onTap: () => _editDate(date),
+      child: InkWell(
+        onTap: () => _editDate(date),
+        child: Column(
+          crossAxisAlignment:
+              wide ? CrossAxisAlignment.end : CrossAxisAlignment.start,
+          children: [
+            if (counting)
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.baseline,
+                textBaseline: TextBaseline.alphabetic,
+                children: [
+                  Text('$days',
+                      style: const TextStyle(
+                          color: AppTheme.onFill,
+                          fontSize: 36,
+                          height: 1.1,
+                          fontWeight: FontWeight.w600,
+                          letterSpacing: -1.2)),
+                  const SizedBox(width: 8),
+                  Text('jour${days > 1 ? 's' : ''} avant le concours',
+                      style: const TextStyle(
+                          color: AppTheme.onFill, fontSize: 16)),
+                ],
+              ),
+            exam,
+            if (!counting) ...[
+              const SizedBox(height: 4),
+              Text(label,
+                  style: const TextStyle(
+                      color: AppTheme.frameAccent,
+                      fontSize: 15,
+                      fontWeight: FontWeight.w600)),
+            ],
+          ],
+        ),
       ),
     );
   }
@@ -339,48 +423,6 @@ class _AccueilTabState extends State<AccueilTab>
         ),
       );
 
-  Widget _actions(double width) {
-    final nav = ShellNav.instance;
-    final actions = [
-      _Action(Icons.menu_book_outlined, 'Lire les cours', 'Classés par matière',
-          () => _openSection(1, 'cours')),
-      _Action(Icons.quiz_outlined, 'Faire un quiz', 'Réponses expliquées',
-          () => _openSection(2, 'quiz')),
-      _Action(Icons.timer_outlined, 'Passer un examen', 'Blanc et chronométré',
-          () => _openSection(2, 'examens')),
-      _Action(Icons.folder_open_outlined, 'Voir les annales',
-          'Sujets et corrigés', () => _openSection(2, 'annales')),
-      _Action(Icons.school_outlined, 'Suivre une formation',
-          'Avec un formateur', () => nav.selectSection(3)),
-      _Action(Icons.forum_outlined, 'Poser une question', 'Sur le forum',
-          () => nav.selectSection(4)),
-    ];
-    final columns = width >= 1040
-        ? 6
-        : width >= 560
-            ? 3
-            : 2;
-    return Column(
-      children: [
-        for (var row = 0; row < actions.length; row += columns)
-          Padding(
-            padding: EdgeInsets.only(top: row == 0 ? 0 : 12),
-            child: IntrinsicHeight(
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  for (var i = row; i < row + columns; i++) ...[
-                    if (i > row) const SizedBox(width: 12),
-                    Expanded(child: actions[i]),
-                  ],
-                ],
-              ),
-            ),
-          ),
-      ],
-    );
-  }
-
   Widget _trainerNotification(AppState state) {
     final user = state.user;
     // Avec un serveur, l'espace s'ouvre depuis « Mon profil ».
@@ -436,44 +478,6 @@ class _Title extends StatelessWidget {
                 fontWeight: FontWeight.w600,
                 letterSpacing: -.2,
                 color: AppTheme.ink)),
-      );
-}
-
-/// Une chose que le candidat peut faire.
-class _Action extends StatelessWidget {
-  const _Action(this.icon, this.title, this.detail, this.onTap);
-
-  final IconData icon;
-  final String title;
-  final String detail;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) => Card(
-        margin: EdgeInsets.zero,
-        clipBehavior: Clip.antiAlias,
-        child: InkWell(
-          onTap: onTap,
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(14, 10, 10, 10),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Icon(icon, size: 24, color: AppTheme.accent),
-                const SizedBox(height: 6),
-                Text(title,
-                    style: TextStyle(
-                        fontSize: 14.5,
-                        letterSpacing: 0,
-                        color: AppTheme.ink,
-                        fontWeight: FontWeight.w600)),
-                Text(detail,
-                    style: TextStyle(
-                        fontSize: 13, letterSpacing: 0, color: AppTheme.muted)),
-              ],
-            ),
-          ),
-        ),
       );
 }
 

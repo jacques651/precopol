@@ -14,7 +14,7 @@ import '../widgets/study_widgets.dart';
 import '../widgets/tile_grid.dart';
 import 'quiz_screen.dart';
 
-/// S'entraîner : un quiz rapide, les erreurs à revoir et les épreuves.
+/// Quiz : un quiz rapide, les erreurs à revoir et les questions à composer.
 class PracticeScreen extends StatefulWidget {
   const PracticeScreen({super.key});
 
@@ -52,7 +52,7 @@ class _PracticeScreenState extends State<PracticeScreen>
   Widget build(BuildContext context) {
     final mistakes = data ?? 0;
     return Scaffold(
-      appBar: AppBar(title: const Text('S\'entraîner')),
+      appBar: AppBar(title: const Text('Quiz')),
       body: PageBody(
         child: ListView(
           padding: const EdgeInsets.fromLTRB(16, 20, 16, 28),

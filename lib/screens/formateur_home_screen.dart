@@ -1,23 +1,24 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../data/account_service.dart';
 import '../data/repositories/formation_participant_repository.dart';
 import '../data/repositories/participant_repository.dart';
 import '../data/repositories/payment_repository.dart';
 import '../data/repositories/settings_repository.dart';
+import '../data/sharing_service.dart';
 import '../data/training_sync.dart';
+import '../models/enums.dart';
+import '../models/trainer_card.dart';
 import '../navigation/app_sections.dart';
 import '../navigation/shell_nav.dart';
 import '../state/app_state.dart';
-import '../theme/app_theme.dart';
 import '../utils/app_logger.dart';
-import '../widgets/header_banner.dart';
+import '../widgets/horizon.dart';
+import '../widgets/menu_cards.dart';
 import '../widgets/page_body.dart';
-import '../widgets/pastel_tile.dart';
-import '../widgets/tile_grid.dart';
 import 'ads_screen.dart';
 import 'main_scaffold.dart';
-import 'section_hub_screen.dart';
 import 'trainer_sessions_screen.dart';
 
 /// Espace Formateur : accueil, formations, contenus et promotion.
@@ -25,13 +26,10 @@ class FormateurHomeScreen extends StatelessWidget {
   const FormateurHomeScreen({super.key});
 
   @override
-  Widget build(BuildContext context) => SectionScaffold(
-        sections: trainerSections,
-        pages: const [
+  Widget build(BuildContext context) => const SectionScaffold(
+        pages: [
           _TrainerDashboard(),
           TrainerSessionsScreen(),
-          SectionHubScreen(
-              section: 2, tagline: 'Sujets, cours et aide à la correction'),
           AdsScreen(),
         ],
       );
@@ -51,11 +49,8 @@ class _TrainerDashboardState extends State<_TrainerDashboard> {
   final PaymentRepository _payments = PaymentRepository();
   final SettingsRepository _settings = SettingsRepository();
 
-  int _nbParticipants = 0;
-  int _nbAdmis = 0;
-  double _paid = 0;
   int _pendingEnrollments = 0;
-  bool _loading = true;
+  int _pendingMembers = 0;
 
   @override
   void initState() {
@@ -102,127 +97,74 @@ class _TrainerDashboardState extends State<_TrainerDashboard> {
         }
       }
 
+      var pendingMembers = _pendingMembers;
+      try {
+        final links = await SharingService.instance?.myMembers() ?? const [];
+        pendingMembers = links
+            .where((link) => link.status == TrainerLinkStatus.pending)
+            .length;
+      } on AccountException {
+        // Hors ligne : les autres informations s'affichent quand même.
+      }
+
       if (!mounted) return;
       setState(() {
-        _nbParticipants = participants.length;
-        _nbAdmis = participants.where((p) => p.admitted).length;
-        _paid = totals.paid;
         _pendingEnrollments = pendingEnrollments;
-        _loading = false;
+        _pendingMembers = pendingMembers;
       });
+      final n = participants.length;
+      final admitted = participants.where((p) => p.admitted).length;
+      ShellNav.instance.facts.value = {
+        ...ShellNav.instance.facts.value,
+        'formations': MenuFact(pending: pendingEnrollments),
+        'membres': MenuFact(pending: pendingMembers),
+        if (n > 0)
+          'participants':
+              MenuFact(text: '$n inscrit${n > 1 ? 's' : ''} à vos sessions'),
+        if (totals.paid > 0)
+          'paiements':
+              MenuFact(text: '${totals.paid.toStringAsFixed(0)} F encaissés'),
+        if (admitted > 0)
+          'admis': MenuFact(text: '$admitted reçu${admitted > 1 ? 's' : ''}'),
+      };
     } catch (error, stackTrace) {
       logRecoverableError('formateur_home_screen', error, stackTrace);
-      if (mounted) setState(() => _loading = false);
     }
   }
 
   @override
   Widget build(BuildContext context) {
     final name = context.watch<AppState>().formateurName;
-
-    return Scaffold(
-      backgroundColor: AppTheme.surface,
-      appBar: AppBar(
-        title: const Text('Accueil'),
-        actions: [
-          IconButton(
-            tooltip: 'Demandes d’intégration',
-            onPressed: _openPending,
-            icon: Stack(
-              clipBehavior: Clip.none,
-              children: [
-                const Icon(Icons.notifications_none_outlined),
-                if (_pendingEnrollments > 0)
-                  Positioned(
-                    right: -7,
-                    top: -7,
-                    child: Container(
-                      constraints:
-                          const BoxConstraints(minWidth: 16, minHeight: 16),
-                      padding: const EdgeInsets.symmetric(horizontal: 4),
-                      alignment: Alignment.center,
-                      decoration: const BoxDecoration(
-                          color: AppTheme.dangerFill, shape: BoxShape.circle),
-                      child: Text(
-                        _pendingEnrollments > 9 ? '9+' : '$_pendingEnrollments',
-                        style: const TextStyle(
-                            color: AppTheme.onFill,
-                            fontSize: 9,
-                            fontWeight: FontWeight.w800),
-                      ),
-                    ),
-                  ),
-              ],
+    return SkyPage(
+      title: name.isEmpty ? 'Bonjour' : 'Bonjour $name',
+      trailing: (_) => _note(),
+      child: RefreshIndicator(
+        onRefresh: _loadStats,
+        child: ListView(
+          padding: EdgeInsets.zero,
+          physics: const AlwaysScrollableScrollPhysics(),
+          children: const [
+            PageBody(
+              maxWidth: 1240,
+              child: Padding(
+                padding: EdgeInsets.all(20),
+                child: MenuCards(role: UserRole.formateur),
+              ),
             ),
-          ),
-          IconButton(
-            tooltip: 'Actualiser',
-            icon: const Icon(Icons.refresh),
-            onPressed: _loadStats,
-          ),
-        ],
-      ),
-      body: PageBody(
-        child: RefreshIndicator(
-          onRefresh: _loadStats,
-          child: ListView(
-            padding: const EdgeInsets.all(16),
-            children: [
-              HeaderBanner(
-                title: name.isEmpty ? 'Mon centre' : name,
-                tagline: 'Espace formateur',
-              ),
-              const SizedBox(height: 16),
-              TileGrid(
-                children: [
-                  PastelTile(
-                    icon: Icons.people_alt_outlined,
-                    title: '$_nbParticipants',
-                    subtitle: 'Participants',
-                    titleFontSize: 20,
-                    onTap: () => _openTool('participants'),
-                  ),
-                  PastelTile(
-                    icon: Icons.emoji_events_outlined,
-                    title: '$_nbAdmis',
-                    subtitle: 'Admis',
-                    titleFontSize: 20,
-                    onTap: () => _openTool('admis'),
-                  ),
-                  PastelTile(
-                    icon: Icons.payments_outlined,
-                    title: _loading ? '·' : '${_paid.toStringAsFixed(0)} F',
-                    subtitle: 'Encaissé',
-                    titleFontSize: 20,
-                    onTap: () => _openTool('paiements'),
-                  ),
-                  PastelTile(
-                    icon: Icons.pending_actions_outlined,
-                    title: '$_pendingEnrollments',
-                    subtitle: 'Demandes à valider',
-                    titleFontSize: 20,
-                    onTap: _openPending,
-                  ),
-                ],
-              ),
-              const SizedBox(height: 22),
-              Text('Accès rapide',
-                  style: TextStyle(
-                      fontSize: 16,
-                      fontWeight: FontWeight.w700,
-                      color: AppTheme.ink)),
-              const SizedBox(height: 12),
-              TileGrid(
-                children: [
-                  for (final id in const ['sujets', 'banque', 'assistant'])
-                    _toolTile(id),
-                ],
-              ),
-            ],
-          ),
+          ],
         ),
       ),
     );
+  }
+
+  /// Ce qui attend d'abord une réponse.
+  Widget _note() {
+    final total = _pendingEnrollments + _pendingMembers;
+    if (total == 0) return const SkyNote('Aucune demande en attente');
+    return SkyNote('$total demande${total > 1 ? 's' : ''} à traiter',
+        onTap: _pendingMembers > 0
+            ? () => openMenu(UserRole.formateur, 'membres')
+            : _openPending);
   }
 
   Future<void> _openPending() async {
@@ -233,30 +175,5 @@ class _TrainerDashboardState extends State<_TrainerDashboard> {
       ),
     );
     if (mounted) await _loadStats();
-  }
-
-  /// Retrouve un outil du menu : (rubrique, outil).
-  (int, NavItem) _tool(String id) {
-    for (var i = 0; i < trainerSections.length; i++) {
-      for (final item in trainerSections[i].items) {
-        if (item.id == id) return (i, item);
-      }
-    }
-    throw ArgumentError.value(id, 'id', 'outil absent du menu');
-  }
-
-  void _openTool(String id) {
-    final (section, item) = _tool(id);
-    ShellNav.instance.open(item, section: section);
-  }
-
-  Widget _toolTile(String id) {
-    final (_, item) = _tool(id);
-    return PastelTile(
-      icon: item.icon,
-      title: item.label,
-      subtitle: item.subtitle,
-      onTap: () => _openTool(id),
-    );
   }
 }

@@ -11,6 +11,7 @@ class NavItem {
     required this.label,
     required this.subtitle,
     required this.builder,
+    this.shortLabel,
   });
 
   final String id;
@@ -19,16 +20,19 @@ class NavItem {
   final String subtitle;
   final WidgetBuilder builder;
 
+  /// Nom court pour la bande d'icônes.
+  final String? shortLabel;
+
   Widget build(BuildContext context) => builder(context);
 }
 
-/// Une rubrique du menu : un onglet sur téléphone, un groupe sur ordinateur.
+/// Une page permanente de l'espace, gardée en mémoire.
 class NavSection {
   const NavSection({
     required this.id,
     required this.icon,
     required this.label,
-    this.tabLabel,
+    required this.subtitle,
     this.items = const <NavItem>[],
   });
 
@@ -36,12 +40,62 @@ class NavSection {
   final IconData icon;
   final String label;
 
-  /// Nom court pour les onglets du téléphone.
-  final String? tabLabel;
+  final String subtitle;
+
+  /// Fonctions proposées dans la page elle-même.
   final List<NavItem> items;
 }
 
-/// Position dans le menu, partagée entre le menu latéral et les onglets.
+/// Une carte du menu : elle mène à une page permanente ou ouvre une fonction.
+class MenuCard {
+  MenuCard.page(this.section, NavSection page)
+      : id = page.id,
+        icon = page.icon,
+        label = page.label,
+        shortLabel = page.label,
+        subtitle = page.subtitle,
+        item = null;
+
+  MenuCard.tool(NavItem this.item)
+      : section = 0,
+        id = item.id,
+        icon = item.icon,
+        label = item.label,
+        shortLabel = item.shortLabel ?? item.label,
+        subtitle = item.subtitle;
+
+  final String id;
+  final IconData icon;
+  final String label;
+  final String shortLabel;
+  final String subtitle;
+
+  /// Fermer une fonction ouverte par une carte ramène à l'accueil.
+  final int section;
+  final NavItem? item;
+
+  Future<void> open() => item == null
+      ? ShellNav.instance.selectSection(section)
+      : ShellNav.instance.open(item!, section: section);
+}
+
+class MenuGroup {
+  const MenuGroup(this.title, this.cards);
+
+  final String? title;
+  final List<MenuCard> cards;
+}
+
+/// Ce que l'accueil sait d'une carte : une information à jour, et le nombre
+/// d'éléments qui attendent une réponse.
+class MenuFact {
+  const MenuFact({this.text, this.pending = 0});
+
+  final String? text;
+  final int pending;
+}
+
+/// Position dans le menu, partagée entre les cartes, la bande et le téléphone.
 class ShellNav extends ChangeNotifier {
   ShellNav._();
   static final ShellNav instance = ShellNav._();
@@ -67,6 +121,19 @@ class ShellNav extends ChangeNotifier {
     _tab = 0;
     _openItem = null;
     _token++;
+    _later(() => facts.value = const {});
+  }
+
+  /// Informations des cartes, par nom technique.
+  final ValueNotifier<Map<String, MenuFact>> facts =
+      ValueNotifier<Map<String, MenuFact>>(const {});
+
+  void _later(VoidCallback apply) {
+    if (SchedulerBinding.instance.schedulerPhase == SchedulerPhase.idle) {
+      apply();
+    } else {
+      SchedulerBinding.instance.addPostFrameCallback((_) => apply());
+    }
   }
 
   void beginExercise() {
@@ -87,17 +154,17 @@ class ShellNav extends ChangeNotifier {
   /// Vrai quand une page est ouverte par-dessus la rubrique.
   final ValueNotifier<bool> covered = ValueNotifier<bool>(false);
 
-  void _updateCovered(bool value) {
-    if (SchedulerBinding.instance.schedulerPhase == SchedulerPhase.idle) {
-      covered.value = value;
-    } else {
-      SchedulerBinding.instance
-          .addPostFrameCallback((_) => covered.value = value);
-    }
-  }
+  void _updateCovered(bool value) => _later(() => covered.value = value);
+
+  /// Vrai pendant une épreuve : la barre du téléphone lui laisse la place.
+  final ValueNotifier<bool> exercising = ValueNotifier<bool>(false);
 
   void _updateFocused() {
-    void apply() => focused.value = _exercises > 0 || _popups > 0;
+    void apply() {
+      focused.value = _exercises > 0 || _popups > 0;
+      exercising.value = _exercises > 0;
+    }
+
     final binding = SchedulerBinding.instance;
     // Une épreuve commence et se termine pendant la construction de l'écran.
     if (binding.schedulerPhase == SchedulerPhase.idle ||
