@@ -28,8 +28,8 @@ class HorizonScaffold extends StatefulWidget {
   final List<NavSection> sections;
   final List<Widget> pages;
 
-  /// Décalage du texte de l'accueil sur un écran large, à droite du disque.
-  static double wideInset(double width) => width / 5 * 1.45;
+  /// Le salut de l'accueil, à droite du disque, sur un écran large.
+  static double wideInset(double width) => width / 10 + 92;
 
   @override
   State<HorizonScaffold> createState() => _HorizonScaffoldState();
@@ -121,7 +121,7 @@ class _HorizonScaffoldState extends State<HorizonScaffold> {
   }
 
   static double _skyHeight(Size size, int index) => index == 0
-      ? (size.height * .47).clamp(170, 440)
+      ? (size.width >= 700 ? 128 : 150)
       : (size.height * .22).clamp(96, 200);
 }
 
@@ -153,19 +153,12 @@ class _HorizonState extends State<_Horizon>
   Future<({StudyLog log, double ratio})> fetch(AppState state) async {
     final user = state.user!.id;
     final log = await StudyRepository().load(user);
-    final groups = await ThemePathRepository().load(
+    final ratio = await ThemePathRepository().completion(
       userId: user,
       cycle: state.cycle ?? Cycle.officier,
       concoursType: state.concoursType,
     );
-    var total = 0, done = 0;
-    for (final group in groups) {
-      for (final path in group.themes) {
-        total += path.steps.length;
-        done += path.done;
-      }
-    }
-    return (log: log, ratio: total == 0 ? 0.0 : done / total);
+    return (log: log, ratio: ratio);
   }
 
   @override
@@ -185,7 +178,7 @@ class _HorizonState extends State<_Horizon>
     final radius = widget.folded
         ? 9.0
         : home
-            ? height * (wide ? .4 : .28)
+            ? (wide ? 68.0 : 40.0)
             : height * .26;
     final column = width / widget.sections.length;
 
@@ -211,7 +204,10 @@ class _HorizonState extends State<_Horizon>
                     AnimatedPositioned(
                       duration: duration,
                       curve: curve,
-                      left: column * (widget.index + .5) - radius,
+                      // Sur téléphone, le disque laisse la gauche au texte.
+                      left: home && !wide && !widget.folded
+                          ? width - 2 * radius - 24
+                          : column * (widget.index + .5) - radius,
                       bottom: 2 * radius * (risen - 1),
                       width: 2 * radius,
                       height: 2 * radius,
@@ -234,13 +230,26 @@ class _HorizonState extends State<_Horizon>
                         child: _title(wide, home),
                       ),
                     ),
+                    if (home && !widget.folded && wide)
+                      Positioned(
+                        left: HorizonScaffold.wideInset(width),
+                        right: width * .36,
+                        bottom: 20,
+                        child: _greeting(30),
+                      ),
                     if (home && !widget.folded)
                       Positioned(
-                        left: wide ? HorizonScaffold.wideInset(width) : 24,
-                        right: 16,
-                        top: wide ? null : top + kToolbarHeight + 6,
-                        bottom: wide ? height * .12 : null,
-                        child: _countdown(wide, height),
+                        left: wide ? width * .64 : 24,
+                        right: wide ? 24 : 120,
+                        top: top + kToolbarHeight,
+                        bottom: wide ? 12 : 16,
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          alignment: wide
+                              ? Alignment.bottomRight
+                              : Alignment.bottomLeft,
+                          child: _countdown(wide),
+                        ),
                       ),
                   ],
                 ),
@@ -251,9 +260,22 @@ class _HorizonState extends State<_Horizon>
     );
   }
 
+  Widget _greeting(double size) {
+    final name = context.watch<AppState>().userName?.trim() ?? '';
+    return Semantics(
+      header: true,
+      child: Text('Bonjour ${name.isEmpty ? 'Candidat' : name}',
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: TextStyle(
+              color: AppTheme.onFill,
+              fontSize: size,
+              fontWeight: FontWeight.w600,
+              letterSpacing: -.6)),
+    );
+  }
+
   Widget _title(bool wide, bool home) {
-    final state = context.watch<AppState>();
-    final name = state.userName?.trim() ?? '';
     if (wide) {
       return const Text('PRECO-POL',
           style: TextStyle(
@@ -262,10 +284,7 @@ class _HorizonState extends State<_Horizon>
               fontWeight: FontWeight.w600));
     }
     return home
-        ? Text('Bonjour ${name.isEmpty ? 'Candidat' : name}',
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: const TextStyle(color: AppTheme.frameText, fontSize: 15))
+        ? _greeting(20)
         : Semantics(
             header: true,
             child: Text(widget.sections[widget.index].label,
@@ -285,78 +304,65 @@ class _HorizonState extends State<_Horizon>
     if (await editExamDate(context, user.id, date) && mounted) await reload();
   }
 
-  Widget _countdown(bool wide, double height) {
+  /// Le concours préparé, et le temps qu'il reste si la date est connue.
+  Widget _countdown(bool wide) {
     final log = data?.log;
     if (log == null) return const SizedBox.shrink();
-    final state = context.watch<AppState>();
-    final name = state.userName?.trim() ?? '';
+    final cycle = context.watch<AppState>().cycle ?? Cycle.officier;
     final date = log.examDate;
     final days = date == null ? null : daysBetween(DateTime.now(), date);
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        if (wide)
-          Text('Bonjour ${name.isEmpty ? 'Candidat' : name}',
-              style: const TextStyle(color: AppTheme.frameText, fontSize: 17)),
-        if (days != null && days > 0)
-          Semantics(
-            button: true,
-            label: '$days jour${days > 1 ? 's' : ''} avant le concours. '
-                'Changer la date',
-            excludeSemantics: true,
-            onTap: () => _editDate(date),
-            child: InkWell(
-              onTap: () => _editDate(date),
-              child: FittedBox(
-                fit: BoxFit.scaleDown,
-                alignment: Alignment.centerLeft,
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.baseline,
-                  textBaseline: TextBaseline.alphabetic,
-                  children: [
-                    Text('$days',
-                        style: TextStyle(
-                            color: AppTheme.onFill,
-                            fontSize: (height * (wide ? .38 : .225))
-                                .clamp(44, 170)
-                                .toDouble(),
-                            height: 1.1,
-                            fontWeight: FontWeight.w400,
-                            letterSpacing: wide ? -8 : -4)),
-                    SizedBox(width: wide ? 22 : 14),
-                    Text('jour${days > 1 ? 's' : ''} avant le concours',
-                        style: TextStyle(
-                            color: AppTheme.onFill, fontSize: wide ? 21 : 17)),
-                  ],
-                ),
+    final counting = days != null && days > 0;
+    final label = days == null
+        ? 'Ajouter la date du concours'
+        : days == 0
+            ? 'C\'est aujourd\'hui. Bon courage !'
+            : 'Changer la date du concours';
+    final exam = Text('Concours : ${cycle.label}',
+        style: const TextStyle(color: AppTheme.frameText, fontSize: 14));
+    return Semantics(
+      button: true,
+      label: counting
+          ? '$days jour${days > 1 ? 's' : ''} avant le concours. '
+              'Changer la date'
+          : label,
+      excludeSemantics: true,
+      onTap: () => _editDate(date),
+      child: InkWell(
+        onTap: () => _editDate(date),
+        child: Column(
+          crossAxisAlignment:
+              wide ? CrossAxisAlignment.end : CrossAxisAlignment.start,
+          children: [
+            if (counting)
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.baseline,
+                textBaseline: TextBaseline.alphabetic,
+                children: [
+                  Text('$days',
+                      style: const TextStyle(
+                          color: AppTheme.onFill,
+                          fontSize: 36,
+                          height: 1.1,
+                          fontWeight: FontWeight.w600,
+                          letterSpacing: -1.2)),
+                  const SizedBox(width: 8),
+                  Text('jour${days > 1 ? 's' : ''} avant le concours',
+                      style: const TextStyle(
+                          color: AppTheme.onFill, fontSize: 16)),
+                ],
               ),
-            ),
-          )
-        else ...[
-          const SizedBox(height: 6),
-          Text(
-              days == null
-                  ? 'Quand a lieu votre concours\u00A0?'
-                  : days == 0
-                      ? 'C\'est aujourd\'hui. Bon courage !'
-                      : 'La date de votre concours est passée.',
-              style: TextStyle(
-                  color: AppTheme.onFill,
-                  fontSize: wide ? 38 : 27,
-                  height: 1.2,
-                  fontWeight: FontWeight.w600,
-                  letterSpacing: -.6)),
-          const SizedBox(height: 6),
-          TextButton(
-            style: TextButton.styleFrom(
-                foregroundColor: AppTheme.frameAccent,
-                padding: EdgeInsets.zero),
-            onPressed: () => _editDate(date),
-            child: Text(days == null ? 'Ajouter la date' : 'Changer la date'),
-          ),
-        ],
-      ],
+            exam,
+            if (!counting) ...[
+              const SizedBox(height: 4),
+              Text(label,
+                  style: const TextStyle(
+                      color: AppTheme.frameAccent,
+                      fontSize: 15,
+                      fontWeight: FontWeight.w600)),
+            ],
+          ],
+        ),
+      ),
     );
   }
 }
@@ -377,7 +383,7 @@ class HorizonMenu extends StatelessWidget {
       color: AppTheme.frame,
       shape: const Border(top: BorderSide(color: AppTheme.frameAccent)),
       child: SizedBox(
-        height: wide ? 60 : 52,
+        height: wide ? 50 : 52,
         child: Row(
           children: [
             for (final (i, section) in sections.indexed)

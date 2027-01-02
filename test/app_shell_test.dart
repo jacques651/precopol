@@ -212,7 +212,7 @@ void main() {
     await tester.pump(const Duration(milliseconds: 600));
     double menu() => tester.getTopLeft(find.byType(HorizonMenu)).dy;
     final open = menu();
-    expect(open, greaterThan(300));
+    expect(open, greaterThan(kToolbarHeight + 60));
     await tester.drag(find.byType(ListView), const Offset(0, -200));
     await tester.pumpAndSettle();
     expect(menu(), kToolbarHeight);
@@ -220,6 +220,30 @@ void main() {
     await tester.pumpAndSettle();
     expect(menu(), open);
     await _close(tester);
+  });
+
+  testWidgets('l\'accueil du candidat montre tout ce qu\'il peut faire',
+      (tester) async {
+    for (final size in const [Size(1366, 768), Size(360, 640)]) {
+      await _pump(tester, size);
+      for (final action in [
+        'Lire les cours',
+        'Faire un quiz',
+        'Passer un examen',
+        'Voir les annales',
+        'Suivre une formation',
+        'Poser une question',
+      ]) {
+        expect(find.text(action, skipOffstage: false), findsOneWidget);
+      }
+      await tester.ensureVisible(find.text('Poser une question'));
+      await tester.pump();
+      await tester.tap(find.text('Poser une question'));
+      await tester.pump();
+      expect(ShellNav.instance.tab, 4);
+      await ShellNav.instance.selectSection(0);
+      await _close(tester);
+    }
   });
 
   testWidgets('pendant une épreuve, l\'assistant et le profil sont masqués',
