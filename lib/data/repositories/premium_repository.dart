@@ -1,6 +1,7 @@
 import 'package:sqflite/sqflite.dart';
 import 'package:uuid/uuid.dart';
 
+import '../../models/tariff.dart';
 import '../../models/trainer_terms.dart';
 import '../account_service.dart';
 import '../app_database.dart';
@@ -11,29 +12,45 @@ class PremiumPlan {
   final double price;
   final String? benefits;
   final bool active;
+  final PlanAudience audience;
   const PremiumPlan(
       {required this.id,
       required this.name,
       required this.durationDays,
       required this.price,
       this.benefits,
-      this.active = true});
+      this.active = true,
+      this.audience = PlanAudience.candidate});
   factory PremiumPlan.fromMap(Map<String, Object?> map) => PremiumPlan(
       id: map['id'] as String,
       name: map['name'] as String,
       durationDays: map['duration_days'] as int,
       price: (map['price'] as num).toDouble(),
       benefits: map['benefits'] as String?,
-      active: (map['active'] as int? ?? 1) == 1);
+      active: (map['active'] as int? ?? 1) == 1,
+      audience: map['audience'] == PlanAudience.trainer.code
+          ? PlanAudience.trainer
+          : PlanAudience.candidate);
+
+  Tariff get tariff => Tariff(
+      name: name,
+      days: durationDays,
+      price: price.round(),
+      details: benefits ?? '');
 }
 
-/// Situation Premium d'un candidat.
+/// Demande qui attend l'administrateur, au prix du jour où elle a été envoyée.
+typedef PendingPlan = ({String name, num price, String reference});
+
+/// Situation d'un candidat pour le Premium, ou d'un formateur pour son espace.
 class PremiumStatus {
-  const PremiumStatus({this.activeUntil, this.pending = false});
+  const PremiumStatus(
+      {this.activeUntil, this.pending = false, this.pendingPlan});
 
   /// Fin de la dernière période validée, si elle n'est pas passée.
   final DateTime? activeUntil;
   final bool pending;
+  final PendingPlan? pendingPlan;
 
   bool get isActive => activeUntil != null;
 }
@@ -44,9 +61,11 @@ class PremiumRequest {
       required this.userName,
       required this.planName,
       this.price,
-      this.reference = ''});
+      this.reference = '',
+      this.audience = PlanAudience.candidate});
 
   final String id, userName, planName;
+  final PlanAudience audience;
 
   /// Montant attendu, et référence du paiement notée par le candidat.
   final num? price;
@@ -115,7 +134,9 @@ class PremiumRepository {
             'created_at'
           ])
             column: plan[column],
+          'audience': plan['audience'] ?? PlanAudience.candidate.code,
           'active': plan['active'] == true ? 1 : 0,
+          'deleted': plan['deleted'] == true ? 1 : 0,
         });
       }
       for (final row in mine) {
@@ -130,45 +151,84 @@ class PremiumRepository {
             'requested_at',
             'reviewed_at',
             'starts_at',
-            'expires_at'
+            'expires_at',
+            'plan_name',
+            'price',
+            'payment_reference'
           ])
             column: row[column],
+          'audience': row['audience'] ?? PlanAudience.candidate.code,
         });
       }
     });
   }
 
-  Future<List<PremiumPlan>> plans({bool activeOnly = true}) async {
+  /// Formules, de la plus courte à la plus longue.
+  Future<List<PremiumPlan>> plans(
+      {bool activeOnly = true,
+      PlanAudience audience = PlanAudience.candidate}) async {
     final db = await AppDatabase.instance.database;
     final rows = await db.query('premium_plans',
-        where: activeOnly ? 'active = 1' : null, orderBy: 'price ASC');
+        where: 'deleted = 0 AND audience = ?'
+            '${activeOnly ? ' AND active = 1' : ''}',
+        whereArgs: [audience.code],
+        orderBy: 'duration_days ASC, price ASC');
     return rows.map(PremiumPlan.fromMap).toList();
   }
 
-  Future<void> createPlan(
-      {required String name,
-      required int durationDays,
-      required double price,
-      String? benefits}) async {
+  Future<void> createPlan(Tariff tariff,
+      {PlanAudience audience = PlanAudience.candidate}) async {
     final service = AccountService.instance;
     if (service != null) {
-      await service.createPremiumPlan(
-          name: name,
-          durationDays: durationDays,
-          price: price,
-          benefits: benefits);
+      await service.createPremiumPlan(tariff, audience);
       return refresh();
     }
     final db = await AppDatabase.instance.database;
-    await db.insert('premium_plans', {
-      'id': _uuid.v4(),
-      'name': name.trim(),
-      'duration_days': durationDays,
-      'price': price,
-      'benefits': benefits,
-      'active': 1,
-      'created_at': DateTime.now().toIso8601String()
+    await db.insert('premium_plans', _row(tariff, audience));
+  }
+
+  Map<String, Object?> _row(Tariff tariff, PlanAudience audience,
+          {bool active = true}) =>
+      {
+        'id': _uuid.v4(),
+        'name': tariff.name.trim(),
+        'duration_days': tariff.days,
+        'price': tariff.price,
+        'benefits':
+            tariff.details.trim().isEmpty ? null : tariff.details.trim(),
+        'audience': audience.code,
+        'active': active ? 1 : 0,
+        'created_at': DateTime.now().toIso8601String()
+      };
+
+  /// Les abonnements et les demandes déjà envoyées gardent leur prix et leur
+  /// durée.
+  Future<void> updatePlan(PremiumPlan plan, Tariff tariff) async {
+    final service = AccountService.instance;
+    if (service != null) {
+      await service.updatePremiumPlan(plan.id, tariff);
+      return refresh();
+    }
+    // Sans serveur, une demande lit encore la formule : l'ancienne est gardée.
+    final db = await AppDatabase.instance.database;
+    await db.transaction((txn) async {
+      await txn.update('premium_plans', {'deleted': 1},
+          where: 'id = ?', whereArgs: [plan.id]);
+      await txn.insert(
+          'premium_plans', _row(tariff, plan.audience, active: plan.active));
     });
+  }
+
+  /// La formule disparaît des écrans ; les abonnements en cours continuent.
+  Future<void> deletePlan(String id) async {
+    final service = AccountService.instance;
+    if (service != null) {
+      await service.deletePremiumPlan(id);
+      return refresh();
+    }
+    final db = await AppDatabase.instance.database;
+    await db.update('premium_plans', {'deleted': 1},
+        where: 'id = ?', whereArgs: [id]);
   }
 
   /// Une offre retirée n'est plus proposée ; les abonnements continuent.
@@ -183,12 +243,20 @@ class PremiumRepository {
         where: 'id = ?', whereArgs: [id]);
   }
 
-  Future<PremiumStatus> statusFor(String userId) async {
+  Future<PremiumStatus> statusFor(String userId,
+      {PlanAudience audience = PlanAudience.candidate}) async {
     final db = await AppDatabase.instance.database;
-    final rows = await db.query('premium_subscriptions',
-        where: 'user_id = ?', whereArgs: [userId]);
+    final rows = await db.rawQuery('''
+      SELECT s.status, s.expires_at, s.payment_reference,
+        COALESCE(s.plan_name, p.name) AS plan_name,
+        COALESCE(s.price, p.price) AS price
+      FROM premium_subscriptions s
+      LEFT JOIN premium_plans p ON p.id = s.plan_id
+      WHERE s.user_id = ? AND s.audience = ?
+    ''', [userId, audience.code]);
     final now = DateTime.now();
     DateTime? until;
+    PendingPlan? pending;
     for (final row in rows) {
       final end = DateTime.tryParse(row['expires_at'] as String? ?? '');
       if (row['status'] == 'ACTIVE' &&
@@ -196,10 +264,16 @@ class PremiumRepository {
           end.isAfter(until ?? now)) {
         until = end.toLocal();
       }
+      if (row['status'] == 'PENDING') {
+        pending = (
+          name: row['plan_name'] as String? ?? '',
+          price: row['price'] as num? ?? 0,
+          reference: row['payment_reference'] as String? ?? '',
+        );
+      }
     }
     return PremiumStatus(
-        activeUntil: until,
-        pending: rows.any((row) => row['status'] == 'PENDING'));
+        activeUntil: until, pending: pending != null, pendingPlan: pending);
   }
 
   Future<void> request({required String userId, required String planId}) async {
@@ -218,6 +292,20 @@ class PremiumRepository {
     });
   }
 
+  /// Retire sa demande pour choisir une autre formule.
+  Future<void> cancelRequest(String userId,
+      {PlanAudience audience = PlanAudience.candidate}) async {
+    final service = AccountService.instance;
+    if (service != null) {
+      await service.cancelPremiumRequest(audience);
+      return refresh();
+    }
+    final db = await AppDatabase.instance.database;
+    await db.delete('premium_subscriptions',
+        where: "user_id = ? AND status = 'PENDING' AND audience = ?",
+        whereArgs: [userId, audience.code]);
+  }
+
   /// Numéros sur lesquels payer. Vide sans serveur ou sans compte.
   Future<PremiumPaymentInfo> paymentInfo() async => PremiumPaymentInfo.fromMap(
       await AccountService.instance?.premiumPaymentInfo() ?? const {});
@@ -226,8 +314,9 @@ class PremiumRepository {
       AccountService.instance?.savePremiumPaymentInfo(info);
 
   /// Référence reçue après le paiement, pour que l'administrateur le retrouve.
-  Future<void> setReference(String reference) async =>
-      AccountService.instance?.setPremiumReference(reference);
+  Future<void> setReference(String reference,
+          {PlanAudience audience = PlanAudience.candidate}) async =>
+      AccountService.instance?.setPremiumReference(reference, audience);
 
   /// Vrai si ce compte peut payer en ligne. Demande Internet.
   Future<bool> paymentsOpen() async =>
@@ -285,7 +374,10 @@ class PremiumRepository {
             userName: row['user_name'] as String? ?? 'Candidat',
             planName: row['plan_name'] as String,
             price: row['price'] as num?,
-            reference: row['payment_reference'] as String? ?? ''),
+            reference: row['payment_reference'] as String? ?? '',
+            audience: row['audience'] == PlanAudience.trainer.code
+                ? PlanAudience.trainer
+                : PlanAudience.candidate),
     ];
   }
 

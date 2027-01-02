@@ -13,6 +13,7 @@ import 'package:police_concours_bf/screens/past_paper_detail_screen.dart';
 import 'package:police_concours_bf/screens/payment_screen.dart';
 import 'package:police_concours_bf/screens/premium_admin_screen.dart';
 import 'package:police_concours_bf/screens/premium_screen.dart';
+import 'package:police_concours_bf/models/tariff.dart';
 import 'package:police_concours_bf/models/trainer_terms.dart';
 import 'package:police_concours_bf/state/app_state.dart';
 import 'package:provider/provider.dart';
@@ -59,8 +60,28 @@ class _Server extends Fake implements AccountService {
       };
 
   @override
-  Future<void> setPremiumReference(String reference) async =>
-      requests.last['payment_reference'] = reference;
+  Future<void> setPremiumReference(
+          String reference, PlanAudience audience) async =>
+      requests.lastWhere(
+              (row) => row['audience'] == audience.code)['payment_reference'] =
+          reference;
+
+  TrainerAccess? access;
+  var trialDays = 14;
+
+  @override
+  Future<TrainerAccess?> myTrainerAccess() async => access;
+
+  @override
+  Future<int> trainerTrialDays() async => trialDays;
+
+  @override
+  Future<void> saveTrainerTrialDays(int days) async => trialDays = days;
+
+  @override
+  Future<void> cancelPremiumRequest(PlanAudience audience) async =>
+      requests.removeWhere((row) =>
+          row['status'] == 'PENDING' && row['audience'] == audience.code);
 
   @override
   Future<PaymentPage> startPayment(String planId) async {
@@ -123,18 +144,27 @@ class _Server extends Fake implements AccountService {
   }
 
   @override
-  Future<void> createPremiumPlan(
-      {required String name,
-      required int durationDays,
-      required double price,
-      String? benefits}) async {
+  Future<void> updatePremiumPlan(String id, Tariff tariff) async =>
+      plans.firstWhere((plan) => plan['id'] == id).addAll({
+        'name': tariff.name,
+        'duration_days': tariff.days,
+        'price': tariff.price,
+      });
+
+  @override
+  Future<void> deletePremiumPlan(String id) async =>
+      plans.firstWhere((plan) => plan['id'] == id)['deleted'] = true;
+
+  @override
+  Future<void> createPremiumPlan(Tariff tariff, PlanAudience audience) async {
     _connect();
     plans.add({
       'id': 'p${plans.length}',
-      'name': name,
-      'duration_days': durationDays,
-      'price': price,
-      'benefits': benefits,
+      'name': tariff.name,
+      'duration_days': tariff.days,
+      'price': tariff.price,
+      'benefits': null,
+      'audience': audience.code,
       'active': true,
       'created_at': '2026-12-31T00:00:00Z',
     });
@@ -143,12 +173,15 @@ class _Server extends Fake implements AccountService {
   @override
   Future<void> requestPremium(String planId) async {
     _connect();
+    final plan = plans.where((plan) => plan['id'] == planId).firstOrNull;
     requests.add({
       'id': 'r${requests.length}',
       'user_id': 'awa',
       'user_name': 'Awa',
       'plan_id': planId,
-      'plan_name': 'Mensuel',
+      'plan_name': plan?['name'] ?? 'Mensuel',
+      'price': plan?['price'] ?? 2000,
+      'audience': plan?['audience'] ?? 'CANDIDAT',
       'status': 'PENDING',
       'requested_at': '2026-12-31T00:00:00Z',
     });
@@ -167,6 +200,9 @@ class _Server extends Fake implements AccountService {
     });
   }
 }
+
+const _monthly = Tariff(name: 'Mensuel', days: 30, price: 2000);
+final _price = francs(2000);
 
 void main() {
   late Directory root;
@@ -192,7 +228,7 @@ void main() {
   test('avec serveur : demande, validation, puis lecture hors ligne', () async {
     final server = _Server();
     AccountService.instance = server;
-    await repo.createPlan(name: 'Mensuel', durationDays: 30, price: 2000);
+    await repo.createPlan(_monthly);
     final plan = (await repo.plans()).single;
     await repo.request(userId: 'awa', planId: plan.id);
     expect((await repo.statusFor('awa')).pending, isTrue);
@@ -211,7 +247,7 @@ void main() {
     await state.load();
     await state.setProfile(Cycle.officier, ConcoursType.professionnel);
     final user = state.user!.id;
-    await repo.createPlan(name: 'Mensuel', durationDays: 30, price: 2000);
+    await repo.createPlan(_monthly);
     final plan = (await repo.plans()).single;
     for (var i = 0; i < 2; i++) {
       await repo.request(userId: user, planId: plan.id);
@@ -223,6 +259,23 @@ void main() {
     await repo.setPlanActive(plan.id, active: false);
     expect(await repo.plans(), isEmpty);
     expect((await repo.statusFor(user)).isActive, isTrue);
+  });
+
+  test('sans serveur : modifier une formule garde la demande envoyée',
+      () async {
+    await repo.createPlan(_monthly);
+    final plan = (await repo.plans()).single;
+    await repo.request(userId: 'u', planId: plan.id);
+    await repo.updatePlan(
+        plan, const Tariff(name: 'Semaine', days: 7, price: 700));
+    final changed = (await repo.plans()).single;
+    expect((changed.name, changed.durationDays, changed.price),
+        ('Semaine', 7, 700));
+    expect((await repo.statusFor('u')).pendingPlan!.price, 2000);
+    await repo.deletePlan(changed.id);
+    expect(await repo.plans(activeOnly: false), isEmpty);
+    await repo.cancelRequest('u');
+    expect((await repo.statusFor('u')).pending, isFalse);
   });
 
   Future<void> show(WidgetTester tester, Widget screen) async {
@@ -252,32 +305,89 @@ void main() {
     final server = _Server();
     AccountService.instance = server;
     await show(tester, const PremiumAdminScreen());
-    await waitFor(tester, find.text('Aucune offre.'));
-    await tester.tap(find.text('Nouvelle offre'));
+    await waitFor(tester, find.text('Aucune formule.'));
+    await tester.tap(find.text('Nouvelle formule').first);
     await waitFor(tester, find.text('Créer'));
-    await tester.enterText(find.widgetWithText(TextField, 'Nom'), 'Mensuel');
     await tester.enterText(
-        find.widgetWithText(TextField, 'Prix en FCFA'), '2.000');
+        find.widgetWithText(TextField, 'Prix en francs CFA'), '2.000');
     await tester.tap(find.text('Créer'));
     await tester.pump();
     expect(find.textContaining('un prix en francs'), findsOneWidget);
     await tester.enterText(
-        find.widgetWithText(TextField, 'Prix en FCFA'), '2 000');
+        find.widgetWithText(TextField, 'Prix en francs CFA'), '2 000');
     await tester.tap(find.text('Créer'));
-    await waitFor(tester, find.textContaining('2000 F'));
+    await waitFor(tester, find.text('$_price par mois'));
     expect(server.plans.single['price'], 2000);
+    expect(server.plans.single['name'], 'Mensuel');
+  });
+
+  testWidgets('l\'administrateur crée, modifie et supprime ses formules',
+      (tester) async {
+    final server = _Server();
+    AccountService.instance = server;
+    await show(tester, const PremiumAdminScreen());
+    await waitFor(tester, find.text('Essai gratuit : 14 jours'));
+    final add = find.text('Nouvelle formule').last;
+    await tester.ensureVisible(add);
+    await tester.tap(add);
+    await waitFor(tester, find.textContaining('chaque formateur a 14 jours'));
+    await tester.tap(find.text('Année'));
+    await tester.enterText(
+        find.widgetWithText(TextField, 'Prix en francs CFA'), '50000');
+    await tester.tap(find.text('Créer'));
+    await waitFor(tester, find.text('${francs(50000)} par an'));
+    expect(server.plans.single['audience'], 'FORMATEUR');
+
+    final edit = find.byTooltip('Modifier Forfait annuel');
+    await tester.ensureVisible(edit);
+    await tester.tap(edit);
+    await waitFor(tester, find.textContaining('gardent leur prix'));
+    await tester.tap(find.text('Autre durée'));
+    await tester.pump();
+    await tester.enterText(
+        find.widgetWithText(TextField, 'Nombre de jours'), '90');
+    await tester.tap(find.text('Enregistrer'));
+    await waitFor(tester, find.text('${francs(50000)} pour 90 jours'));
+
+    final delete = find.byTooltip('Supprimer Forfait annuel');
+    await tester.ensureVisible(delete);
+    await tester.tap(delete);
+    await waitFor(tester, find.textContaining('ne sera plus proposée'));
+    await tester.tap(find.text('Supprimer'));
+    await waitFor(tester, find.textContaining('leur espace reste gratuit'));
+    expect(server.plans.single['deleted'], isTrue);
+  });
+
+  testWidgets('le formateur voit ses formules, sans celles des candidats',
+      (tester) async {
+    final server = _Server()
+      ..access = TrainerAccess(
+          locked: true, billed: true, trialEnds: DateTime(2027, 1, 2));
+    AccountService.instance = server;
+    await server.createPremiumPlan(_monthly, PlanAudience.candidate);
+    await server.createPremiumPlan(
+        const Tariff(name: 'Centre', days: 365, price: 50000),
+        PlanAudience.trainer);
+    await show(tester, const PremiumScreen(audience: PlanAudience.trainer));
+    await waitFor(
+        tester, find.textContaining('Votre essai gratuit est terminé'));
+    expect(find.text('Mensuel'), findsNothing);
+    await tester.tap(find.text(francs(50000)));
+    await waitFor(tester, find.text('Votre demande : Centre'));
+    await tester.tap(find.text('Choisir une autre formule'));
+    await waitFor(tester, find.text('Centre'));
+    expect(server.requests, isEmpty);
   });
 
   testWidgets('le candidat demande une offre une seule fois', (tester) async {
     final server = _Server();
     AccountService.instance = server;
-    await server.createPremiumPlan(
-        name: 'Mensuel', durationDays: 30, price: 2000);
+    await server.createPremiumPlan(_monthly, PlanAudience.candidate);
     await show(tester, const PremiumScreen());
-    await waitFor(tester, find.text('2000 F'));
-    await tester.tap(find.text('2000 F'));
+    await waitFor(tester, find.text(_price));
+    await tester.tap(find.text(_price));
     await waitFor(tester, find.textContaining('en attente de validation'));
-    await tester.tap(find.text('2000 F'), warnIfMissed: false);
+    await tester.tap(find.text(_price), warnIfMissed: false);
     await tester.pump(const Duration(milliseconds: 50));
     expect(server.requests, hasLength(1));
   });
@@ -286,8 +396,7 @@ void main() {
       (tester) async {
     final server = _Server();
     AccountService.instance = server;
-    await server.createPremiumPlan(
-        name: 'Mensuel', durationDays: 30, price: 2000);
+    await server.createPremiumPlan(_monthly, PlanAudience.candidate);
 
     await show(tester, const PremiumAdminScreen());
     await waitFor(tester, find.textContaining('Aucun numéro'));
@@ -302,7 +411,7 @@ void main() {
     await show(tester, const PremiumScreen());
     await waitFor(tester, find.text('Orange Money · 70 00 00 00'));
     expect(find.text('Envoyer la référence'), findsNothing);
-    await tester.tap(find.text('2000 F'));
+    await tester.tap(find.text(_price));
     await waitFor(tester, find.text('Envoyer la référence'));
     await tester.enterText(find.byType(TextField), 'MP123');
     await tester.tap(find.text('Envoyer la référence'));
@@ -322,8 +431,7 @@ void main() {
       (tester) async {
     final server = _Server()..open = true;
     AccountService.instance = server;
-    await server.createPremiumPlan(
-        name: 'Mensuel', durationDays: 30, price: 2000);
+    await server.createPremiumPlan(_monthly, PlanAudience.candidate);
     final opened = <Uri>[];
     await show(
         tester,
@@ -361,8 +469,7 @@ void main() {
       ..open = true
       ..outcome = 'FAILED';
     AccountService.instance = server;
-    await server.createPremiumPlan(
-        name: 'Mensuel', durationDays: 30, price: 2000);
+    await server.createPremiumPlan(_monthly, PlanAudience.candidate);
     await show(
         tester,
         PaymentScreen(
@@ -384,14 +491,13 @@ void main() {
       (tester) async {
     final server = _Server()..open = true;
     AccountService.instance = server;
-    await server.createPremiumPlan(
-        name: 'Mensuel', durationDays: 30, price: 2000);
+    await server.createPremiumPlan(_monthly, PlanAudience.candidate);
     // Paiement laissé en cours, terminé entre-temps chez le prestataire.
     await server.startPayment('p0');
     server.outcome = 'PAID';
     await show(tester, const PremiumScreen());
     await waitFor(tester, find.textContaining('Premium actif jusqu'));
-    await tester.tap(find.text('2000 F'));
+    await tester.tap(find.text(_price));
     await waitFor(tester, find.text('Payer en ligne'));
     await tester.tap(find.text('Voir l\'administrateur'));
     await waitFor(tester, find.textContaining('Votre demande est en attente'));
@@ -405,7 +511,7 @@ void main() {
     await server.startPayment('p0');
     await show(tester, const PremiumAdminScreen());
     await waitFor(tester, find.text('Orange Money et Moov Money'));
-    expect(find.text('Mensuel · 2000 F · 31/12/2026 · En cours · Essai'),
+    expect(find.text('Mensuel · $_price · 31/12/2026 · En cours · Essai'),
         findsOneWidget);
     await tester.tap(find.text('Orange Money et Moov Money'));
     await tester.runAsync(
@@ -424,8 +530,7 @@ void main() {
         isPremium: true);
     final server = _Server();
     AccountService.instance = server;
-    await server.createPremiumPlan(
-        name: 'Mensuel', durationDays: 30, price: 2000);
+    await server.createPremiumPlan(_monthly, PlanAudience.candidate);
     await show(tester, const PastPaperDetailScreen(paper: paper));
     await waitFor(tester, find.text('Voir les offres'));
     expect(find.text('Énoncé libre'), findsOneWidget);

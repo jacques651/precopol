@@ -6,16 +6,22 @@ import '../config/public_test.dart';
 import '../data/account_service.dart';
 import '../data/repositories/premium_repository.dart';
 import '../state/app_state.dart';
+import '../models/tariff.dart';
 import '../models/trainer_terms.dart';
 import '../theme/app_theme.dart';
 import '../widgets/account_needed.dart';
+import '../widgets/exam_date.dart';
 import '../widgets/page_body.dart';
 import '../widgets/premium_payment_info.dart';
 import 'payment_screen.dart';
 
-/// Offres Premium et situation du candidat.
+/// Formules proposées et situation du candidat, ou du formateur pour son
+/// espace.
 class PremiumScreen extends StatefulWidget {
-  const PremiumScreen({super.key});
+  const PremiumScreen({super.key, this.audience = PlanAudience.candidate});
+
+  final PlanAudience audience;
+
   @override
   State<PremiumScreen> createState() => _PremiumScreenState();
 }
@@ -24,6 +30,8 @@ class _PremiumScreenState extends State<PremiumScreen> {
   final _repo = PremiumRepository();
   List<PremiumPlan> _plans = const [];
   PremiumStatus _status = const PremiumStatus();
+  TrainerAccess? _access;
+  bool get _trainer => widget.audience == PlanAudience.trainer;
   bool _loading = true;
   bool _busy = false;
 
@@ -57,6 +65,10 @@ class _PremiumScreenState extends State<PremiumScreen> {
       return;
     }
     try {
+      if (_trainer) {
+        final access = await AccountService.instance?.myTrainerAccess();
+        if (mounted) setState(() => _access = access);
+      }
       final info = await _repo.paymentInfo();
       if (mounted) setState(() => _info = info);
       if (!kOnlinePayment) return;
@@ -77,7 +89,7 @@ class _PremiumScreenState extends State<PremiumScreen> {
     final online = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: Text('${plan.name} · ${plan.price.toStringAsFixed(0)} F'),
+        title: Text('${plan.name} · ${francs(plan.price)}'),
         content: const Text('Payez par Orange Money ou Moov Money, ou réglez '
             'directement avec l\'administrateur, qui activera votre Premium.'),
         actions: [
@@ -100,9 +112,10 @@ class _PremiumScreenState extends State<PremiumScreen> {
 
   Future<void> _read() async {
     final user = context.read<AppState>().user;
-    final plans = await _repo.plans();
-    final status =
-        user == null ? const PremiumStatus() : await _repo.statusFor(user.id);
+    final plans = await _repo.plans(audience: widget.audience);
+    final status = user == null
+        ? const PremiumStatus()
+        : await _repo.statusFor(user.id, audience: widget.audience);
     if (!mounted) return;
     setState(() {
       _plans = plans;
@@ -116,7 +129,7 @@ class _PremiumScreenState extends State<PremiumScreen> {
     if (user == null || _busy) return;
     setState(() => _busy = true);
     var message = _info.methods.isEmpty
-        ? 'Demande Premium envoyée à l\'administrateur.'
+        ? 'Demande envoyée à l\'administrateur.'
         : 'Demande envoyée. Payez, puis notez la référence reçue.';
     try {
       await _repo.request(userId: user.id, planId: plan.id);
@@ -130,7 +143,54 @@ class _PremiumScreenState extends State<PremiumScreen> {
     if (mounted) setState(() => _busy = false);
   }
 
+  /// Retire la demande en attente, pour choisir une autre formule.
+  Future<void> _cancel() async {
+    final user = context.read<AppState>().user;
+    if (user == null || _busy) return;
+    setState(() => _busy = true);
+    try {
+      await _repo.cancelRequest(user.id, audience: widget.audience);
+    } catch (error) {
+      if (mounted) {
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text('$error')));
+      }
+    }
+    if (!mounted) return;
+    await _read();
+    if (mounted) setState(() => _busy = false);
+  }
+
+  Future<void> _sendReference(String reference) async {
+    await _repo.setReference(reference, audience: widget.audience);
+    await _repo.refresh();
+    if (mounted) await _read();
+  }
+
+  String get _trainerMessage {
+    final access = _access;
+    final end = access?.end;
+    return [
+      if (access == null)
+        'Votre abonnement ouvre votre espace formateur.'
+      else if (access.locked)
+        'Votre ${access.onTrial ? 'essai gratuit' : 'abonnement'} est terminé. '
+            'Vos données sont gardées et vos candidats conservent leur accès. '
+            'Pour créer et publier de nouveau, prenez une formule.'
+      else if (!access.billed && access.paidUntil == null)
+        'Votre espace formateur est gratuit pour le moment.'
+      else if (end != null)
+        access.onTrial
+            ? 'Essai gratuit jusqu\'au ${longDate(end)}. Une formule prise '
+                'maintenant commence après l\'essai.'
+            : 'Abonnement actif jusqu\'au ${longDate(end)}. Une nouvelle '
+                'formule s\'ajoute à la suite.',
+      if (_status.pending) 'Votre demande attend l\'administrateur.',
+    ].join(' ');
+  }
+
   String get _message {
+    if (_trainer) return _trainerMessage;
     final until = _status.activeUntil;
     String two(int value) => value.toString().padLeft(2, '0');
     return [
@@ -157,7 +217,7 @@ class _PremiumScreenState extends State<PremiumScreen> {
     final state = context.watch<AppState>();
     final needsAccount = state.hasServer && state.account == null;
     return Scaffold(
-      appBar: AppBar(title: const Text('Premium')),
+      appBar: AppBar(title: Text(_trainer ? 'Mon abonnement' : 'Premium')),
       body: PageBody.narrow(
         child: _loading
             ? const Center(child: CircularProgressIndicator())
@@ -181,11 +241,14 @@ class _PremiumScreenState extends State<PremiumScreen> {
                               'appareils.'),
                       const SizedBox(height: 16),
                     ],
+                    if (_status.pendingPlan case final asked?) ...[
+                      _pendingCard(asked),
+                      const SizedBox(height: 16),
+                    ],
                     if (!needsAccount && !_info.isEmpty) ...[
                       PremiumPaymentCard(
                           info: _info,
-                          onReference:
-                              _status.pending ? _repo.setReference : null),
+                          onReference: _status.pending ? _sendReference : null),
                       const SizedBox(height: 16),
                     ],
                     for (final plan in _plans)
@@ -195,7 +258,7 @@ class _PremiumScreenState extends State<PremiumScreen> {
                                   style: const TextStyle(
                                       fontWeight: FontWeight.w800)),
                               subtitle: Text([
-                                '${plan.durationDays} jours',
+                                periodLabel(plan.durationDays),
                                 if (plan.benefits != null) plan.benefits!,
                               ].join(' · ')),
                               trailing: FilledButton(
@@ -207,10 +270,9 @@ class _PremiumScreenState extends State<PremiumScreen> {
                                               (!_payments || plan.price < 1)
                                       ? null
                                       : () => _choose(plan),
-                                  child: Text(
-                                      '${plan.price.toStringAsFixed(0)} F')))),
+                                  child: Text(francs(plan.price))))),
                     if (_plans.isEmpty)
-                      Text('Aucune offre Premium pour le moment.',
+                      Text('Aucune formule pour le moment.',
                           style: TextStyle(color: AppTheme.muted)),
                   ],
                 ),
@@ -218,4 +280,32 @@ class _PremiumScreenState extends State<PremiumScreen> {
       ),
     );
   }
+
+  /// La demande garde son prix, même si la formule a changé depuis.
+  Widget _pendingCard(PendingPlan asked) => Card(
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text('Votre demande : ${asked.name}',
+                  style: const TextStyle(fontWeight: FontWeight.w800)),
+              const SizedBox(height: 4),
+              Text('À payer : ${francs(asked.price)}',
+                  style: TextStyle(
+                      fontSize: 18,
+                      fontWeight: FontWeight.w800,
+                      color: AppTheme.primary)),
+              if (asked.reference.isNotEmpty)
+                Text('Référence envoyée : ${asked.reference}',
+                    style: TextStyle(color: AppTheme.muted))
+              else
+                TextButton(
+                    style: TextButton.styleFrom(padding: EdgeInsets.zero),
+                    onPressed: _busy ? null : _cancel,
+                    child: const Text('Choisir une autre formule')),
+            ],
+          ),
+        ),
+      );
 }

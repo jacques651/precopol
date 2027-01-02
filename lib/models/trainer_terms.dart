@@ -1,3 +1,5 @@
+import 'tariff.dart';
+
 /// Moyen de payer un formateur, sans passer par PRECO-POL.
 class PaymentMethod {
   const PaymentMethod({required this.name, this.number = '', this.holder = ''});
@@ -30,6 +32,8 @@ class TrainerTerms {
     this.conditions = '',
     this.methods = const [],
     this.numbersShown = false,
+    this.prices = const [],
+    this.accepting = true,
   });
 
   static const maxConditions = 1500;
@@ -45,8 +49,10 @@ class TrainerTerms {
 
   /// Faux tant que le candidat n'est pas accepté : les numéros manquent.
   final bool numbersShown;
+  final List<Tariff> prices;
 
-  bool get isEmpty => conditions.isEmpty && methods.isEmpty;
+  /// Faux quand son espace est fermé : il ne reçoit pas de nouvelle demande.
+  final bool accepting;
 
   factory TrainerTerms.fromMap(Map<String, dynamic> map) => TrainerTerms(
         trainerId: (map['trainer_id'] as String?) ?? '',
@@ -57,6 +63,11 @@ class TrainerTerms {
             PaymentMethod.fromMap((method as Map).cast<String, dynamic>()),
         ],
         numbersShown: map['numbers_shown'] == true,
+        prices: [
+          for (final price in (map['prices'] as List?) ?? const [])
+            Tariff.fromMap((price as Map).cast<String, dynamic>()),
+        ],
+        accepting: map['accepting'] != false,
       );
 
   /// Ce qui empêche d'enregistrer, ou null.
@@ -84,6 +95,8 @@ class TrainerTerms {
         trainerName: trainerName,
         conditions: conditions,
         methods: [for (final m in methods) PaymentMethod(name: m.name)],
+        prices: prices,
+        accepting: accepting,
       );
 }
 

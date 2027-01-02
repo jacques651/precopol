@@ -22,7 +22,8 @@ Un champ n'est obligatoire que pour une raison métier notée ici.
 | Devenir formateur | Nom à afficher | L'administrateur et les candidats doivent savoir de qui il s'agit |
 | Médiathèque, importer ou proposer | Fichier | Sans fichier, il n'y a rien à publier |
 | Médiathèque, rubrique ou dossier | Nom | Permet de retrouver les textes |
-| Nouvelle offre Premium | Nom, durée, prix | Ce que le candidat accepte de payer |
+| Formule de l'administrateur, tarif d'un formateur | Durée, prix | Ce que la personne accepte de payer ; un prix vide serait gratuit |
+| Essai gratuit des formateurs | Nombre de jours | Sans durée, le serveur ne saurait pas quand l'essai finit |
 
 Le compte lui-même n'est pas obligatoire : un candidat peut réviser sans.
 Il est demandé pour rejoindre une session, car le formateur doit savoir à qui il

@@ -3,6 +3,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../data/account_service.dart';
 import '../data/repositories/premium_repository.dart';
+import '../models/tariff.dart';
 import '../theme/app_theme.dart';
 import '../widgets/page_body.dart';
 
@@ -149,7 +150,7 @@ class _PaymentScreenState extends State<PaymentScreen>
                     const SizedBox(height: 4),
                     Text(
                         '${_page?.amount ?? plan.price.toStringAsFixed(0)} F · '
-                        '${plan.durationDays} jours',
+                        '${periodLabel(plan.durationDays)}',
                         style: TextStyle(
                             fontSize: 20,
                             fontWeight: FontWeight.w800,

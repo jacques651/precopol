@@ -2,12 +2,14 @@ import 'package:flutter/material.dart';
 
 import '../data/account_service.dart';
 import '../data/sharing_service.dart';
+import '../models/tariff.dart';
 import '../models/trainer_terms.dart';
 import '../theme/app_theme.dart';
 import '../widgets/page_body.dart';
 import '../widgets/study_widgets.dart';
+import '../widgets/tariff_dialog.dart';
 
-/// Conditions et moyens de paiement du formateur. Les candidats les lisent sur
+/// Tarifs, conditions et moyens de paiement du formateur. Les candidats les lisent sur
 /// sa fiche ; les numéros ne s'affichent qu'à ceux qu'il a acceptés.
 class TrainerTermsScreen extends StatefulWidget {
   const TrainerTermsScreen({super.key});
@@ -44,6 +46,7 @@ class _Method {
 class _TrainerTermsScreenState extends State<TrainerTermsScreen> {
   final _conditions = TextEditingController();
   final _methods = <_Method>[];
+  List<Tariff> _prices = const [];
   bool _loading = true;
   bool _saving = false;
   String? _error;
@@ -71,6 +74,7 @@ class _TrainerTermsScreenState extends State<TrainerTermsScreen> {
     try {
       final terms = await SharingService.instance!.myTrainerTerms();
       if (!mounted) return;
+      _prices = terms.prices;
       _conditions.text = terms.conditions;
       _methods.addAll(terms.methods.map(_Method.new));
       if (_methods.isEmpty) _methods.add(_Method());
@@ -78,6 +82,50 @@ class _TrainerTermsScreenState extends State<TrainerTermsScreen> {
       _error = error.message;
     }
     if (mounted) setState(() => _loading = false);
+  }
+
+  /// Crée un tarif, ou remplace celui de rang [index].
+  Future<void> _editPrice([int? index]) async {
+    final price = await editTariff(context,
+        title: index == null ? 'Nouveau tarif' : 'Modifier le tarif',
+        initial: index == null ? null : _prices[index]);
+    if (price == null) return;
+    final prices = [..._prices];
+    if (index == null) {
+      prices.add(price);
+    } else {
+      prices[index] = price;
+    }
+    await _savePrices(prices);
+  }
+
+  Future<void> _deletePrice(Tariff price) async {
+    final sure = await confirmTariffDelete(
+        context, price.name, 'Il ne sera plus affiché sur votre fiche.');
+    if (sure) {
+      await _savePrices([
+        for (final other in _prices)
+          if (!identical(other, price)) other
+      ]);
+    }
+  }
+
+  /// Enregistré tout de suite, sans toucher au texte en cours de saisie.
+  Future<void> _savePrices(List<Tariff> prices) async {
+    prices.sort((a, b) => a.days.compareTo(b.days));
+    setState(() => _saving = true);
+    var message = 'Tarifs enregistrés. Ils s\'affichent sur votre fiche.';
+    try {
+      await SharingService.instance!.saveTrainerPrices(prices);
+      _prices = prices;
+    } on AccountException catch (error) {
+      message = error.message;
+    }
+    if (!mounted) return;
+    setState(() => _saving = false);
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text(message)));
   }
 
   Future<void> _save() async {
@@ -105,7 +153,7 @@ class _TrainerTermsScreenState extends State<TrainerTermsScreen> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-        appBar: AppBar(title: const Text('Conditions et paiement')),
+        appBar: AppBar(title: const Text('Tarifs et conditions')),
         body: PageBody.narrow(
           child: _loading
               ? const Center(child: CircularProgressIndicator())
@@ -128,6 +176,39 @@ class _TrainerTermsScreenState extends State<TrainerTermsScreen> {
       );
 
   List<Widget> _form() => [
+        StudyCard(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              const CardTitle('Vos tarifs'),
+              const SizedBox(height: 4),
+              Text(
+                  'Ce que vous demandez à vos candidats. Ils vous paient '
+                  'directement. Le prix d\'une session se règle dans ses '
+                  'informations.',
+                  style: TextStyle(color: AppTheme.muted, height: 1.4)),
+              const SizedBox(height: 8),
+              if (_prices.isEmpty)
+                Text('Aucun tarif affiché.',
+                    style: TextStyle(color: AppTheme.muted)),
+              for (final (index, price) in _prices.indexed)
+                TariffRow(
+                    tariff: price,
+                    onEdit: _saving ? null : () => _editPrice(index),
+                    onDelete: _saving ? null : () => _deletePrice(price)),
+              const SizedBox(height: 8),
+              if (_prices.length < Tariff.maxCount)
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: OutlinedButton.icon(
+                      onPressed: _saving ? null : _editPrice,
+                      icon: const Icon(Icons.add, size: 18),
+                      label: const Text('Nouveau tarif')),
+                ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 14),
         StudyCard(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,

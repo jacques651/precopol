@@ -4,6 +4,7 @@ import '../config/public_test.dart';
 import '../models/admin_question.dart';
 import '../models/forum_post.dart';
 import '../models/trainer_card.dart';
+import '../models/tariff.dart';
 import '../models/trainer_terms.dart';
 import '../models/training_document.dart';
 import '../state/app_state.dart';
@@ -69,6 +70,9 @@ abstract interface class SharingService {
   /// Ceux du formateur connecté, avec les numéros.
   Future<TrainerTerms> myTrainerTerms();
   Future<void> saveTrainerTerms(TrainerTerms terms);
+
+  /// Tarifs que le formateur demande à ses candidats, affichés sur sa fiche.
+  Future<void> saveTrainerPrices(List<Tariff> prices);
 
   /// Questions du candidat à l'administrateur, de la plus récente à la plus
   /// ancienne. Les réponses se lisent encore après la fin de l'abonnement.

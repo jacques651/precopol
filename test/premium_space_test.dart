@@ -9,6 +9,7 @@ import 'package:police_concours_bf/data/premium_access.dart';
 import 'package:police_concours_bf/data/repositories/premium_repository.dart';
 import 'package:police_concours_bf/data/repositories/quiz_repository.dart';
 import 'package:police_concours_bf/models/admin_question.dart';
+import 'package:police_concours_bf/models/tariff.dart';
 import 'package:police_concours_bf/models/trainer_terms.dart';
 import 'package:police_concours_bf/screens/my_questions_screen.dart';
 import 'package:police_concours_bf/screens/trainer_terms_screen.dart';
@@ -63,6 +64,11 @@ class _Server extends Fake implements AccountService {
 
   @override
   Future<void> saveTrainerTerms(TrainerTerms value) async => terms = value;
+
+  List<Tariff> prices = const [];
+
+  @override
+  Future<void> saveTrainerPrices(List<Tariff> value) async => prices = value;
 }
 
 PremiumContent _content({required bool open}) => PremiumContent(
@@ -155,7 +161,19 @@ void main() {
 
   testWidgets('le formateur écrit ses conditions et ses moyens de paiement',
       (tester) async {
-    await show(tester, const TrainerTermsScreen(), size: const Size(360, 1400));
+    await show(tester, const TrainerTermsScreen(), size: const Size(360, 1900));
+    await tester.tap(find.text('Nouveau tarif'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Semaine'));
+    await tester.enterText(
+        find.widgetWithText(TextField, 'Prix en francs CFA'), '1500');
+    await tester.tap(find.text('Créer'));
+    await tester.pumpAndSettle();
+    expect((server.prices.single.days, server.prices.single.price), (7, 1500));
+    expect(find.text('${francs(1500)} par semaine'), findsOneWidget);
+    ScaffoldMessenger.of(tester.element(find.text('Vos tarifs')))
+        .clearSnackBars();
+    await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField).at(0), 'Être présent.');
     await tester.enterText(find.byType(TextField).at(1), 'Orange Money');
     await tester.enterText(find.byType(TextField).at(2), '70 00 00 00');

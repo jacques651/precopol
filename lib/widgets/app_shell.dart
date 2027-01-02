@@ -11,6 +11,7 @@ import '../state/app_state.dart';
 import '../theme/app_theme.dart';
 import 'menu_cards.dart';
 import 'offline_banner.dart';
+import 'trainer_access_banner.dart';
 
 /// Ouverts depuis le haut de chaque page du candidat.
 final NavItem accountItem = NavItem(
@@ -99,6 +100,8 @@ class AppShell extends StatelessWidget {
                 ),
               ),
             ),
+            if (signedIn && role == UserRole.formateur && state.hasServer)
+              const TrainerAccessBanner(),
             if (signedIn) const OfflineBanner(),
             // Une fenêtre ouverte se ferme d'abord.
             if (bar)

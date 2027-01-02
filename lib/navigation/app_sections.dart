@@ -240,8 +240,8 @@ final List<MenuGroup> _trainerMenu = [
       MenuCard.tool(NavItem(
         id: 'conditions',
         icon: Icons.handshake_outlined,
-        label: 'Conditions',
-        subtitle: 'Conditions d\'accès et moyens de paiement',
+        label: 'Tarifs',
+        subtitle: 'Vos tarifs, conditions et moyens de paiement',
         builder: (_) => const TrainerTermsScreen(),
       )),
     MenuCard.tool(NavItem(

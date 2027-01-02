@@ -185,6 +185,13 @@ class _TrainerScreenState extends State<TrainerScreen> {
   Widget _request() {
     final status = widget.link?.status;
     final asking = status == null || status == TrainerLinkStatus.refused;
+    if (asking && _terms?.accepting == false) {
+      return StudyCard(
+          child: Text(
+              'Ce formateur ne reçoit pas de nouvelles demandes pour le '
+              'moment.',
+              style: TextStyle(color: AppTheme.muted, height: 1.4)));
+    }
     return StudyCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,

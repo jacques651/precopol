@@ -170,8 +170,24 @@ clé saisies à la main, ne sont pas repris.
 
 ## Premium
 
-L'administrateur crée les offres et indique ses numéros de paiement. Le candidat
-les voit avec un compte, envoie sa demande, paie en dehors de l'application et
+L'administrateur crée ses formules, par jour, semaine, mois, année ou une autre
+durée, et indique ses numéros de paiement. Il les modifie, les masque ou les
+supprime : les abonnements et les demandes déjà envoyées gardent leur prix et leur
+durée.
+
+Il fait de même pour les formateurs, à part du Premium. Tant qu'aucune formule
+formateur n'est proposée, leur espace est gratuit. Ensuite, un formateur a un essai
+(14 jours au départ, réglable) à partir de sa validation, ou du jour de la première
+formule. Essai ou abonnement fini, il lit ses données et les supprime, mais ne crée
+ni ne publie plus, et ne reçoit plus de demandes. Ses candidats gardent leur accès.
+Ses brouillons gardés sur son appareil ne sont pas concernés. Masquer toutes les
+formules formateur lève le blocage ; en proposer une de nouveau redonne un essai
+complet à tous.
+
+Chaque formateur écrit aussi ses propres tarifs, 12 au plus, affichés sur sa fiche.
+Ses candidats le paient directement.
+
+Le candidat voit les formules Premium avec un compte, envoie sa demande, paie en dehors de l'application et
 note la référence reçue. L'administrateur vérifie l'argent sur son téléphone,
 puis valide : le Premium s'ouvre. Un renouvellement prolonge la période en cours.
 

@@ -40,7 +40,7 @@ class AppDatabase {
   // - tarif attendu par formation ;
   // - lien paiement -> formation ;
   // - statut d'accès à la formation piloté par le paiement.
-  static const int _dbVersion = 26;
+  static const int _dbVersion = 27;
 
   Database? _db;
 
@@ -796,6 +796,20 @@ class AppDatabase {
         }
       }
     }
+
+    // V27 : formules pour les candidats ou les formateurs, suppression.
+    if (oldVersion < 27) {
+      for (final column in const [
+        "premium_plans ADD COLUMN audience TEXT NOT NULL DEFAULT 'CANDIDAT'",
+        'premium_plans ADD COLUMN deleted INTEGER NOT NULL DEFAULT 0',
+        "premium_subscriptions ADD COLUMN audience TEXT NOT NULL DEFAULT 'CANDIDAT'",
+        'premium_subscriptions ADD COLUMN plan_name TEXT',
+        'premium_subscriptions ADD COLUMN price REAL',
+        'premium_subscriptions ADD COLUMN payment_reference TEXT',
+      ]) {
+        await _safeExecute(db, 'ALTER TABLE $column');
+      }
+    }
   }
 
   // =============================================================
@@ -1081,14 +1095,16 @@ class AppDatabase {
   static const String _createPremiumPlansSql = '''
     CREATE TABLE IF NOT EXISTS premium_plans (
       id TEXT PRIMARY KEY, name TEXT NOT NULL, duration_days INTEGER NOT NULL,
-      price REAL NOT NULL DEFAULT 0, benefits TEXT, active INTEGER NOT NULL DEFAULT 1, created_at TEXT
+      price REAL NOT NULL DEFAULT 0, benefits TEXT, active INTEGER NOT NULL DEFAULT 1, created_at TEXT,
+      audience TEXT NOT NULL DEFAULT 'CANDIDAT', deleted INTEGER NOT NULL DEFAULT 0
     );
   ''';
   static const String _createPremiumSubscriptionsSql = '''
     CREATE TABLE IF NOT EXISTS premium_subscriptions (
       id TEXT PRIMARY KEY, user_id TEXT NOT NULL, plan_id TEXT NOT NULL REFERENCES premium_plans(id),
       status TEXT NOT NULL DEFAULT 'PENDING', requested_at TEXT, reviewed_at TEXT,
-      starts_at TEXT, expires_at TEXT, note TEXT
+      starts_at TEXT, expires_at TEXT, note TEXT,
+      audience TEXT NOT NULL DEFAULT 'CANDIDAT', plan_name TEXT, price REAL, payment_reference TEXT
     );
   ''';
   static const String _createFormationForumsSql = '''
