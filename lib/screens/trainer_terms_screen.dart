@@ -201,6 +201,8 @@ class _TrainerTermsScreenState extends State<TrainerTermsScreen> {
                 Align(
                   alignment: Alignment.centerLeft,
                   child: OutlinedButton.icon(
+                      style: OutlinedButton.styleFrom(
+                          minimumSize: const Size(0, 44)),
                       onPressed: _saving ? null : _editPrice,
                       icon: const Icon(Icons.add, size: 18),
                       label: const Text('Nouveau tarif')),

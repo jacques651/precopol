@@ -353,6 +353,7 @@ class _PremiumAdminScreenState extends State<PremiumAdminScreen> {
             Align(
               alignment: Alignment.centerLeft,
               child: FilledButton.icon(
+                  style: FilledButton.styleFrom(minimumSize: const Size(0, 44)),
                   onPressed: _busy ? null : () => _create(audience),
                   icon: const Icon(Icons.add, size: 18),
                   label: const Text('Nouvelle formule')),
