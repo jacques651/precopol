@@ -185,6 +185,56 @@ begin
     raise exception 'ECHEC : médiathèque du formateur visible par l''administrateur';
   end if;
 
+  -- Premium : cours et fichier réservés, questions à l'administrateur. Le
+  -- candidat est abonné, l'autre personne ne l'est pas.
+  insert into public.shared_contents (key, kind, payload) values
+    ('verification-cours', 'knowledge', '{"title":"T","content":"C","is_premium":1}');
+  select f.id into item from public.library_files f where f.title = 'Verification';
+  perform public.set_library_premium(item, true);
+  perform set_config('request.jwt.claim.sub', other::text, true);
+  perform set_config('request.jwt.claims', json_build_object('sub', other, 'role', 'authenticated')::text, true);
+  if exists (select 1 from public.shared_contents where key = 'verification-cours' and payload ? 'content')
+     or exists (select 1 from public.premium_contents)
+     or exists (select 1 from storage.objects where name = item || '.pdf') then
+    raise exception 'ECHEC : contenu Premium visible sans abonnement';
+  end if;
+  begin
+    perform public.ask_admin('Verification', 'Verification');
+    raise exception 'ECHEC : question acceptée sans abonnement';
+  exception when raise_exception then
+    if sqlerrm like 'ECHEC%' then raise; end if;
+  end;
+  perform set_config('request.jwt.claim.sub', candidate::text, true);
+  perform set_config('request.jwt.claims', json_build_object('sub', candidate, 'role', 'authenticated')::text, true);
+  if not exists (select 1 from public.premium_contents where key = 'verification-cours')
+     or not exists (select 1 from storage.objects where name = item || '.pdf') then
+    raise exception 'ECHEC : contenu Premium refusé à un abonné';
+  end if;
+  item := public.ask_admin('Verification', 'Verification');
+  perform set_config('request.jwt.claim.sub', boss::text, true);
+  perform set_config('request.jwt.claims', json_build_object('sub', boss, 'role', 'authenticated')::text, true);
+  perform public.answer_admin_question(item, 'Verification');
+
+  -- Conditions du formateur : le numéro n'arrive qu'à ses candidats.
+  perform set_config('request.jwt.claim.sub', trainer::text, true);
+  perform set_config('request.jwt.claims', json_build_object('sub', trainer, 'role', 'authenticated')::text, true);
+  perform public.save_my_trainer_terms('Verification', '[{"name":"Verification","number":"70"}]');
+  if exists (select 1 from public.admin_questions) then
+    raise exception 'ECHEC : question d''une autre personne visible';
+  end if;
+  perform set_config('request.jwt.claim.sub', other::text, true);
+  perform set_config('request.jwt.claims', json_build_object('sub', other, 'role', 'authenticated')::text, true);
+  if not exists (select 1 from public.trainer_terms(trainer) t
+      where t.conditions = 'Verification' and not t.payment_methods @> '[{"number":"70"}]') then
+    raise exception 'ECHEC : conditions absentes ou numéro montré';
+  end if;
+  perform set_config('request.jwt.claim.sub', candidate::text, true);
+  perform set_config('request.jwt.claims', json_build_object('sub', candidate, 'role', 'authenticated')::text, true);
+  if not exists (select 1 from public.trainer_terms(trainer) t
+      where t.payment_methods @> '[{"number":"70"}]') then
+    raise exception 'ECHEC : numéro caché à un membre';
+  end if;
+
   raise exception 'VERIFICATION REUSSIE, rien n''est enregistré';
 end;
 $$;
