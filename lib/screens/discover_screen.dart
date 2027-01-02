@@ -55,14 +55,10 @@ class DiscoverScreen extends StatelessWidget {
             _hero(context),
             PageBody(
               child: Padding(
-                padding: const EdgeInsets.fromLTRB(24, 14, 24, 48),
+                padding: const EdgeInsets.fromLTRB(24, 48, 24, 48),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    Text(pictureNotice,
-                        textAlign: TextAlign.end,
-                        style: TextStyle(color: AppTheme.muted, fontSize: 11)),
-                    const SizedBox(height: 40),
                     const Promises(),
                     const SizedBox(height: 56),
                     LayoutBuilder(builder: (context, constraints) {
@@ -161,24 +157,28 @@ class DiscoverScreen extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
                       _brand(),
+                      SizedBox(height: wide ? 40 : 28),
+                      _welcome(wide
+                          ? (constraints.maxWidth / 22.5).clamp(34, 48)
+                          : 30),
                       if (wide)
                         Row(
-                          crossAxisAlignment: CrossAxisAlignment.end,
+                          crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Expanded(
                               child: Padding(
                                 padding:
-                                    const EdgeInsets.symmetric(vertical: 72),
-                                child: _pitch(context, 52),
+                                    const EdgeInsets.only(top: 28, bottom: 40),
+                                child: _pitch(context, 20),
                               ),
                             ),
                             const SizedBox(width: 48),
-                            const SunrisePicture(radius: 236),
+                            const SunrisePicture(radius: 212),
                           ],
                         )
                       else ...[
-                        const SizedBox(height: 28),
-                        _pitch(context, 34),
+                        const SizedBox(height: 14),
+                        _pitch(context, 16),
                         const SizedBox(height: 28),
                         const Center(child: SunrisePicture(radius: 132)),
                       ],
@@ -216,28 +216,29 @@ class DiscoverScreen extends StatelessWidget {
         ],
       );
 
+  Widget _welcome(double size) => Semantics(
+        header: true,
+        child: Text(
+          'Bienvenue sur la plateforme de préparation aux concours de la '
+          'Police',
+          style: TextStyle(
+            color: AppTheme.onFill,
+            fontSize: size,
+            height: 1.18,
+            fontWeight: FontWeight.w600,
+            letterSpacing: -0.5,
+          ),
+        ),
+      );
+
   Widget _pitch(BuildContext context, double size) => Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Semantics(
-            header: true,
-            child: Text(
-              'Bienvenue.\nVotre concours de la Police se prépare ici.',
-              style: TextStyle(
-                color: AppTheme.onFill,
-                fontSize: size,
-                height: 1.15,
-                fontWeight: FontWeight.w600,
-                letterSpacing: -0.5,
-              ),
-            ),
-          ),
-          const SizedBox(height: 14),
-          const Text(
+          Text(
             'Sous-officier, officier ou commissaire : révisez à votre rythme, '
             'seul ou avec un formateur.',
             style: TextStyle(
-                color: AppTheme.frameText, fontSize: 16, height: 1.55),
+                color: AppTheme.frameText, fontSize: size, height: 1.5),
           ),
           const SizedBox(height: 24),
           Wrap(
@@ -268,6 +269,10 @@ class DiscoverScreen extends StatelessWidget {
               ),
             ],
           ),
+          const SizedBox(height: 16),
+          // Le titre pourrait laisser croire à un site de l'État.
+          const Text('Ce n\'est pas le site officiel des concours.',
+              style: TextStyle(color: AppTheme.frameText, fontSize: 13)),
           if (AccountService.instance != null &&
               context.watch<AppState>().account == null) ...[
             const SizedBox(height: 8),

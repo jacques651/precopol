@@ -84,10 +84,10 @@ void main() {
   testWidgets('la page publique explique les concours, les étapes et les prix',
       (tester) async {
     await show(tester, const DiscoverScreen());
-    // L'image doit toujours être présentée pour ce qu'elle est.
-    expect(find.byType(SunrisePicture), findsOneWidget);
-    expect(find.textContaining('créée par intelligence artificielle'),
+    expect(find.textContaining('Bienvenue sur la plateforme'), findsOneWidget);
+    expect(find.text('Ce n\'est pas le site officiel des concours.'),
         findsOneWidget);
+    expect(find.byType(SunrisePicture), findsOneWidget);
     for (final text in [
       'Apprenez',
       'Quels concours puis-je préparer ?',

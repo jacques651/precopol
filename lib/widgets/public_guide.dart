@@ -4,10 +4,6 @@ import '../config/public_test.dart';
 import '../models/enums.dart';
 import '../theme/app_theme.dart';
 
-/// Mention à garder près de [SunrisePicture].
-const pictureNotice =
-    'Image d\'illustration créée par intelligence artificielle';
-
 /// Le disque de « L'aube », avec un candidat au travail. Personne fictive.
 /// Pour changer l'image, remplacer le fichier (format 3:2).
 class SunrisePicture extends StatelessWidget {
