@@ -215,6 +215,8 @@ begin
   perform set_config('request.jwt.claims', json_build_object('sub', boss, 'role', 'authenticated')::text, true);
   perform public.answer_admin_question(item, 'Verification');
 
+  perform public.save_premium_payment_info('Verification', '[{"name":"Verification"}]');
+
   -- Conditions du formateur : le numéro n'arrive qu'à ses candidats.
   perform set_config('request.jwt.claim.sub', trainer::text, true);
   perform set_config('request.jwt.claims', json_build_object('sub', trainer, 'role', 'authenticated')::text, true);

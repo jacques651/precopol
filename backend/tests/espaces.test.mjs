@@ -166,3 +166,27 @@ test('cinq questions sans réponse au plus', async () => {
   await as(BOB, "delete from public.admin_questions where question = 'Q0'");
   await as(BOB, "select public.ask_admin('T', $1)", ['Q5']);
 });
+
+test('Premium payé hors de l\'application : numéros affichés, référence, validation', async () => {
+  const info = 'select public.save_premium_payment_info($1, $2)';
+  await denied(BOB, info, ['', '[]']);
+  await denied(ADMIN, info, ['x'.repeat(501), '[]'], /500/);
+  await as(ADMIN, info, [' Envoyez, puis notez la référence ', JSON.stringify(methods)]);
+  assert.deepEqual(await as(BOB, 'select instructions, payment_methods, enabled from public.payment_settings'),
+    [{ instructions: 'Envoyez, puis notez la référence', payment_methods: clean, enabled: false }]);
+  await denied(null, 'select * from public.payment_settings');
+
+  const note = 'select public.set_premium_reference($1)';
+  await denied(BOB, note, ['MP1'], /pas de demande/);
+  const plan = (await as(ADMIN, "insert into public.premium_plans (name, duration_days, price) values ('M', 30, 2000) returning id"))[0].id;
+  const asked = (await as(BOB, 'select public.request_premium($1) id', [plan]))[0].id;
+  await denied(BOB, note, [' '], /80/);
+  await denied(BOB, "update public.premium_subscriptions set status = 'ACTIVE'");
+  await as(BOB, note, [' MP123 ']);
+  assert.equal((await as(ADMIN, 'select payment_reference r from public.premium_subscriptions'))[0].r, 'MP123');
+  assert.equal((await as(ALICE, 'select 1 from public.premium_subscriptions')).length, 0);
+  await denied(BOB, 'select public.review_premium_request($1, true)', [asked]);
+  await as(ADMIN, 'select public.review_premium_request($1, true)', [asked]);
+  await as(BOB, "select public.ask_admin('T', 'Q')");
+  await denied(BOB, note, ['autre'], /pas de demande/);
+});

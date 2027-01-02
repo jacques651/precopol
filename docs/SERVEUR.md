@@ -150,9 +150,10 @@ clé saisies à la main, ne sont pas repris.
 
 ## Premium
 
-L'administrateur crée les offres et valide les demandes dans « Offres », après
-avoir été payé en dehors de l'application. Un renouvellement prolonge la période
-en cours.
+L'administrateur crée les offres et indique ses numéros de paiement. Le candidat
+les voit avec un compte, envoie sa demande, paie en dehors de l'application et
+note la référence reçue. L'administrateur vérifie l'argent sur son téléphone,
+puis valide : le Premium s'ouvre. Un renouvellement prolonge la période en cours.
 
 Rien n'est réservé au départ. L'administrateur réserve un contenu, puis utilise
 « Publier ». Le serveur garde alors la partie réservée et ne l'envoie qu'aux
@@ -178,6 +179,9 @@ L'appareil garde la date de fin pour fonctionner hors ligne. Les
 offres créées avant le serveur sont à recréer.
 
 ## Paiement du Premium (essai seulement)
+
+L'interrupteur « Orange Money et Moov Money » reste fermé au lancement : en mode
+d'essai, un faux paiement ouvre le vrai Premium.
 
 Le candidat choisit une offre et paie par Orange Money ou Moov Money sur la page
 de PayDunya. Le serveur relit ensuite l'état chez PayDunya, compare le montant,

@@ -1,5 +1,5 @@
--- PRECO-POL · espaces Gratuit et Premium, conditions des formateurs et
--- questions à l'administrateur.
+-- PRECO-POL · espaces Gratuit et Premium, conditions des formateurs, paiement
+-- du Premium validé à la main et questions à l'administrateur.
 --
 -- Rien ne devient Premium ici : l'administrateur choisit ensuite, contenu par
 -- contenu. À installer après `20270102140000_mediatheque.sql`.
@@ -96,23 +96,16 @@ alter table public.trainer_cards
   add column payment_methods jsonb not null default '[]'::jsonb
     check (jsonb_typeof(payment_methods) = 'array');
 
-create function public.save_my_trainer_terms(new_conditions text, new_methods jsonb)
-returns void
-language plpgsql security definer set search_path = ''
+-- Seuls les champs connus sont gardés.
+create function private.clean_payment_methods(new_methods jsonb) returns jsonb
+language plpgsql immutable set search_path = ''
 as $$
 declare
   methods jsonb := coalesce(new_methods, '[]'::jsonb);
 begin
-  if not private.is_trainer() then
-    raise exception 'Réservé aux formateurs.' using errcode = '42501';
-  end if;
-  if char_length(btrim(coalesce(new_conditions, ''))) > 1500 then
-    raise exception 'Vos conditions dépassent 1 500 caractères.' using errcode = 'P0001';
-  end if;
   if jsonb_typeof(methods) <> 'array' or jsonb_array_length(methods) > 6 then
     raise exception 'Indiquez 6 moyens de paiement au plus.' using errcode = 'P0001';
   end if;
-  -- Seuls les champs connus sont gardés.
   select coalesce(jsonb_agg(jsonb_build_object(
       'name', btrim(coalesce(m.value ->> 'name', '')),
       'number', btrim(coalesce(m.value ->> 'number', '')),
@@ -125,8 +118,24 @@ begin
     raise exception 'Vérifiez le nom et le numéro de chaque moyen de paiement.'
       using errcode = 'P0001';
   end if;
+  return methods;
+end;
+$$;
+
+create function public.save_my_trainer_terms(new_conditions text, new_methods jsonb)
+returns void
+language plpgsql security definer set search_path = ''
+as $$
+begin
+  if not private.is_trainer() then
+    raise exception 'Réservé aux formateurs.' using errcode = '42501';
+  end if;
+  if char_length(btrim(coalesce(new_conditions, ''))) > 1500 then
+    raise exception 'Vos conditions dépassent 1 500 caractères.' using errcode = 'P0001';
+  end if;
   insert into public.trainer_cards (trainer_id, conditions, payment_methods)
-  values (auth.uid(), btrim(coalesce(new_conditions, '')), methods)
+  values (auth.uid(), btrim(coalesce(new_conditions, '')),
+    private.clean_payment_methods(new_methods))
   on conflict (trainer_id) do update set
     conditions = excluded.conditions, payment_methods = excluded.payment_methods;
 end;
@@ -164,6 +173,52 @@ as $$
         or exists (select 1 from public.training_enrollments e
           where e.session_id = s.id and e.candidate_id = (select auth.uid()))))
     end;
+$$;
+
+-- ------------------------------------------- Payer le Premium sans prestataire
+
+-- L'administrateur affiche ses numéros ; le candidat paie, note la référence
+-- reçue, puis l'administrateur vérifie et valide la demande.
+alter table public.payment_settings
+  add column instructions text not null default ''
+    check (char_length(instructions) <= 500),
+  add column payment_methods jsonb not null default '[]'::jsonb
+    check (jsonb_typeof(payment_methods) = 'array');
+alter table public.premium_subscriptions
+  add column payment_reference text not null default ''
+    check (char_length(payment_reference) <= 80);
+
+create function public.save_premium_payment_info(new_instructions text, new_methods jsonb)
+returns void
+language plpgsql security definer set search_path = ''
+as $$
+begin
+  if not private.is_admin() then
+    raise exception 'Réservé à l''administrateur.' using errcode = '42501';
+  end if;
+  if char_length(btrim(coalesce(new_instructions, ''))) > 500 then
+    raise exception 'Ces explications dépassent 500 caractères.' using errcode = 'P0001';
+  end if;
+  update public.payment_settings
+  set instructions = btrim(coalesce(new_instructions, '')),
+      payment_methods = private.clean_payment_methods(new_methods)
+  where only_row;
+end;
+$$;
+
+create function public.set_premium_reference(reference text) returns void
+language plpgsql security definer set search_path = ''
+as $$
+begin
+  if char_length(btrim(coalesce(reference, ''))) not between 1 and 80 then
+    raise exception 'Écrivez la référence en 80 caractères au plus.' using errcode = 'P0001';
+  end if;
+  update public.premium_subscriptions set payment_reference = btrim(reference)
+  where user_id = auth.uid() and status = 'PENDING';
+  if not found then
+    raise exception 'Vous n''avez pas de demande Premium en attente.' using errcode = 'P0001';
+  end if;
+end;
 $$;
 
 -- ------------------------------------------- Questions à l'administrateur
@@ -260,10 +315,14 @@ create policy admin_questions_delete on public.admin_questions
 
 -- ------------------------------------------------------------------- Droits
 
+revoke all on function private.clean_payment_methods(jsonb)
+  from public, anon, authenticated;
 revoke all on function
   public.set_library_premium(uuid, boolean),
   public.save_my_trainer_terms(text, jsonb),
   public.trainer_terms(uuid, uuid),
+  public.save_premium_payment_info(text, jsonb),
+  public.set_premium_reference(text),
   public.ask_admin(text, text),
   public.answer_admin_question(uuid, text),
   public.see_admin_answers()
@@ -272,6 +331,8 @@ grant execute on function
   public.set_library_premium(uuid, boolean),
   public.save_my_trainer_terms(text, jsonb),
   public.trainer_terms(uuid, uuid),
+  public.save_premium_payment_info(text, jsonb),
+  public.set_premium_reference(text),
   public.ask_admin(text, text),
   public.answer_admin_question(uuid, text),
   public.see_admin_answers()
