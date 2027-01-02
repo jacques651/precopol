@@ -1,0 +1,2 @@
+# Lus par bash : une fin de ligne Windows les casserait.
+*.sh text eol=lf
