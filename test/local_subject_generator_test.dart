@@ -31,7 +31,7 @@ void main() {
       variation: 1,
     );
 
-    expect(result['statement'], contains('CAS PRATIQUE INEDIT'));
+    expect(result['statement'], contains('CAS PRATIQUE INÉDIT'));
     expect(result['statement'],
         isNot(contains('Texte d annale a ne pas recopier')));
     expect(result['correction'], contains('Procédure applicable'));
