@@ -9,6 +9,7 @@ import '../data/ai_quiz_service.dart';
 import '../data/repositories/knowledge_repository.dart';
 import '../data/repositories/quiz_repository.dart';
 import '../data/repositories/settings_repository.dart';
+import '../data/source_selection.dart';
 import '../models/content.dart';
 import '../models/knowledge_entry.dart';
 import 'ai_settings_screen.dart';
@@ -90,8 +91,11 @@ class _AiGenerateScreenState extends State<AiGenerateScreen> {
         return;
       }
 
-      final source =
-          entries.map((e) => '${e.title}\n${e.content}').join('\n\n---\n\n');
+      // Les textes du thème choisi, et non les premiers de la banque.
+      final source = SourceSelection(
+        matiere: _rubrique ?? _category!.name,
+        instructions: _category!.name,
+      ).sources(entries, budget: 12000);
 
       final generated = await service.generate(
         matiere: _rubrique ?? 'Toutes rubriques',

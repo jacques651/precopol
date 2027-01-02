@@ -1,5 +1,8 @@
+import 'dart:math';
+
 import '../models/knowledge_entry.dart';
 import '../models/past_paper.dart';
+import 'source_selection.dart';
 
 /// Compose des sujets d'entrainement hors ligne sans reproduire les annales.
 ///
@@ -27,7 +30,9 @@ class LocalSubjectGenerator {
 
     final seed = _seed(
         '$matiere|$cycle|$instructions|$variation|${DateTime.now().microsecondsSinceEpoch}');
-    final selected = _selectSources(usable, seed);
+    final selected = SourceSelection(
+            matiere: matiere, instructions: instructions, random: Random(seed))
+        .entries(usable, max: 3);
     final professional = matiere.toLowerCase().contains('professionnelle');
     final title = professional
         ? 'Cas pratique d\'entrainement - ${selected.first.rubrique}'
@@ -59,18 +64,6 @@ class LocalSubjectGenerator {
 
   int _seed(String value) =>
       value.codeUnits.fold(17, (sum, code) => (sum * 31 + code) & 0x7fffffff);
-
-  List<KnowledgeEntry> _selectSources(List<KnowledgeEntry> entries, int seed) {
-    final count = entries.length < 3 ? entries.length : 3;
-    final result = <KnowledgeEntry>[];
-    for (var offset = 0; result.length < count; offset++) {
-      final candidate = entries[(seed + offset * 7) % entries.length];
-      if (!result.any((entry) => entry.id == candidate.id)) {
-        result.add(candidate);
-      }
-    }
-    return result;
-  }
 
   String _styleFromAnnales(List<PastPaper> annales, bool professional) {
     final matching = annales.where((paper) {
