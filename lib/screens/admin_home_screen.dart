@@ -1490,7 +1490,7 @@ Structure des concours :
             items: [
               const SettingsItem(
                 title: 'Version',
-                subtitle: 'PRECO-POL v1.0.0',
+                subtitle: 'PRECO-POL v1.0.1',
                 icon: Icons.apps,
                 onTap: null,
               ),
@@ -1658,7 +1658,7 @@ Structure des concours :
                 ),
               ),
               SizedBox(height: 8),
-              Text('Version 1.0.0'),
+              Text('Version 1.0.1'),
               SizedBox(height: 8),
               Text(
                 'Application de préparation aux concours '

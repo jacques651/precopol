@@ -3,7 +3,7 @@ description: >-
   Application mobile de préparation aux concours d'Officier et de Commissaire
   de la Police Nationale du Burkina Faso. Fonctionnement offline-first.
 publish_to: 'none'
-version: 1.0.0+11
+version: 1.0.1+12
 
 environment:
   sdk: '>=3.3.0 <4.0.0'
