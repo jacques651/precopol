@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:path/path.dart' as p;
 import 'package:sqflite/sqflite.dart';
+import '../config/public_test.dart';
 import '../utils/app_logger.dart';
 
 import 'seed_data.dart';
@@ -30,7 +31,10 @@ class AppDatabase {
   factory AppDatabase.forTesting(String path) =>
       AppDatabase._(overridePath: path);
 
-  static const String _dbName = 'police_concours_bf.db';
+  /// Le site a d'abord servi la version de test, à la même adresse : ce nom
+  /// évite de mêler ses essais aux vrais comptes dans le même navigateur.
+  static const String _dbName =
+      kIsWeb && !kPublicTest ? 'preco_pol.db' : 'police_concours_bf.db';
 
   // V15 :
   // - tarif attendu par formation ;
