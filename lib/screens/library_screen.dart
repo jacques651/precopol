@@ -1,7 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import 'library_item_form_screen.dart';
+import 'library_item_screen.dart';
 import 'premium_screen.dart';
+import 'quiz_screen.dart';
 import '../widgets/premium_gate.dart';
 import '../data/account_service.dart';
 import '../data/file_output.dart';
@@ -26,8 +29,17 @@ enum _View { common, trainers, proposals }
 ///
 /// Le candidat consulte la commune et celles de ses formateurs. Le formateur
 /// gère la sienne, l'administrateur gère la commune.
+///
+/// Les autres espaces marchent de même pour les cours, fiches, questions,
+/// épreuves et annales d'un formateur, lus par ses candidats.
 class LibraryScreen extends StatefulWidget {
-  const LibraryScreen({super.key, this.service});
+  const LibraryScreen(
+      {super.key, this.service, this.space = LibrarySpace.files, this.common});
+
+  final LibrarySpace space;
+
+  /// Page des contenus communs de même sorte, ouverte en lecture.
+  final WidgetBuilder? common;
 
   /// Remplacé dans les essais.
   final LibraryService? service;
@@ -43,7 +55,8 @@ class _LibraryScreenState extends State<LibraryScreen> {
   Libraries? _libraries;
   bool _failed = false;
   String? _error;
-  var _view = _View.common;
+  late var _view =
+      _inSpace && _role == UserRole.candidat ? _View.trainers : _View.common;
 
   /// Rubrique et dossier ouverts.
   String? _sectionId;
@@ -57,6 +70,9 @@ class _LibraryScreenState extends State<LibraryScreen> {
     final state when state.isFormateur => UserRole.formateur,
     _ => UserRole.candidat,
   };
+
+  LibrarySpace get _space => widget.space;
+  bool get _inSpace => _space != LibrarySpace.files;
 
   @override
   void initState() {
@@ -72,9 +88,9 @@ class _LibraryScreenState extends State<LibraryScreen> {
 
   Future<void> _load() async {
     try {
-      final libraries = await _service.load();
+      final libraries = await _service.load(_space);
       if (!mounted) return;
-      showLibraryFact(_role, libraries);
+      if (!_inSpace) showLibraryFact(_role, libraries);
       setState(() {
         _libraries = libraries;
         _failed = false;
@@ -178,10 +194,16 @@ class _LibraryScreenState extends State<LibraryScreen> {
       action: 'Supprimer',
       run: () => _service.deleteSection(section)));
 
-  void _renameFolder(LibraryFolder folder) => _ask(NameDialog(
-      title: 'Renommer le dossier',
-      initial: folder.name,
-      save: (name) => _service.renameFolder(folder, name)));
+  Future<void> _editFolder(LibraryFolder folder) async {
+    await _ask(
+        EditFolderDialog(service: _service, library: _own, folder: folder));
+    // Un dossier déplacé reste ouvert, dans sa nouvelle rubrique.
+    for (final item in _own.folders) {
+      if (mounted && item.id == folder.id && item.sectionId != _sectionId) {
+        _go(section: item.sectionId, folder: item.id);
+      }
+    }
+  }
 
   void _deleteFolder(LibraryFolder folder) => _ask(ConfirmDialog(
       title: 'Supprimer le dossier',
@@ -197,6 +219,57 @@ class _LibraryScreenState extends State<LibraryScreen> {
           action: 'Supprimer',
           run: () => _service.deleteFile(file)),
       'Le fichier est supprimé.');
+
+  Future<void> _write([LibraryItem? item]) async {
+    final saved = await Navigator.push<bool>(
+        context,
+        MaterialPageRoute(
+            builder: (_) => LibraryItemFormScreen(
+                service: _service,
+                library: _own,
+                item: item,
+                sectionId: _sectionId,
+                folderId: _folderId)));
+    if (saved != true || !mounted) return;
+    await _load();
+    _say(item == null
+        ? 'C\'est enregistré. Vos candidats peuvent le lire.'
+        : 'Les changements sont enregistrés.');
+  }
+
+  void _deleteItem(LibraryItem item) => _ask(
+      ConfirmDialog(
+          title: 'Supprimer',
+          text: '« ${item.title} » sera supprimé définitivement. '
+              'Vos candidats ne le verront plus.',
+          action: 'Supprimer',
+          run: () => _service.deleteItem(item)),
+      'C\'est supprimé.');
+
+  void _openItem(LibraryContent library, LibraryItem item) {
+    if (_space == LibrarySpace.questions && !library.canManage) {
+      return _quiz(library, [item], item.title);
+    }
+    Navigator.push<void>(
+        context,
+        MaterialPageRoute(
+            builder: (_) => LibraryItemScreen(
+                space: _space,
+                item: item,
+                place: _place(library, item.sectionId, item.folderId),
+                // Le candidat compose avant de lire le corrigé.
+                timed: !library.canManage)));
+  }
+
+  void _quiz(LibraryContent library, List<LibraryItem> items, String title) {
+    final questions = quizOf(items);
+    if (questions.isEmpty) return;
+    Navigator.push<void>(
+        context,
+        MaterialPageRoute(
+            builder: (_) =>
+                QuizScreen.given(questions: questions, heading: title)));
+  }
 
   Future<void> _addStartSections() async {
     try {
@@ -219,6 +292,9 @@ class _LibraryScreenState extends State<LibraryScreen> {
         child: Scaffold(
           appBar: AppBar(
               title: Text(switch (_role) {
+            UserRole.candidat when _inSpace =>
+              '${_space.label} de votre formateur',
+            UserRole.formateur when _inSpace => 'Mes ${_space.plural}',
             UserRole.candidat => 'Médiathèque',
             UserRole.formateur => 'Ma médiathèque',
             UserRole.admin => 'Médiathèque des candidats',
@@ -255,8 +331,24 @@ class _LibraryScreenState extends State<LibraryScreen> {
     final open = _openSection;
     return [
       if (_role == UserRole.formateur) ...[
-        Text('Seuls vos candidats voient ces fichiers.',
-            style: TextStyle(color: AppTheme.muted)),
+        Wrap(
+          crossAxisAlignment: WrapCrossAlignment.center,
+          spacing: 12,
+          children: [
+            Text(
+                _inSpace
+                    ? 'Seuls vos candidats acceptés voient cette page.'
+                    : 'Seuls vos candidats voient ces fichiers.',
+                style: TextStyle(color: AppTheme.muted)),
+            if (widget.common case final common?)
+              TextButton(
+                  style: TextButton.styleFrom(minimumSize: const Size(0, 40)),
+                  onPressed: () => Navigator.push<void>(
+                      context, MaterialPageRoute(builder: common)),
+                  child: Text('Voir les ${_space.plural} '
+                      '${_space == LibrarySpace.courses ? 'communs' : 'communes'}')),
+          ],
+        ),
         const SizedBox(height: 12),
       ],
       _toolbar(libraries),
@@ -291,7 +383,8 @@ class _LibraryScreenState extends State<LibraryScreen> {
     // Trois noms courts tiennent sur une ligne de téléphone.
     final short = waiting > 0 && MediaQuery.sizeOf(context).width < 600;
     final tabs = <(_View, String)>[
-      if (_role == UserRole.candidat) ...[
+      // Les contenus communs ont déjà leur page.
+      if (_role == UserRole.candidat && !_inSpace) ...[
         (_View.common, short ? 'Communs' : 'Textes communs'),
         (_View.trainers, short ? 'Formateur' : 'De mon formateur'),
         if (waiting > 0)
@@ -319,7 +412,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
       controller: _query,
       onChanged: (_) => setState(() {}),
       decoration: InputDecoration(
-        hintText: 'Rechercher un texte',
+        hintText: _inSpace ? 'Rechercher par titre' : 'Rechercher un texte',
         isDense: true,
         contentPadding: const EdgeInsets.symmetric(vertical: 12),
         prefixIcon: const Icon(Icons.search),
@@ -390,12 +483,26 @@ class _LibraryScreenState extends State<LibraryScreen> {
                 save: (name) => _service.addFolder(section.id, name))),
             icon: const Icon(Icons.create_new_folder_outlined, size: 18),
             label: const Text('Nouveau dossier')),
-      if (library.sections.isNotEmpty)
-        FilledButton.icon(
-            style: _small,
-            onPressed: _addFile,
-            icon: const Icon(Icons.upload_outlined, size: 18),
-            label: const Text('Importer')),
+      if (library.sections.isNotEmpty) ...[
+        if (_inSpace && _space.takesFiles)
+          OutlinedButton.icon(
+              style: _small,
+              onPressed: _addFile,
+              icon: const Icon(Icons.upload_outlined, size: 18),
+              label: const Text('Importer'))
+        else if (!_inSpace)
+          FilledButton.icon(
+              style: _small,
+              onPressed: _addFile,
+              icon: const Icon(Icons.upload_outlined, size: 18),
+              label: const Text('Importer')),
+        if (_inSpace)
+          FilledButton.icon(
+              style: _small,
+              onPressed: _write,
+              icon: const Icon(Icons.edit_outlined, size: 18),
+              label: Text(_space.newLabel)),
+      ],
     ];
   }
 
@@ -414,16 +521,22 @@ class _LibraryScreenState extends State<LibraryScreen> {
   List<Widget> _sections(LibraryContent library) => [
         if (library.sections.isEmpty)
           _empty(
-              library.canManage
-                  ? 'Votre médiathèque est vide. Commencez avec les rubriques '
-                      'habituelles (lois, décrets, modules…) ou créez les '
-                      'vôtres.'
-                  : 'Aucun texte pour le moment.',
+              library.canManage && _inSpace
+                  ? 'Rien ici pour le moment. Commencez avec les matières du '
+                      'concours (droit pénal, procédure pénale…) ou créez vos '
+                      'propres rubriques.'
+                  : library.canManage
+                      ? 'Votre médiathèque est vide. Commencez avec les rubriques '
+                          'habituelles (lois, décrets, modules…) ou créez les '
+                          'vôtres.'
+                      : 'Aucun texte pour le moment.',
               library.canManage
                   ? FilledButton(
                       style: _small,
                       onPressed: _addStartSections,
-                      child: const Text('Créer les rubriques habituelles'))
+                      child: Text(_inSpace
+                          ? 'Créer les matières du concours'
+                          : 'Créer les rubriques habituelles'))
                   : null)
         else
           LayoutBuilder(
@@ -479,9 +592,9 @@ class _LibraryScreenState extends State<LibraryScreen> {
                             [
                               if (count.folders > 0)
                                 _count(count.folders, 'dossier'),
-                              count.files == 0
+                              count.contents == 0
                                   ? 'Vide'
-                                  : _count(count.files, 'fichier'),
+                                  : _space.count(count.contents),
                             ].join(' · '),
                             style: muted),
                       ),
@@ -521,8 +634,11 @@ class _LibraryScreenState extends State<LibraryScreen> {
   List<Widget> _trainers(List<LibraryContent> trainers) => [
         if (trainers.every((library) => library.sections.isEmpty))
           _empty(
-              'Les textes de votre formateur s\'affichent ici dès qu\'il vous a '
-              'accepté et qu\'il en a ajouté.',
+              _inSpace
+                  ? 'Les ${_space.plural} de votre formateur s\'affichent ici '
+                      'dès qu\'il vous a accepté et qu\'il en a ajouté.'
+                  : 'Les textes de votre formateur s\'affichent ici dès qu\'il '
+                      'vous a accepté et qu\'il en a ajouté.',
               OutlinedButton(
                   style: _small,
                   onPressed: () => openMenu(_role, 'formations'),
@@ -545,6 +661,13 @@ class _LibraryScreenState extends State<LibraryScreen> {
         ? library.foldersOf(section.id)
         : const <LibraryFolder>[];
     final files = library.filesIn(section.id, folderId: folder?.id);
+    final items = library.itemsIn(section.id, folderId: folder?.id);
+    // Le quiz d'une rubrique comprend les questions de ses dossiers.
+    final asked = _space != LibrarySpace.questions
+        ? const <LibraryItem>[]
+        : folder != null
+            ? items
+            : library.items.where((i) => i.sectionId == section.id).toList();
     return [
       Row(
         children: [
@@ -568,11 +691,25 @@ class _LibraryScreenState extends State<LibraryScreen> {
           ),
           if (folder != null && library.canManage)
             ..._edit(folder.name,
-                rename: () => _renameFolder(folder),
+                rename: () => _editFolder(folder),
                 delete: () => _deleteFolder(folder)),
         ],
       ),
       const SizedBox(height: 10),
+      if (asked.isNotEmpty) ...[
+        Align(
+          alignment: Alignment.centerLeft,
+          child: FilledButton.icon(
+              style: _small,
+              onPressed: () =>
+                  _quiz(library, asked, folder?.name ?? section.name),
+              icon: const Icon(Icons.play_arrow, size: 20),
+              label: Text(library.canManage
+                  ? 'Essayer le quiz'
+                  : 'Commencer le quiz · ${_space.count(asked.length)}')),
+        ),
+        const SizedBox(height: 14),
+      ],
       if (folders.isNotEmpty) ...[
         Wrap(
           spacing: 10,
@@ -583,19 +720,70 @@ class _LibraryScreenState extends State<LibraryScreen> {
                 style: _small,
                 onPressed: () => _go(section: section.id, folder: item.id),
                 icon: const Icon(Icons.folder_outlined, size: 19),
-                label: Text('${item.name} · ${library.filesInFolder(item.id)}'),
+                label: Text('${item.name} · ${library.countInFolder(item.id)}'),
               ),
           ],
         ),
         const SizedBox(height: 14),
       ],
-      if (files.isEmpty && folders.isEmpty)
-        _empty(library.canManage
-            ? 'Aucun fichier ici. Utilisez « Importer » pour en ajouter.'
-            : 'Aucun fichier ici pour le moment.')
-      else if (files.isNotEmpty)
-        _list([for (final file in files) _row(library, file)]),
+      if (files.isEmpty && items.isEmpty && folders.isEmpty)
+        _empty(library.canManage && _inSpace
+            ? 'Rien ici. Utilisez « ${_space.newLabel} » pour commencer.'
+            : _inSpace
+                ? 'Rien ici pour le moment.'
+                : library.canManage
+                    ? 'Aucun fichier ici. Utilisez « Importer » pour en ajouter.'
+                    : 'Aucun fichier ici pour le moment.')
+      else if (files.isNotEmpty || items.isNotEmpty)
+        _list([
+          for (final item in items) _itemRow(library, item),
+          for (final file in files) _row(library, file),
+        ]),
     ];
+  }
+
+  Widget _itemRow(LibraryContent library, LibraryItem item, {String? place}) {
+    final details = [
+      if (place != null) place,
+      if (item.text('year').isNotEmpty) item.text('year'),
+      if (item.text('subject').isNotEmpty) item.text('subject'),
+      if (_space == LibrarySpace.exams) '${examMinutes(item)} min',
+      if (_space == LibrarySpace.questions)
+        '${item.options.length} réponses proposées'
+      else
+        longDate(item.createdAt),
+    ];
+    return InkWell(
+      onTap: () => _openItem(library, item),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 8, 6, 8),
+        child: Row(
+          children: [
+            IconTile(_space.icon),
+            const SizedBox(width: 14),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(item.title,
+                      maxLines: 3,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                          fontWeight: FontWeight.w600, color: AppTheme.ink)),
+                  Text(details.join(' · '),
+                      style: TextStyle(fontSize: 13, color: AppTheme.muted)),
+                ],
+              ),
+            ),
+            if (library.canManage)
+              ..._edit(item.title,
+                  rename: () => _write(item), delete: () => _deleteItem(item))
+            else
+              Icon(Icons.chevron_right, size: 20, color: AppTheme.muted),
+          ],
+        ),
+      ),
+    );
   }
 
   Widget _list(List<Widget> rows) => Card(
@@ -703,26 +891,40 @@ class _LibraryScreenState extends State<LibraryScreen> {
             for (final file in _own.search(_query.text))
               (library: _own, file: file),
           ];
-    if (found.isEmpty) {
-      return [_empty('Aucun texte ne correspond à « ${_query.text.trim()} ».')];
+    final items = [
+      for (final library in _role == UserRole.candidat ? libraries.all : [_own])
+        for (final item in library.searchItems(_query.text))
+          (library: library, item: item),
+    ];
+    if (found.isEmpty && items.isEmpty) {
+      return [
+        _empty(
+            '${_inSpace ? 'Rien' : 'Aucun texte'} ne correspond à « ${_query.text.trim()} ».')
+      ];
     }
     return [
-      Text(_count(found.length, 'résultat'),
+      Text(_count(found.length + items.length, 'résultat'),
           style: TextStyle(color: AppTheme.muted)),
       const SizedBox(height: 10),
       _list([
+        for (final (:library, :item) in items)
+          _itemRow(library, item,
+              place: _place(library, item.sectionId, item.folderId)),
         for (final (:library, :file) in found)
-          _row(library, file, place: _place(library, file)),
+          _row(library, file,
+              place: _place(library, file.sectionId, file.folderId)),
       ]),
     ];
   }
 
-  static String _place(LibraryContent library, LibraryFile file) => [
+  static String _place(
+          LibraryContent library, String sectionId, String? folderId) =>
+      [
         if ((library.trainerName ?? '').isNotEmpty) library.trainerName!,
         for (final section in library.sections)
-          if (section.id == file.sectionId) section.name,
+          if (section.id == sectionId) section.name,
         for (final folder in library.folders)
-          if (folder.id == file.folderId) folder.name,
+          if (folder.id == folderId) folder.name,
       ].join(' · ');
 
   List<Widget> _proposals() {
@@ -777,7 +979,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
             [
               if ((file.proposedBy ?? '').isNotEmpty)
                 'Proposé par ${file.proposedBy}',
-              _place(library, file),
+              _place(library, file.sectionId, file.folderId),
               fileSize(file.sizeBytes),
               longDate(file.createdAt),
             ].join(' · '),
@@ -826,7 +1028,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
       _proposal(file, [
         Text(
             [
-              _place(library, file),
+              _place(library, file.sectionId, file.folderId),
               'Envoyé le ${longDate(file.createdAt)}',
             ].join(' · '),
             style: TextStyle(fontSize: 13, color: AppTheme.muted)),

@@ -14,6 +14,8 @@ import 'compose_exam_screen.dart';
 import 'exam_screen.dart';
 import 'generate_subject_screen.dart';
 import 'saved_subjects_screen.dart';
+import '../models/library.dart';
+import '../widgets/trainer_contents_card.dart';
 
 /// Concours blanc : liste des épreuves complètes à composer.
 class ConcoursBlancScreen extends StatefulWidget {
@@ -72,6 +74,7 @@ class _ConcoursBlancScreenState extends State<ConcoursBlancScreen> {
       body: PageBody.narrow(
           child: Column(
         children: [
+          const TrainerContentsCard(LibrarySpace.exams),
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
             child: Card(
@@ -119,8 +122,11 @@ class _ConcoursBlancScreenState extends State<ConcoursBlancScreen> {
                                   size: 56, color: AppTheme.muted),
                               const SizedBox(height: 12),
                               Text(
-                                'Aucune épreuve disponible.\n'
-                                'Touchez « Générer un sujet inédit » pour en créer une.',
+                                kAiReady
+                                    ? 'Aucune épreuve disponible.\nTouchez '
+                                        '« Générer un sujet inédit » pour en '
+                                        'créer une.'
+                                    : 'Aucune épreuve rédigée pour le moment.',
                                 textAlign: TextAlign.center,
                                 style: TextStyle(color: AppTheme.muted),
                               ),

@@ -15,12 +15,16 @@ import '../utils/app_logger.dart';
 /// Formateurs validés, visibles par tous. Le candidat demande à en suivre un ;
 /// si le formateur accepte, il devient l'un de ses membres.
 class TrainersList extends StatefulWidget {
-  const TrainersList({super.key, required this.title, this.hideEmpty = false});
+  const TrainersList(
+      {super.key, required this.title, this.hideEmpty = false, this.onCount});
 
   final Widget title;
 
   /// Ne rien afficher tant qu'aucun formateur n'est dans la liste.
   final bool hideEmpty;
+
+  /// Reçoit le nombre de formateurs à chaque lecture de la liste.
+  final ValueChanged<int>? onCount;
 
   @override
   State<TrainersList> createState() => _TrainersListState();
@@ -81,6 +85,7 @@ class _TrainersListState extends State<TrainersList> {
         data = value;
         failed = false;
       });
+      widget.onCount?.call(cards.length);
     } catch (error, stackTrace) {
       if (error is! AccountException) {
         logRecoverableError('trainers_list', error, stackTrace);

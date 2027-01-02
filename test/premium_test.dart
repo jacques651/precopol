@@ -510,7 +510,11 @@ void main() {
     AccountService.instance = server;
     await server.startPayment('p0');
     await show(tester, const PremiumAdminScreen());
-    await waitFor(tester, find.text('Orange Money et Moov Money'));
+    await waitFor(tester, find.byType(Card));
+    await tester.scrollUntilVisible(
+        find.text('Orange Money et Moov Money'), 200,
+        scrollable: find.byType(Scrollable).first);
+    await tester.pumpAndSettle();
     expect(find.text('Mensuel · $_price · 31/12/2026 · En cours · Essai'),
         findsOneWidget);
     await tester.tap(find.text('Orange Money et Moov Money'));

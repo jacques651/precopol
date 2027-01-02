@@ -30,6 +30,8 @@ import '../screens/quiz_setup_screen.dart';
 import '../screens/trainer_applications_admin_screen.dart';
 import '../screens/trainer_members_screen.dart';
 import 'shell_nav.dart';
+import '../models/library.dart';
+import '../screens/library_item_screen.dart';
 
 /// Les pages permanentes de chaque espace. Les autres fonctions s'ouvrent depuis
 /// les cartes du menu, voir [menuFor].
@@ -212,6 +214,19 @@ final List<NavSection> trainerSections = <NavSection>[
   ),
 ];
 
+/// Contenus que le formateur gère comme sa médiathèque. [common] ouvre ceux de
+/// l'administrateur, en lecture.
+MenuCard _trainerSpace(
+        String id, LibrarySpace space, String subtitle, WidgetBuilder common) =>
+    MenuCard.tool(NavItem(
+      id: id,
+      icon: space.icon,
+      label: space.label,
+      subtitle: subtitle,
+      builder: (_) =>
+          LibraryScreen(key: ValueKey(space), space: space, common: common),
+    ));
+
 final List<MenuGroup> _trainerMenu = [
   MenuGroup('Mes formations', [
     MenuCard.page(1, trainerSections[1]),
@@ -255,20 +270,39 @@ final List<MenuGroup> _trainerMenu = [
     if (SharingService.instance != null) MenuCard.tool(_reports),
   ]),
   MenuGroup('Mes contenus', [
-    MenuCard.tool(NavItem(
-      id: 'sujets',
-      icon: Icons.post_add_outlined,
-      label: 'Sujets',
-      subtitle: 'Proposer et traiter les sujets',
-      builder: (_) => const MockExamAdminScreen(),
-    )),
-    MenuCard.tool(NavItem(
-      id: 'banque',
-      icon: Icons.menu_book_outlined,
-      label: 'Cours',
-      subtitle: 'Textes et fiches de cours',
-      builder: (_) => const KnowledgeBaseScreen(),
-    )),
+    if (LibraryService.hasSpaces) ...[
+      _trainerSpace('banque', LibrarySpace.courses,
+          'Vos cours, pour vos candidats', (_) => const KnowledgeBaseScreen()),
+      _trainerSpace(
+          'fiches',
+          LibrarySpace.cards,
+          'Vos fiches de révision, pour vos candidats',
+          (_) => const FlashcardsScreen()),
+      _trainerSpace('qcm', LibrarySpace.questions,
+          'Vos questions, à faire en quiz', (_) => const QuizSetupScreen()),
+      _trainerSpace(
+          'sujets',
+          LibrarySpace.exams,
+          'Vos sujets chronométrés, avec corrigé',
+          (_) => const ConcoursBlancScreen()),
+      _trainerSpace('annales', LibrarySpace.papers,
+          'Vos anciens sujets et corrigés', (_) => const PastPapersScreen()),
+    ] else ...[
+      MenuCard.tool(NavItem(
+        id: 'sujets',
+        icon: Icons.post_add_outlined,
+        label: 'Sujets',
+        subtitle: 'Proposer et traiter les sujets',
+        builder: (_) => const MockExamAdminScreen(),
+      )),
+      MenuCard.tool(NavItem(
+        id: 'banque',
+        icon: Icons.menu_book_outlined,
+        label: 'Cours',
+        subtitle: 'Textes et fiches de cours',
+        builder: (_) => const KnowledgeBaseScreen(),
+      )),
+    ],
     if (LibraryService.instance != null)
       MenuCard.tool(NavItem(
         id: 'mediatheque',

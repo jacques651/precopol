@@ -9,6 +9,8 @@ import '../models/enums.dart';
 import '../state/app_state.dart';
 import '../theme/app_theme.dart';
 import '../widgets/page_body.dart';
+import '../models/library.dart';
+import '../widgets/trainer_contents_card.dart';
 
 /// Fiches de révision (offline).
 class FlashcardsScreen extends StatefulWidget {
@@ -72,59 +74,62 @@ class _FlashcardsScreenState extends State<FlashcardsScreen> {
                   onPressed: widget.onRead,
                   child: const Text('J\'ai terminé'))),
       body: PageBody.narrow(
-          child: _loading
-              ? const Center(child: CircularProgressIndicator())
-              : _cards.isEmpty
-                  ? const Center(child: Text('Aucune fiche disponible.'))
-                  : ListView.builder(
-                      padding: const EdgeInsets.all(16),
-                      itemCount: _cards.length,
-                      itemBuilder: (_, i) {
-                        final c = _cards[i];
-                        return Card(
-                          child: Padding(
-                            padding: const EdgeInsets.all(16),
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Row(children: [
-                                  Expanded(
-                                    child: Text(c.title,
-                                        style: const TextStyle(
-                                            fontWeight: FontWeight.w700,
-                                            fontSize: 16)),
-                                  ),
-                                  if (c.isPremium) const PremiumBadge(),
-                                ]),
-                                const SizedBox(height: 8),
-                                if (c.closed)
-                                  _closed()
-                                else
-                                  Text(c.content,
-                                      style: const TextStyle(height: 1.4)),
-                                if (c.articleRef != null) ...[
-                                  const SizedBox(height: 10),
-                                  Row(
-                                    children: [
-                                      Icon(Icons.gavel,
-                                          size: 15, color: AppTheme.accent),
-                                      const SizedBox(width: 6),
+          child: TrainerContentsCard.above(LibrarySpace.cards,
+              shown: widget.onRead == null && widget.only == null,
+              child: _loading
+                  ? const Center(child: CircularProgressIndicator())
+                  : _cards.isEmpty
+                      ? const Center(child: Text('Aucune fiche disponible.'))
+                      : ListView.builder(
+                          padding: const EdgeInsets.all(16),
+                          itemCount: _cards.length,
+                          itemBuilder: (_, i) {
+                            final c = _cards[i];
+                            return Card(
+                              child: Padding(
+                                padding: const EdgeInsets.all(16),
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Row(children: [
                                       Expanded(
-                                        child: Text(c.articleRef!,
-                                            style: TextStyle(
-                                                fontSize: 12,
-                                                color: AppTheme.accent,
-                                                fontStyle: FontStyle.italic)),
+                                        child: Text(c.title,
+                                            style: const TextStyle(
+                                                fontWeight: FontWeight.w700,
+                                                fontSize: 16)),
+                                      ),
+                                      if (c.isPremium) const PremiumBadge(),
+                                    ]),
+                                    const SizedBox(height: 8),
+                                    if (c.closed)
+                                      _closed()
+                                    else
+                                      Text(c.content,
+                                          style: const TextStyle(height: 1.4)),
+                                    if (c.articleRef != null) ...[
+                                      const SizedBox(height: 10),
+                                      Row(
+                                        children: [
+                                          Icon(Icons.gavel,
+                                              size: 15, color: AppTheme.accent),
+                                          const SizedBox(width: 6),
+                                          Expanded(
+                                            child: Text(c.articleRef!,
+                                                style: TextStyle(
+                                                    fontSize: 12,
+                                                    color: AppTheme.accent,
+                                                    fontStyle:
+                                                        FontStyle.italic)),
+                                          ),
+                                        ],
                                       ),
                                     ],
-                                  ),
-                                ],
-                              ],
-                            ),
-                          ),
-                        );
-                      },
-                    )),
+                                  ],
+                                ),
+                              ),
+                            );
+                          },
+                        ))),
     );
   }
 }

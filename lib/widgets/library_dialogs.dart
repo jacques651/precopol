@@ -170,23 +170,77 @@ class _ConfirmDialogState extends State<ConfirmDialog>
       );
 }
 
+/// Renomme un dossier, ou le déplace dans une autre rubrique.
+class EditFolderDialog extends StatefulWidget {
+  const EditFolderDialog({
+    super.key,
+    required this.service,
+    required this.library,
+    required this.folder,
+  });
+
+  final LibraryService service;
+  final LibraryContent library;
+  final LibraryFolder folder;
+
+  @override
+  State<EditFolderDialog> createState() => _EditFolderDialogState();
+}
+
+class _EditFolderDialogState extends State<EditFolderDialog>
+    with _Saving<EditFolderDialog> {
+  late final _name = TextEditingController(text: widget.folder.name);
+  late String _section = widget.folder.sectionId;
+
+  @override
+  void dispose() {
+    _name.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => frame(
+        title: 'Modifier le dossier',
+        action: 'Enregistrer',
+        onSave: () => save(() => widget.service
+            .renameFolder(widget.folder, _name.text, sectionId: _section)),
+        children: [
+          const SizedBox(height: 6),
+          TextField(
+              controller: _name,
+              decoration: const InputDecoration(labelText: 'Nom')),
+          const SizedBox(height: 14),
+          LibraryPlace(
+            library: widget.library,
+            sectionId: _section,
+            withFolders: false,
+            onChanged: (section, _) => setState(() => _section = section),
+          ),
+        ],
+      );
+}
+
 /// Choix de la rubrique, puis du dossier s'il y en a.
-class _Place extends StatelessWidget {
-  const _Place({
+class LibraryPlace extends StatelessWidget {
+  const LibraryPlace({
+    super.key,
     required this.library,
     required this.sectionId,
-    required this.folderId,
+    this.folderId,
+    this.withFolders = true,
     required this.onChanged,
   });
 
   final LibraryContent library;
   final String sectionId;
   final String? folderId;
+  final bool withFolders;
   final void Function(String sectionId, String? folderId) onChanged;
 
   @override
   Widget build(BuildContext context) {
-    final folders = library.foldersOf(sectionId);
+    final folders =
+        withFolders ? library.foldersOf(sectionId) : const <LibraryFolder>[];
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -353,7 +407,7 @@ class _LibraryFileDialogState extends State<LibraryFileDialog>
               hintText: 'Sinon, le nom du fichier'),
         ),
         const SizedBox(height: 14),
-        _Place(
+        LibraryPlace(
           library: widget.library,
           sectionId: _section,
           folderId: _folder,
@@ -434,7 +488,7 @@ class _EditFileDialogState extends State<EditFileDialog>
                 controller: _title,
                 decoration: const InputDecoration(labelText: 'Titre')),
           const SizedBox(height: 14),
-          _Place(
+          LibraryPlace(
             library: widget.library,
             sectionId: _section,
             folderId: _folder,

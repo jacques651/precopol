@@ -24,6 +24,8 @@ Un champ n'est obligatoire que pour une raison métier notée ici.
 | Médiathèque, rubrique ou dossier | Nom | Permet de retrouver les textes |
 | Formule de l'administrateur, tarif d'un formateur | Durée, prix | Ce que la personne accepte de payer ; un prix vide serait gratuit |
 | Fiche de révision | Titre, texte | Une fiche vide n'apprend rien au candidat |
+| Contenu du formateur (cours, fiche, question, épreuve, annale) | Titre ou énoncé ; texte d'un cours ou d'une fiche ; énoncé d'une épreuve | Un contenu vide n'apprend rien au candidat |
+| Question du formateur | Deux réponses au moins, dont la bonne | Sans elles, le quiz ne peut pas corriger |
 | Essai gratuit des formateurs | Nombre de jours | Sans durée, le serveur ne saurait pas quand l'essai finit |
 
 Le compte lui-même n'est pas obligatoire : un candidat peut réviser sans.

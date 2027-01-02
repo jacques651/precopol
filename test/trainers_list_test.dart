@@ -2,10 +2,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:police_concours_bf/data/account_service.dart';
 import 'package:police_concours_bf/models/account.dart';
+import 'package:police_concours_bf/models/ad.dart';
 import 'package:police_concours_bf/models/open_training.dart';
 import 'package:police_concours_bf/models/trainer_card.dart';
 import 'package:police_concours_bf/models/trainer_terms.dart';
 import 'package:police_concours_bf/screens/account_screen.dart';
+import 'package:police_concours_bf/screens/discover_screen.dart';
 import 'package:police_concours_bf/screens/trainer_application_screen.dart';
 import 'package:police_concours_bf/state/app_state.dart';
 import 'package:police_concours_bf/widgets/trainer_card_form.dart';
@@ -15,16 +17,21 @@ import 'package:provider/provider.dart';
 class _Server extends Fake implements AccountService {
   var online = true;
   var linksFail = false;
+  var empty = false;
   final links = <TrainerLink>[];
 
   @override
   Future<List<TrainerCard>> publicTrainers() async {
     if (!online) throw const AccountException('Hors ligne', offline: true);
+    if (empty) return const [];
     return const [
       TrainerCard(id: 't', name: 'Centre A', city: 'Bobo', bio: 'Vingt ans.'),
       TrainerCard(id: 'moi', name: 'Mon centre'),
     ];
   }
+
+  @override
+  Future<List<Ad>> publishedAds({required int limit}) async => const [];
 
   @override
   Future<List<TrainerLink>> myTrainers() async =>
@@ -182,5 +189,24 @@ void main() {
     await tester.tap(find.text('Créer mon compte'));
     await tester.pumpAndSettle();
     expect(find.byType(AccountScreen), findsOneWidget);
+  });
+
+  testWidgets('la page publique mène à la liste des formateurs',
+      (tester) async {
+    await show(tester, const DiscoverScreen());
+    final title = find.text('Nos formateurs');
+    expect(tester.getTopLeft(title).dy, greaterThan(1200));
+    await tester.tap(find.text('Voir les formateurs'));
+    await tester.pumpAndSettle();
+    expect(tester.getTopLeft(title).dy, lessThan(1200));
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('sans formateur, la page publique n\'en parle pas',
+      (tester) async {
+    server.empty = true;
+    await show(tester, const DiscoverScreen());
+    expect(find.text('Voir les formateurs'), findsNothing);
+    expect(find.text('Nos formateurs'), findsNothing);
   });
 }

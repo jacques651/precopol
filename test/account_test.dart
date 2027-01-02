@@ -340,7 +340,10 @@ void main() {
     expect(await ask(), 'Bonjour');
     final headers = server.assistantRequest!.headers;
     expect(headers['apikey'], 'publique');
-    expect(headers['Authorization'], 'Bearer ${server._token('awa')}');
+    // Le jeton change à chaque seconde : seul le compte compte.
+    final token = headers['Authorization']!.split('.')[1];
+    expect(utf8.decode(base64Url.decode(base64Url.normalize(token))),
+        contains('"sub":"awa"'));
     server.assistantStatus = 429;
     await expectLater(ask(), refused('Revenez demain.'));
     server.assistantStatus = 404;

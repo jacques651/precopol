@@ -14,9 +14,13 @@ abstract class LibraryService {
   static LibraryService? get instance =>
       AccountService.instance?.library ?? (kPublicTest ? LocalLibrary() : null);
 
-  /// Tout ce que la personne peut voir. Sans connexion, la dernière liste
+  /// Un formateur gère aussi ses cours, fiches, questions, épreuves et annales.
+  /// Faux sans serveur : ils ne seraient lus par aucun candidat.
+  static bool get hasSpaces => AccountService.instance != null;
+
+  /// Ce que la personne peut voir dans cet espace. Sans connexion, la dernière liste
   /// connue, avec `offline` à vrai.
-  Future<Libraries> load();
+  Future<Libraries> load([LibrarySpace space = LibrarySpace.files]);
 
   Future<void> addSection(LibraryContent library, String name);
 
@@ -28,10 +32,24 @@ abstract class LibraryService {
   Future<void> deleteSection(LibrarySection section);
 
   Future<void> addFolder(String sectionId, String name);
-  Future<void> renameFolder(LibraryFolder folder, String name);
+
+  /// Renomme le dossier, et le déplace avec ce qu'il contient si [sectionId]
+  /// est donné.
+  Future<void> renameFolder(LibraryFolder folder, String name,
+      {String? sectionId});
 
   /// Refusé tant que le dossier contient un fichier.
   Future<void> deleteFolder(LibraryFolder folder);
+
+  /// Ajoute un contenu écrit dans l'application, ou modifie celui de cet [id].
+  Future<void> saveItem(LibrarySpace space,
+          {String? id,
+          required String sectionId,
+          String? folderId,
+          required String title,
+          required Map<String, dynamic> body}) =>
+      throw notAllowed;
+  Future<void> deleteItem(LibraryItem item) => throw notAllowed;
 
   /// Publie le fichier, ou le propose si la personne est candidate.
   /// Un [title] vide reprend le nom du fichier. [premium] ne vaut que pour
@@ -77,10 +95,18 @@ abstract class LibraryService {
     'Formations',
   ];
 
+  /// Matières des deux concours, pour les contenus d'un formateur.
+  static const startSubjects = [
+    'Droit pénal', 'Procédure pénale', 'Police judiciaire', //
+    'Police administrative', 'Droit public', 'Culture générale',
+  ];
+
   static List<String> missingSections(LibraryContent library) {
     final names = {for (final s in library.sections) foldAccents(s.name)};
     return [
-      for (final name in startSections)
+      for (final name in library.space == LibrarySpace.files
+          ? startSections
+          : startSubjects)
         if (!names.contains(foldAccents(name))) name,
     ];
   }
@@ -90,6 +116,9 @@ abstract class LibraryService {
 
   static const maxTitle = 160;
   static const maxName = 80;
+
+  /// Titre d'un contenu écrit, ou énoncé d'une question.
+  static const maxItemTitle = 500;
 
   static String cleanName(String name) {
     final clean = name.trim().replaceAll(RegExp(r'\s+'), ' ');
@@ -133,7 +162,7 @@ abstract class LibraryService {
   static const folderExists =
       AccountException('Un dossier de cette rubrique porte déjà ce nom.');
   static const sectionNotEmpty = AccountException(
-      'Videz d\'abord cette rubrique de ses dossiers, fichiers et propositions.');
-  static const folderNotEmpty = AccountException(
-      'Videz d\'abord ce dossier de ses fichiers et propositions.');
+      'Videz d\'abord cette rubrique de ses dossiers et de son contenu.');
+  static const folderNotEmpty =
+      AccountException('Videz d\'abord ce dossier de son contenu.');
 }

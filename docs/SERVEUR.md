@@ -61,8 +61,10 @@ Avec `serveur.json` à la racine :
    téléchargement.
 
 Les scripts refusent une clé secrète, une adresse absente ou `PUBLIC_TEST`.
-`CONTACT_PUBLIC`, dans `serveur.json`, est l'adresse affichée dans « Conditions et
-confidentialité ». Les codes reçus par e-mail se saisissent dans l'application :
+`CONTACT_PUBLIC`, dans `serveur.json`, est l'adresse ou le téléphone affiché dans
+« Conditions et confidentialité » et sous « Mot de passe oublié ? ».
+`CONTACT_WHATSAPP` y ajoute un numéro WhatsApp, avec l'indicatif (+226). Vides, ils
+ne s'affichent pas. Les codes reçus par e-mail se saisissent dans l'application :
 aucune adresse de retour n'est à régler dans Supabase.
 
 L'application Android s'appelle `bf.precopol.app`. Elle s'installe à côté des
@@ -122,6 +124,7 @@ renomme, déplace et supprime :
 |---|---|---|---|
 | Médiathèque commune | lit et propose | lit | gère et valide |
 | Médiathèque d'un formateur | lit s'il est son candidat | gère la sienne seule | ne la voit pas |
+| Cours, fiches, questions, épreuves et annales d'un formateur | lit s'il est son candidat | gère les siens seuls | ne les voit pas |
 
 Les candidats d'un formateur sont ses membres acceptés et les inscrits validés à
 ses formations. L'application ne montre pas ces textes à l'administrateur ; la
@@ -142,6 +145,10 @@ Le serveur applique donc ces limites, écrites dans la migration
 
 Un téléphone garde les fichiers déjà ouverts : ils se relisent hors ligne et ne
 sont pas téléchargés deux fois. Un navigateur les télécharge à chaque ouverture.
+Les contenus que le formateur écrit dans l'application (table
+`library_items`) suivent les mêmes règles, avec trois limites : 200 Ko par
+contenu, 3 000 contenus et 15 Mo par formateur.
+
 Un formateur qui supprime son compte supprime sa médiathèque ; ses fichiers
 quittent Storage quand l'administrateur ouvre ensuite la médiathèque.
 

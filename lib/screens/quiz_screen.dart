@@ -22,39 +22,61 @@ class QuizScreen extends StatefulWidget {
   const QuizScreen(
       {super.key, required Category this.category, this.count = 10})
       : mistakes = false,
+        isTest = false,
+        questions = null,
+        heading = null;
+
+  /// Questions d'un formateur. Elles ne comptent pas dans les thèmes communs.
+  const QuizScreen.given(
+      {super.key,
+      required List<Question> this.questions,
+      required String this.heading})
+      : category = null,
+        count = 0,
+        mistakes = false,
         isTest = false;
 
   /// Questions mélangées de tous les thèmes.
   const QuizScreen.mixed({super.key, this.count = 10})
       : category = null,
         mistakes = false,
-        isTest = false;
+        isTest = false,
+        questions = null,
+        heading = null;
 
   /// Questions manquées et pas encore réussies.
   const QuizScreen.mistakes({super.key, this.count = 20})
       : category = null,
         mistakes = true,
-        isTest = false;
+        isTest = false,
+        questions = null,
+        heading = null;
 
   /// Test qui valide un thème.
   const QuizScreen.test({super.key, required Category this.category})
       : count = kTestQuestions,
         mistakes = false,
-        isTest = true;
+        isTest = true,
+        questions = null,
+        heading = null;
 
   /// Absent quand la série réunit plusieurs thèmes.
   final Category? category;
   final int count;
   final bool mistakes;
   final bool isTest;
+  final List<Question>? questions;
+  final String? heading;
 
-  String get title => mistakes
-      ? 'Revoir mes erreurs'
-      : category == null
-          ? 'Quiz rapide'
-          : isTest
-              ? 'Test · ${category!.name}'
-              : category!.name;
+  String get title => heading != null
+      ? heading!
+      : mistakes
+          ? 'Revoir mes erreurs'
+          : category == null
+              ? 'Quiz rapide'
+              : isTest
+                  ? 'Test · ${category!.name}'
+                  : category!.name;
 
   @override
   State<QuizScreen> createState() => _QuizScreenState();
@@ -78,6 +100,11 @@ class _QuizScreenState extends State<QuizScreen> with ExerciseInProgress {
   @override
   void initState() {
     super.initState();
+    if (widget.questions case final given?) {
+      _questions = given;
+      _loading = false;
+      return;
+    }
     _load();
   }
 
@@ -137,6 +164,7 @@ class _QuizScreenState extends State<QuizScreen> with ExerciseInProgress {
   Future<void> _finish() async {
     if (_saving) return;
     _saving = true;
+    if (widget.questions != null) return _showResult();
     final userId = context.read<AppState>().user!.id;
     final category = widget.category;
     final total = _questions.length;
@@ -174,14 +202,23 @@ class _QuizScreenState extends State<QuizScreen> with ExerciseInProgress {
     }
     unawaited(ProgressSync.instance.sync(force: true));
     if (!mounted) return;
+    _showResult(widget.isTest ? passed : null);
+  }
+
+  void _showResult([bool? validated]) {
     Navigator.pushReplacement(
       context,
       MaterialPageRoute(
         builder: (_) => QuizResultScreen(
-          total: total,
+          total: _questions.length,
           correct: _correct,
           categoryName: widget.title,
-          themeValidated: widget.isTest ? passed : null,
+          themeValidated: validated,
+          again: widget.questions == null
+              ? null
+              : (_) => QuizScreen.given(
+                  questions: [...widget.questions!]..shuffle(),
+                  heading: widget.title),
         ),
       ),
     );
@@ -231,7 +268,7 @@ class _QuizScreenState extends State<QuizScreen> with ExerciseInProgress {
                   const TextStyle(fontSize: 19, fontWeight: FontWeight.w700)),
           const SizedBox(height: 20),
           ...List.generate(q.options.length, (i) => _optionTile(q, i)),
-          if (_validated) _explanation(q),
+          if (_validated && q.explanation.isNotEmpty) _explanation(q),
         ],
       )),
       bottomNavigationBar: PageActionBar(

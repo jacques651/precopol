@@ -7,6 +7,7 @@ import 'package:police_concours_bf/models/library.dart';
 import 'package:police_concours_bf/navigation/shell_nav.dart';
 import 'package:police_concours_bf/screens/library_screen.dart';
 import 'package:police_concours_bf/state/app_state.dart';
+import 'package:police_concours_bf/widgets/trainer_contents_card.dart';
 import 'package:provider/provider.dart';
 
 class _State extends AppState {
@@ -22,7 +23,8 @@ class _State extends AppState {
 
 /// Une médiathèque commune et celle du formateur « t1 », en mémoire.
 class _Memory extends LibraryService {
-  _Memory(this.who, {this.startsEmpty = false}) {
+  _Memory(this.who,
+      {this.startsEmpty = false, this.space = LibrarySpace.files}) {
     sections = [
       const LibrarySection(id: 'lois', name: 'Lois', position: 1),
       const LibrarySection(id: 'decrets', name: 'Décrets', position: 2),
@@ -33,6 +35,8 @@ class _Memory extends LibraryService {
 
   final UserRole who;
   final bool startsEmpty;
+  final LibrarySpace space;
+  List<LibraryItem> items = [];
   late List<LibrarySection> sections;
   final folders = [
     const LibraryFolder(id: 'pn', sectionId: 'lois', name: 'Police nationale'),
@@ -63,26 +67,33 @@ class _Memory extends LibraryService {
           status: status);
 
   @override
-  Future<Libraries> load() async => Libraries.from(
-      viewerId: switch (who) {
-        UserRole.candidat => 'c1',
-        UserRole.formateur => 't1',
-        UserRole.admin => 'a1',
-      },
-      role: who,
-      // L'administrateur ne reçoit jamais la médiathèque d'un formateur.
-      sections:
-          sections.where((s) => who != UserRole.admin || s.trainerId == null),
-      folders: folders,
-      files: files,
-      trainerNames: const {'t1': 'Centre Essai'});
+  Future<Libraries> load([LibrarySpace space = LibrarySpace.files]) async =>
+      Libraries.from(
+          viewerId: switch (who) {
+            UserRole.candidat => 'c1',
+            UserRole.formateur => 't1',
+            UserRole.admin => 'a1',
+          },
+          role: who,
+          space: space,
+          items: items,
+          // L'administrateur ne reçoit jamais la médiathèque d'un formateur.
+          sections: sections
+              .where((s) => who != UserRole.admin || s.trainerId == null),
+          folders: folders,
+          files: files,
+          trainerNames: const {'t1': 'Centre Essai'});
 
   @override
   Future<void> addSection(LibraryContent library, String name) async {
     final clean = LibraryService.cleanName(name);
     sections = [
       ...sections,
-      LibrarySection(id: clean, name: clean, trainerId: library.trainerId),
+      LibrarySection(
+          id: clean,
+          name: clean,
+          trainerId: library.trainerId,
+          space: library.space),
     ];
   }
 
@@ -92,6 +103,29 @@ class _Memory extends LibraryService {
       await addSection(library, name);
     }
   }
+
+  @override
+  Future<void> saveItem(LibrarySpace space,
+      {String? id,
+      required String sectionId,
+      String? folderId,
+      required String title,
+      required Map<String, dynamic> body}) async {
+    items = [
+      ...items.where((item) => item.id != id),
+      LibraryItem(
+          id: id ?? title,
+          sectionId: sectionId,
+          folderId: folderId,
+          title: title,
+          body: body,
+          createdAt: DateTime(2027)),
+    ];
+  }
+
+  @override
+  Future<void> deleteItem(LibraryItem item) async =>
+      items = items.where((i) => i.id != item.id).toList();
 
   @override
   Future<void> deleteSection(LibrarySection section) async =>
@@ -134,7 +168,9 @@ Future<void> _open(WidgetTester tester, _Memory service,
   addTearDown(tester.view.reset);
   await tester.pumpWidget(ChangeNotifierProvider<AppState>(
     create: (_) => _State(service.who),
-    child: MaterialApp(home: LibraryScreen(key: UniqueKey(), service: service)),
+    child: MaterialApp(
+        home: LibraryScreen(
+            key: UniqueKey(), service: service, space: service.space)),
   ));
   await tester.pumpAndSettle();
 }
@@ -186,6 +222,93 @@ void main() {
       expect(find.text('Code pénal'), findsOneWidget);
       expect(tester.takeException(), isNull);
     }
+  });
+
+  testWidgets('le formateur écrit, modifie et supprime ses questions',
+      (tester) async {
+    final service = _Memory(UserRole.formateur, space: LibrarySpace.questions);
+    await _open(tester, service, const Size(390, 844));
+    expect(find.text('Mes questions'), findsOneWidget);
+    // Ni la médiathèque, ni l'import d'un document.
+    expect(find.text('Fiches'), findsNothing);
+    await _tap(tester, find.text('Créer les matières du concours'));
+    expect(find.text('Importer'), findsNothing);
+    await _tap(tester, find.text('Droit pénal'));
+    await _tap(tester, find.text('Nouvelle question'));
+
+    await _tap(tester, find.text('Enregistrer'));
+    expect(find.text('Écrivez la question.'), findsOneWidget);
+    Future<void> write(String label, String text) => tester.enterText(
+        find.widgetWithText(TextField, label, skipOffstage: false), text);
+    await write('Question', 'Durée de la garde à vue ?');
+    await write('Réponse 2', '24 h');
+    await write('Réponse 3', '72 h');
+    await _tap(tester, find.text('Enregistrer'));
+    expect(find.text('Cochez la bonne réponse.'), findsOneWidget);
+    await _tap(tester, find.byTooltip('La bonne réponse est la réponse 3'));
+    // Quitter par erreur ne perd rien.
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    await _tap(tester, find.text('Continuer à écrire'));
+    await _tap(tester, find.text('Enregistrer'));
+    expect(service.items.single.options, ['24 h', '72 h']);
+    expect(service.items.single.correct, 1);
+    expect(service.items.single.sectionId, 'Droit pénal');
+
+    await _tap(
+        tester, find.byTooltip('Modifier « Durée de la garde à vue ? »'));
+    await write('Question', 'Combien de temps ?');
+    await _tap(tester, find.text('Enregistrer'));
+    expect(service.items.single.correct, 1);
+    await _tap(tester, find.byTooltip('Supprimer « Combien de temps ? »'));
+    await _tap(tester, find.widgetWithText(TextButton, 'Supprimer'));
+    expect(service.items, isEmpty);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('le candidat trouve ce que son formateur ajoute, en lecture',
+      (tester) async {
+    final service = _Memory(UserRole.candidat, space: LibrarySpace.questions)
+      ..sections = [
+        const LibrarySection(
+            id: 'dp',
+            name: 'Droit pénal',
+            trainerId: 't1',
+            space: LibrarySpace.questions),
+      ]
+      ..items = [
+        LibraryItem(
+            id: 'q',
+            sectionId: 'dp',
+            title: 'Durée ?',
+            body: const {
+              'options': ['24 h', '72 h'],
+              'correct': 1
+            },
+            createdAt: DateTime(2027)),
+      ];
+    await tester.pumpWidget(ChangeNotifierProvider<AppState>(
+      create: (_) => _State(service.who),
+      child: MaterialApp(
+          home: Scaffold(
+              body: TrainerContentsCard(LibrarySpace.questions,
+                  service: service))),
+    ));
+    await tester.pumpAndSettle();
+    expect(find.text('1 question · Centre Essai'), findsOneWidget);
+    await _tap(tester, find.text('De votre formateur'));
+    expect(find.text('Questions de votre formateur'), findsOneWidget);
+    expect(find.text('Nouvelle question'), findsNothing);
+    await _tap(tester, find.text('Droit pénal'));
+    expect(find.byIcon(Icons.edit_outlined), findsNothing);
+    await _tap(tester, find.text('Commencer le quiz · 1 question'));
+    await _tap(tester, find.text('72 h'));
+    await _tap(tester, find.text('Valider'));
+    await _tap(tester, find.text('Voir le résultat'));
+    expect(find.text('100 %'), findsOneWidget);
+    await _tap(tester, find.text('Recommencer'));
+    expect(find.text('Durée ?'), findsOneWidget);
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('proposer demande d\'abord un fichier', (tester) async {

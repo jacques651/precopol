@@ -6,7 +6,9 @@ import '../models/enums.dart';
 import '../navigation/app_sections.dart';
 import '../navigation/shell_nav.dart';
 import '../state/app_state.dart';
+import '../models/library.dart';
 import '../theme/app_theme.dart';
+import '../widgets/trainer_contents_card.dart';
 import '../widgets/page_body.dart';
 import '../widgets/pastel_tile.dart';
 import '../widgets/reload_on_nav.dart';
@@ -64,6 +66,8 @@ class _PracticeScreenState extends State<PracticeScreen>
               LoadError(onRetry: reload),
               const SizedBox(height: 16),
             ],
+            const TrainerContentsCard(LibrarySpace.questions,
+                margin: EdgeInsets.only(bottom: 16)),
             TileGrid(
               children: [
                 PastelTile(

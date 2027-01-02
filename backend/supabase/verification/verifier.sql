@@ -185,6 +185,32 @@ begin
     raise exception 'ECHEC : médiathèque du formateur visible par l''administrateur';
   end if;
 
+  -- Contenus d'un formateur : ses membres les lisent sans rien y changer.
+  perform set_config('request.jwt.claim.sub', trainer::text, true);
+  perform set_config('request.jwt.claims', json_build_object('sub', trainer, 'role', 'authenticated')::text, true);
+  insert into public.library_sections (name, trainer_id, space)
+  values ('Verification', trainer, 'COURSES') returning id into item;
+  insert into public.library_items (section_id, space, title, body)
+  values (item, 'COURSES', 'Verification', '{"text":"Verification"}') returning id into item;
+  update public.library_items set title = 'Verification 2' where id = item;
+  perform set_config('request.jwt.claim.sub', candidate::text, true);
+  perform set_config('request.jwt.claims', json_build_object('sub', candidate, 'role', 'authenticated')::text, true);
+  update public.library_items set title = 'Autre' where id = item;
+  delete from public.library_items where id = item;
+  if not exists (select 1 from public.library_items where title = 'Verification 2') then
+    raise exception 'ECHEC : contenu du formateur invisible ou modifié par son membre';
+  end if;
+  perform set_config('request.jwt.claim.sub', other::text, true);
+  perform set_config('request.jwt.claims', json_build_object('sub', other, 'role', 'authenticated')::text, true);
+  if exists (select 1 from public.library_items) then
+    raise exception 'ECHEC : contenu du formateur visible par une autre personne';
+  end if;
+  perform set_config('request.jwt.claim.sub', boss::text, true);
+  perform set_config('request.jwt.claims', json_build_object('sub', boss, 'role', 'authenticated')::text, true);
+  if exists (select 1 from public.library_items) then
+    raise exception 'ECHEC : contenu du formateur visible par l''administrateur';
+  end if;
+
   -- Premium : cours et fichier réservés, questions à l'administrateur. Le
   -- candidat est abonné, l'autre personne ne l'est pas.
   insert into public.shared_contents (key, kind, payload) values
