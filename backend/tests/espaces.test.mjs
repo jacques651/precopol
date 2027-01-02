@@ -190,3 +190,11 @@ test('Premium payé hors de l\'application : numéros affichés, référence, va
   await as(BOB, "select public.ask_admin('T', 'Q')");
   await denied(BOB, note, ['autre'], /pas de demande/);
 });
+
+test('les formations ouvertes indiquent leur formateur, avec un compte', async () => {
+  const session = (await as(ALICE, "select public.create_training_session('S', 'PRO', null, 5000) id"))[0].id;
+  await db.query("update public.training_sessions set listed = true, status = 'OPEN' where id = $1", [session]);
+  const list = 'select id, trainer_id from public.open_training_sessions()';
+  assert.deepEqual(await as(BOB, list), [{ id: session, trainer_id: ALICE }]);
+  await denied(null, list);
+});

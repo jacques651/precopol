@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../config/features.dart';
 import '../data/repositories/quiz_repository.dart';
 import '../models/content.dart';
 import '../theme/app_theme.dart';
@@ -98,21 +99,22 @@ class _QuizAdminScreenState extends State<QuizAdminScreen> {
       appBar: AppBar(
         title: const Text('Gérer les QCM'),
         actions: [
-          IconButton(
-            tooltip: 'Générer par IA',
-            icon: const Icon(Icons.auto_awesome),
-            onPressed: _category == null
-                ? null
-                : () async {
-                    final done = await Navigator.push<bool>(
-                      context,
-                      MaterialPageRoute(
-                          builder: (_) =>
-                              AiGenerateScreen(initialCategory: _category)),
-                    );
-                    if (done == true) _loadQuestions();
-                  },
-          ),
+          if (kAiReady)
+            IconButton(
+              tooltip: 'Générer par IA',
+              icon: const Icon(Icons.auto_awesome),
+              onPressed: _category == null
+                  ? null
+                  : () async {
+                      final done = await Navigator.push<bool>(
+                        context,
+                        MaterialPageRoute(
+                            builder: (_) =>
+                                AiGenerateScreen(initialCategory: _category)),
+                      );
+                      if (done == true) _loadQuestions();
+                    },
+            ),
           IconButton(
             tooltip: 'Publier tous les brouillons',
             icon: const Icon(Icons.publish_outlined),

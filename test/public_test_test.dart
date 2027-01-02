@@ -84,7 +84,7 @@ void main() {
   testWidgets('la page publique explique les concours, les étapes et les prix',
       (tester) async {
     await show(tester, const DiscoverScreen());
-    expect(find.textContaining('Bienvenue sur la plateforme'), findsOneWidget);
+    expect(find.textContaining('PRECO‑POL, une plateforme'), findsOneWidget);
     expect(find.text('Ce n\'est pas le site officiel des concours.'),
         findsOneWidget);
     expect(find.byType(SunrisePicture), findsOneWidget);

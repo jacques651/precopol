@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../config/features.dart';
 import '../ai/resilient_ai_service.dart';
 import '../data/repositories/knowledge_repository.dart';
 import '../data/repositories/settings_repository.dart';
@@ -176,11 +177,12 @@ class _GroupChatScreenState extends State<GroupChatScreen>
   Widget build(BuildContext context) => Scaffold(
         backgroundColor: AppTheme.surface,
         appBar: AppBar(title: Text(widget.sessionName), actions: [
-          IconButton(
-            tooltip: 'Demander à l\'assistant',
-            icon: const Icon(Icons.smart_toy_outlined),
-            onPressed: _askAssistant,
-          ),
+          if (kAiReady)
+            IconButton(
+              tooltip: 'Demander à l\'assistant',
+              icon: const Icon(Icons.smart_toy_outlined),
+              onPressed: _askAssistant,
+            ),
         ]),
         body: PageBody.narrow(
           child: Column(children: [

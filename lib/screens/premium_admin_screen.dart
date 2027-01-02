@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../config/features.dart';
 import '../data/account_service.dart';
 import '../data/repositories/premium_repository.dart';
 import '../models/trainer_terms.dart';
@@ -9,7 +10,11 @@ import '../widgets/premium_payment_info.dart';
 
 /// Offres Premium et demandes à valider.
 class PremiumAdminScreen extends StatefulWidget {
-  const PremiumAdminScreen({super.key});
+  const PremiumAdminScreen({super.key, this.embedded = false});
+
+  /// Affiché dans l'onglet d'une page qui a déjà son titre.
+  final bool embedded;
+
   @override
   State<PremiumAdminScreen> createState() => _PremiumAdminScreenState();
 }
@@ -143,7 +148,7 @@ class _PremiumAdminScreenState extends State<PremiumAdminScreen> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-        appBar: AppBar(title: const Text('Premium')),
+        appBar: widget.embedded ? null : AppBar(title: const Text('Premium')),
         floatingActionButton: FloatingActionButton.extended(
             onPressed: _busy ? null : _create,
             icon: const Icon(Icons.add),
@@ -236,9 +241,7 @@ class _PremiumAdminScreenState extends State<PremiumAdminScreen> {
                               : (active) => _run(() =>
                                   _repo.setPlanActive(plan.id, active: active)),
                         )),
-                      // Caché tant que le paiement en ligne n'est qu'un essai :
-                      // l'ouvrir donnerait le Premium sans argent réel.
-                      if (_paymentsOpen == true || _payments.isNotEmpty) ...[
+                      if (kOnlinePayment && _paymentsOpen != null) ...[
                         const SizedBox(height: 16),
                         _heading('Paiement en ligne'),
                         const SizedBox(height: 8),

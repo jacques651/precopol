@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../config/features.dart';
 import '../models/enums.dart';
 import '../navigation/shell_nav.dart';
 import '../screens/chat_screen.dart';
@@ -89,7 +90,7 @@ class AppShell extends StatelessWidget {
                   child: signedIn && role != UserRole.admin
                       ? _TopFrame(
                           wide: wide,
-                          assistant: candidate,
+                          assistant: candidate && kAiReady,
                           profile: candidate ? accountItem : trainerProfileItem,
                           initials: _initials(
                               candidate ? state.userName : state.formateurName),

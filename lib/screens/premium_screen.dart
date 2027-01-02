@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../config/features.dart';
 import '../config/public_test.dart';
 import '../data/account_service.dart';
 import '../data/repositories/premium_repository.dart';
@@ -58,6 +59,7 @@ class _PremiumScreenState extends State<PremiumScreen> {
     try {
       final info = await _repo.paymentInfo();
       if (mounted) setState(() => _info = info);
+      if (!kOnlinePayment) return;
       final open = await _repo.paymentsOpen();
       if (mounted) setState(() => _payments = open);
       if (await _repo.settlePayments()) {

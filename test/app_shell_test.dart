@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:police_concours_bf/config/features.dart';
 import 'package:police_concours_bf/app.dart';
 import 'package:police_concours_bf/models/enums.dart';
 import 'package:police_concours_bf/navigation/app_sections.dart';
@@ -219,7 +220,8 @@ void main() {
       for (var i = 0; i < candidateSections.length - 1; i++) {
         await ShellNav.instance.selectSection(i);
         await tester.pump(const Duration(milliseconds: 500));
-        expect(find.bySemanticsLabel('Assistant'), findsOneWidget);
+        expect(find.bySemanticsLabel('Assistant'),
+            kAiReady ? findsOneWidget : findsNothing);
         expect(find.bySemanticsLabel('Mon profil'), findsOneWidget);
       }
       await _close(tester);
@@ -295,7 +297,8 @@ void main() {
     expect(find.byType(PhoneBar), findsNothing);
     ShellNav.instance.endExercise();
     await tester.pump();
-    expect(find.bySemanticsLabel('Assistant'), findsOneWidget);
+    expect(find.bySemanticsLabel('Assistant'),
+        kAiReady ? findsOneWidget : findsNothing);
     await _close(tester);
     semantics.dispose();
   });
@@ -352,7 +355,7 @@ void main() {
         cards(UserRole.formateur),
         containsAll([
           'formations', 'participants', 'paiements', 'admis', //
-          'sujets', 'banque', 'assistant', 'promotion'
+          'sujets', 'banque', if (kAiReady) 'assistant', 'promotion'
         ]));
     expect(
         cards(UserRole.admin),

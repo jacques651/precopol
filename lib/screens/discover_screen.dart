@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import 'about_screen.dart';
 import '../config/public_test.dart';
 import '../data/account_service.dart';
 import '../models/enums.dart';
@@ -219,8 +220,8 @@ class DiscoverScreen extends StatelessWidget {
   Widget _welcome(double size) => Semantics(
         header: true,
         child: Text(
-          'Bienvenue sur la plateforme de préparation aux concours de la '
-          'Police',
+          'Bienvenue sur PRECO‑POL, une plateforme de préparation aux '
+          'concours de la Police',
           style: TextStyle(
             color: AppTheme.onFill,
             fontSize: size,
@@ -269,7 +270,21 @@ class DiscoverScreen extends StatelessWidget {
               ),
             ],
           ),
-          const SizedBox(height: 16),
+          const SizedBox(height: 12),
+          TextButton.icon(
+            style: TextButton.styleFrom(
+              foregroundColor: AppTheme.frameAccent,
+              padding: EdgeInsets.zero,
+            ),
+            onPressed: () => _push(
+                context,
+                AboutScreen(
+                    onCandidate: () => _candidate(context),
+                    onTrainer: () => _trainer(context))),
+            icon: const Icon(Icons.info_outline, size: 20),
+            label: const Text('PRECO‑POL, c\'est quoi ?'),
+          ),
+          const SizedBox(height: 8),
           // Le titre pourrait laisser croire à un site de l'État.
           const Text('Ce n\'est pas le site officiel des concours.',
               style: TextStyle(color: AppTheme.frameText, fontSize: 13)),

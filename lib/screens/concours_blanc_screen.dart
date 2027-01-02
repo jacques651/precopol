@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../config/features.dart';
 import '../data/repositories/mock_exam_repository.dart';
 import '../models/enums.dart';
 import '../models/mock_exam.dart';
@@ -57,12 +58,15 @@ class _ConcoursBlancScreenState extends State<ConcoursBlancScreen> {
       appBar: AppBar(
         title: const Text('Examens blancs'),
         actions: [
-          IconButton(
-            tooltip: 'Mes sujets générés',
-            icon: const Icon(Icons.bookmark_outline),
-            onPressed: () => Navigator.push(context,
-                MaterialPageRoute(builder: (_) => const SavedSubjectsScreen())),
-          ),
+          if (kAiReady)
+            IconButton(
+              tooltip: 'Mes sujets générés',
+              icon: const Icon(Icons.bookmark_outline),
+              onPressed: () => Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                      builder: (_) => const SavedSubjectsScreen())),
+            ),
         ],
       ),
       body: PageBody.narrow(
@@ -84,22 +88,23 @@ class _ConcoursBlancScreenState extends State<ConcoursBlancScreen> {
               ),
             ),
           ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
-            child: FilledButton.icon(
-              style: FilledButton.styleFrom(
-                  backgroundColor: AppTheme.fill,
-                  minimumSize: const Size.fromHeight(50),
-                  shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(14))),
-              icon: const Icon(Icons.auto_awesome),
-              label: const Text('Générer un sujet inédit (IA)'),
-              onPressed: () => Navigator.push(
-                  context,
-                  MaterialPageRoute(
-                      builder: (_) => const GenerateSubjectScreen())),
+          if (kAiReady)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
+              child: FilledButton.icon(
+                style: FilledButton.styleFrom(
+                    backgroundColor: AppTheme.fill,
+                    minimumSize: const Size.fromHeight(50),
+                    shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(14))),
+                icon: const Icon(Icons.auto_awesome),
+                label: const Text('Générer un sujet inédit (IA)'),
+                onPressed: () => Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                        builder: (_) => const GenerateSubjectScreen())),
+              ),
             ),
-          ),
           Expanded(
             child: _loading
                 ? const Center(child: CircularProgressIndicator())

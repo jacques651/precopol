@@ -313,6 +313,36 @@ create policy admin_questions_delete on public.admin_questions
   using ((user_id = (select auth.uid()) and answered_at is null)
          or (select private.is_admin()));
 
+-- ------------------------------------ Formations ouvertes, avec leur formateur
+
+-- Même liste qu'avant, avec le formateur en plus : sa fiche montre ses
+-- formations. Une fonction ne change pas de colonnes : elle est recréée.
+drop function public.open_training_sessions();
+create function public.open_training_sessions() returns table (
+  id uuid, name text, concours_type text, cycle text,
+  fee_amount numeric, center text, starts_on date, ends_on date, trainer_id uuid
+)
+language sql stable security definer set search_path = ''
+as $$
+  select s.id, s.name, s.concours_type, s.cycle, s.fee_amount,
+    s.center, s.starts_on, s.ends_on, s.trainer_id
+  from public.training_sessions as s
+  join public.profiles as t on t.id = s.trainer_id
+  join public.profiles as me on me.id = auth.uid()
+  where s.listed and s.status = 'OPEN' and t.role in ('FORMATEUR', 'ADMIN')
+    and s.trainer_id <> me.id
+    and s.concours_type = me.concours_type
+    and (s.cycle is null or s.cycle = me.cycle)
+    and not exists (
+      select 1 from public.training_enrollments as e
+      where e.session_id = s.id and e.candidate_id = me.id
+        and e.status in ('PENDING', 'APPROVED'))
+  order by s.created_at desc
+  limit 200;
+$$;
+revoke all on function public.open_training_sessions() from public, anon;
+grant execute on function public.open_training_sessions() to authenticated;
+
 -- ------------------------------------------------------------------- Droits
 
 revoke all on function private.clean_payment_methods(jsonb)
