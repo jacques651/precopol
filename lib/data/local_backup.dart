@@ -7,7 +7,7 @@ import 'app_database.dart';
 /// Copie des données de l'appareil dans un fichier, et retour à cette copie.
 ///
 /// Les réglages n'y figurent pas : ils contiennent la clé de l'assistant et le
-/// code administrateur.
+/// l'empreinte du mot de passe administrateur.
 class LocalBackup {
   static const _app = 'PRECO-POL';
 

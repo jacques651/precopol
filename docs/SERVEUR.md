@@ -32,6 +32,17 @@ where id = (select id from auth.users where email = 'ADRESSE');
 
 Les formateurs sont ensuite validés depuis l'espace administrateur.
 
+Il n'existe aucun identifiant par défaut sur le serveur : le dépôt est public et
+chacun pourrait s'en servir. L'administrateur change son mot de passe dans
+« Paramètres », puis « Sécurité ».
+
+Sans serveur (version de test comprise), l'espace administrateur s'ouvre avec
+l'identifiant `admin` et un mot de passe par défaut tiré au hasard par
+`scripts/mot_de_passe_admin.mjs`. Le dépôt n'en contient que l'empreinte. Un
+changement de mot de passe ne vaut que sur l'appareil. Cette protection ferme
+l'écran ; elle ne protège pas les données déjà présentes sur l'appareil contre
+une personne qui sait modifier ses fichiers.
+
 ## Avant l'ouverture au public
 
 Brancher un service d'envoi d'e-mails (SMTP), réactiver « Confirm email »,

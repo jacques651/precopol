@@ -2,15 +2,15 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../data/repositories/formateur_code_repository.dart';
-import '../data/repositories/settings_repository.dart';
 import '../models/enums.dart';
 import '../state/app_state.dart';
 import '../theme/app_theme.dart';
 import '../widgets/page_body.dart';
+import 'admin_login_screen.dart';
 
 /// Écran de lancement : choix du profil (Candidat, Formateur, Administrateur).
-/// Le Candidat accède sans code ; le Formateur et l'Administrateur saisissent
-/// un code d'accès.
+/// Le Candidat accède sans code, le Formateur avec un code d'accès et
+/// l'Administrateur avec son identifiant et son mot de passe.
 class WelcomeScreen extends StatefulWidget {
   const WelcomeScreen({super.key});
 
@@ -19,7 +19,6 @@ class WelcomeScreen extends StatefulWidget {
 }
 
 class _WelcomeScreenState extends State<WelcomeScreen> {
-  final _settings = SettingsRepository();
   final _codes = FormateurCodeRepository();
 
   /// Profil sélectionné. Null = on affiche les trois cartes de profil.
@@ -81,24 +80,6 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
     _returnToRoot();
   }
 
-  Future<void> _startAdmin() async {
-    final appState = context.read<AppState>();
-    setState(() => _checking = true);
-    final ok = await _settings.checkAdminCode(_codeC.text);
-    if (!mounted) return;
-    setState(() => _checking = false);
-    if (!ok) {
-      _snack('Code administrateur incorrect.');
-      return;
-    }
-    // Libère le clavier avant de basculer l'écran racine.
-    FocusManager.instance.primaryFocus?.unfocus();
-    await Future<void>.delayed(const Duration(milliseconds: 250));
-    if (!mounted) return;
-    await appState.enterAdmin();
-    _returnToRoot();
-  }
-
   /// Ferme l'écran d'accès : le routeur racine affiche alors le bon espace.
   void _returnToRoot() {
     if (!mounted) return;
@@ -106,6 +87,11 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
   }
 
   void _select(UserRole role) {
+    if (role == UserRole.admin) {
+      Navigator.push(context,
+          MaterialPageRoute<void>(builder: (_) => const AdminLoginScreen()));
+      return;
+    }
     _codeC.clear();
     setState(() => _selected = role);
   }
@@ -193,8 +179,8 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
             icon: Icons.admin_panel_settings,
             title: 'Administrateur',
             subtitle:
-                'Valider les demandes et piloter la plateforme · code requis',
-            badge: 'Code requis',
+                'Valider les demandes et piloter la plateforme · accès réservé',
+            badge: 'Mot de passe',
           ),
         ],
       ),
@@ -309,7 +295,6 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
                 const SizedBox(height: 18),
                 if (role == UserRole.candidat) ..._candidateFields(),
                 if (role == UserRole.formateur) ..._formateurFields(),
-                if (role == UserRole.admin) ..._adminFields(),
               ],
             ),
           ),
@@ -337,7 +322,7 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
                           _startFormateur();
                           break;
                         case UserRole.admin:
-                          _startAdmin();
+                          // Ouvre sa propre page : voir _select.
                           break;
                       }
                     },
@@ -416,24 +401,6 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
           style: const TextStyle(color: AppTheme.onFill),
           textCapitalization: TextCapitalization.characters,
           decoration: _darkInput('Code d\'accès formateur'),
-          onChanged: (_) => setState(() {}),
-        ),
-      ];
-
-  List<Widget> _adminFields() => [
-        const Text(
-          'Espace réservé à l\'administration de la plateforme : création et '
-          'gestion des codes d\'accès formateurs.',
-          textAlign: TextAlign.center,
-          style:
-              TextStyle(color: AppTheme.onFillMuted, height: 1.5, fontSize: 13),
-        ),
-        const SizedBox(height: 16),
-        TextField(
-          controller: _codeC,
-          style: const TextStyle(color: AppTheme.onFill),
-          textCapitalization: TextCapitalization.characters,
-          decoration: _darkInput('Code administrateur'),
           onChanged: (_) => setState(() {}),
         ),
       ];

@@ -51,8 +51,9 @@ class AideScreen extends StatelessWidget {
               title: 'Les trois espaces',
               text:
                   'La barre tout en haut permet de passer de l\'espace candidat à '
-                  'l\'espace formateur ou administrateur, sans code. Vos essais '
-                  'restent sur cet appareil.',
+                  'l\'espace formateur, sans code. L\'espace administrateur '
+                  'demande un mot de passe. Vos essais restent sur cet '
+                  'appareil.',
             )
           else
             AccountService.instance != null
@@ -68,7 +69,7 @@ class AideScreen extends StatelessWidget {
                     icon: Icons.workspace_premium_outlined,
                     title: 'Formateur / Administrateur',
                     text:
-                        'Accès réservé par code, depuis la page de démarrage. Le formateur gère '
+                        'Accès réservé, depuis la page de démarrage. Le formateur gère '
                         'ses formations, participants et paiements ; l\'administrateur '
                         'crée les codes d\'accès formateurs.',
                   ),

@@ -36,14 +36,6 @@ class SettingsRepository {
   static const String kFormateurCode = 'formateur_code';
 
   // ============================================================
-  // ADMINISTRATEUR
-  // ============================================================
-
-  static const String kAdminCode = 'admin_code';
-
-  static const String kDefaultAdminCode = 'ADMIN-BF';
-
-  // ============================================================
   // PARTICIPANT / FORMATION
   // ============================================================
 
@@ -228,45 +220,6 @@ class SettingsRepository {
     await remove(kFormateurId);
     await remove(kFormateurName);
     await remove(kFormateurCode);
-  }
-
-  // ============================================================
-  // ADMINISTRATEUR
-  // ============================================================
-
-  Future<String> adminCode() async {
-    final value = await get(kAdminCode);
-
-    if (value == null || value.trim().isEmpty) {
-      return kDefaultAdminCode;
-    }
-
-    return value.trim();
-  }
-
-  Future<bool> checkAdminCode(
-    String input,
-  ) async {
-    final code = await adminCode();
-
-    return input.trim().toUpperCase() == code.trim().toUpperCase();
-  }
-
-  Future<void> setAdminCode(
-    String value,
-  ) async {
-    final code = value.trim();
-
-    if (code.isEmpty) {
-      throw ArgumentError(
-        'Le code administrateur ne peut pas être vide.',
-      );
-    }
-
-    await set(
-      kAdminCode,
-      code,
-    );
   }
 
   // ============================================================

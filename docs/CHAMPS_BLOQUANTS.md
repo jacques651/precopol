@@ -9,6 +9,8 @@ Un champ n'est obligatoire que pour une raison métier notée ici.
 | Créer un compte, se connecter | Adresse e-mail | Identifiant unique du compte |
 | Créer un compte, nouveau mot de passe | Mot de passe (8 caractères) | Protection du compte |
 | Se connecter | Mot de passe | Protection du compte |
+| Espace administrateur | Identifiant, mot de passe | Seul l'administrateur peut entrer |
+| Changer mon mot de passe | Mot de passe actuel, nouveau (8 caractères) deux fois | Protection du compte et erreur de frappe |
 | Confirmer l'adresse, nouveau mot de passe | Code reçu par e-mail | Preuve que l'adresse appartient à la personne |
 | Nouvelle session | Nom de la session | Permet au candidat de reconnaître sa formation |
 | Informations de la formation | Jour et heure de la séance, si l'un des deux est rempli | Une séance sans heure, ou sans jour, induirait le candidat en erreur |

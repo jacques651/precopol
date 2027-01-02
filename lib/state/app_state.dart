@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 
 import '../data/account_service.dart';
+import '../data/admin_account.dart';
 import '../data/content_sync.dart';
 import '../data/repositories/premium_repository.dart';
 import '../data/repositories/settings_repository.dart';
@@ -26,6 +27,9 @@ import '../utils/app_logger.dart';
 /// Entrer dans l'espace Formateur/Admin ne supprime jamais
 /// le profil candidat ni ses données d'entraînement.
 class AppState extends ChangeNotifier {
+  AppState({AdminAccount? admin}) : _admin = admin ?? AdminAccount();
+
+  final AdminAccount _admin;
   final UserRepository _users = UserRepository();
   final SettingsRepository _settings = SettingsRepository();
 
@@ -82,6 +86,8 @@ class AppState extends ChangeNotifier {
   /// Revient à l'espace public. Le profil et l'espace ouvert sont conservés.
   void openEntrance() {
     _atEntrance = true;
+    // Sans serveur, quitter l'espace administrateur le referme.
+    if (!hasServer && _role == UserRole.admin) _role = UserRole.candidat;
     notifyListeners();
   }
 
@@ -154,6 +160,9 @@ class AppState extends ChangeNotifier {
       if (hasServer) {
         _account = await _service!.cached();
         if (!_canUse(_role)) _role = UserRole.candidat;
+      } else if (_role == UserRole.admin) {
+        // Le mot de passe est demandé à chaque ouverture.
+        _role = UserRole.candidat;
       }
     } catch (error, stackTrace) {
       logRecoverableError('app_state', error, stackTrace);
@@ -387,8 +396,14 @@ class AppState extends ChangeNotifier {
   /// Le profil candidat et le nom du formateur sont conservés.
   ///
   /// Renvoie false si le compte n'en a pas le droit.
-  Future<bool> enterAdmin() async {
+  /// Renvoie false si l'accès est refusé. Avec un serveur, le rôle du compte
+  /// suffit ; sans serveur, il faut l'identifiant et le mot de passe.
+  Future<bool> enterAdmin({
+    String identifier = '',
+    String password = '',
+  }) async {
     if (!_canUse(UserRole.admin)) return false;
+    if (!hasServer && !await _admin.check(identifier, password)) return false;
     _role = UserRole.admin;
     _atEntrance = false;
 
