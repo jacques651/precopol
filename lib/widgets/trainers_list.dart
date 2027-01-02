@@ -14,9 +14,12 @@ import '../utils/app_logger.dart';
 /// Formateurs validés, visibles par tous. Le candidat demande à en suivre un ;
 /// si le formateur accepte, il devient l'un de ses membres.
 class TrainersList extends StatefulWidget {
-  const TrainersList({super.key, required this.title});
+  const TrainersList({super.key, required this.title, this.hideEmpty = false});
 
   final Widget title;
+
+  /// Ne rien afficher tant qu'aucun formateur n'est dans la liste.
+  final bool hideEmpty;
 
   @override
   State<TrainersList> createState() => _TrainersListState();
@@ -155,6 +158,9 @@ class _TrainersListState extends State<TrainersList> {
     if (SharingService.instance == null) return const SizedBox.shrink();
     final cards = data?.cards;
     if (cards == null && !failed) return const SizedBox.shrink();
+    if (widget.hideEmpty && (cards ?? const []).isEmpty) {
+      return const SizedBox.shrink();
+    }
     return Padding(
       padding: const EdgeInsets.only(bottom: 32),
       child: Column(
