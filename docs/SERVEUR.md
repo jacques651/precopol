@@ -61,8 +61,10 @@ Avec `serveur.json` à la racine :
    téléchargement.
 
 Les scripts refusent une clé secrète, une adresse absente ou `PUBLIC_TEST`.
-`CONTACT_PUBLIC`, dans `serveur.json`, est l'adresse affichée dans « Conditions et
-confidentialité ». Les codes reçus par e-mail se saisissent dans l'application :
+`CONTACT_PUBLIC`, dans `serveur.json`, est l'adresse ou le téléphone affiché dans
+« Conditions et confidentialité » et sous « Mot de passe oublié ? ».
+`CONTACT_WHATSAPP` y ajoute un numéro WhatsApp, avec l'indicatif (+226). Vides, ils
+ne s'affichent pas. Les codes reçus par e-mail se saisissent dans l'application :
 aucune adresse de retour n'est à régler dans Supabase.
 
 L'application Android s'appelle `bf.precopol.app`. Elle s'installe à côté des
