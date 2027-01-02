@@ -6,6 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:police_concours_bf/data/account_service.dart';
+import 'package:police_concours_bf/data/admin_account.dart';
 import 'package:police_concours_bf/data/app_database.dart';
 import 'package:police_concours_bf/data/repositories/progress_repository.dart';
 import 'package:police_concours_bf/models/account.dart';
@@ -22,6 +23,7 @@ import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 /// Faux serveur Supabase : comptes en mémoire, réseau coupable.
 class _Server {
   String? lastSearch;
+  String? newPassword;
   http.Request? assistantRequest;
   int assistantStatus = 200;
   bool online = true;
@@ -81,6 +83,10 @@ class _Server {
       return body['password'] == 'motdepasse' && profiles.containsKey(id)
           ? json(_session(id))
           : json({'code': 'invalid_credentials', 'msg': 'x'}, 400);
+    }
+    if (path.endsWith('/user') && request.method == 'PUT') {
+      newPassword = (jsonDecode(request.body) as Map)['password'] as String?;
+      return json(_session('admin')['user']);
     }
     if (path.endsWith('/logout')) return http.Response('', 204);
     if (path.endsWith('/profiles')) {
@@ -256,12 +262,27 @@ void main() {
     expect(await state.enterAdmin(), isFalse);
   });
 
+  test('le mot de passe change après vérification de l\'actuel', () async {
+    addProfile('admin', role: 'ADMIN');
+    await signIn('admin');
+    final service = AccountService.instance!;
+    await expectLater(
+        service.changePassword(current: 'faux', next: 'nouveau-secret'),
+        throwsA(isA<AccountException>().having((error) => error.message,
+            'message', 'Le mot de passe actuel est incorrect.')));
+    expect(server.newPassword, isNull);
+    await service.changePassword(current: 'motdepasse', next: 'nouveau-secret');
+    expect(server.newPassword, 'nouveau-secret');
+  });
+
   test('une ancienne session par code n\'ouvre plus rien', () async {
     final service = AccountService.instance;
     AccountService.instance = null;
-    var state = AppState();
+    var state = AppState(
+        admin: AdminAccount(defaultHash: AdminAccount.hash('essai', 'sel')));
     await state.load();
-    expect(await state.enterAdmin(), isTrue);
+    expect(
+        await state.enterAdmin(identifier: 'admin', password: 'essai'), isTrue);
     AccountService.instance = service;
     state = AppState();
     await state.load();

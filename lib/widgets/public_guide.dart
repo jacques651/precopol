@@ -121,7 +121,7 @@ class CommonQuestions extends StatelessWidget {
         'Créer son parcours est gratuit. Certains contenus sont marqués '
             '« Premium » et un formateur peut fixer le prix de sa formation : '
             'vous voyez le montant avant de payer.'
-            '${kPublicTest ? ' Dans cette version de test, tout est ouvert et '
+            '${kPublicTest ? ' Dans cette version de test, tous les contenus sont ouverts et '
                 'aucun paiement n\'est demandé.' : ''}',
     'Comment suivre un formateur ?':
         'Choisissez-le dans la liste « Nos formateurs » et envoyez-lui une '

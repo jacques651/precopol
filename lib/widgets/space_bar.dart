@@ -2,12 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../config/public_test.dart';
-import '../data/account_service.dart';
 import '../data/local_sharing.dart';
 import '../models/enums.dart';
+import '../navigation/open_admin.dart';
 import '../navigation/shell_nav.dart';
-import '../screens/account_screen.dart';
-import '../screens/welcome_screen.dart';
 import '../state/app_state.dart';
 import '../theme/app_theme.dart';
 
@@ -23,20 +21,6 @@ Future<void> openTestTrainer(AppState state) async {
   await state.enterFormateur(
       name: name.isEmpty ? (await LocalSharing().myTrainerCard())!.name : name,
       code: LocalSharing.trainerCode);
-}
-
-/// Seule entrée de l'espace administrateur.
-Future<void> openAdminSpace(AppState state) async {
-  if (!await ShellNav.instance.closePages()) return;
-  if (kPublicTest || state.account?.role == UserRole.admin) {
-    await state.enterAdmin();
-    return;
-  }
-  await ShellNav.instance.navigatorKey.currentState?.push(
-      MaterialPageRoute<void>(
-          builder: (_) => AccountService.instance == null
-              ? const WelcomeScreen()
-              : const AccountScreen()));
 }
 
 /// Rappelle en haut de chaque page l'espace où l'on se trouve. L'espace public

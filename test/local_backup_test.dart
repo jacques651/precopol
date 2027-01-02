@@ -56,14 +56,14 @@ void main() {
     expect(await db.rawQuery('PRAGMA foreign_key_check'), isEmpty);
   });
 
-  test('la clé de l\'assistant et le code admin restent hors de la copie',
+  test('la clé de l\'assistant et le mot de passe admin restent hors de la copie',
       () async {
     await settings.set(SettingsRepository.kApiKey, 'cle-secrete');
-    await settings.setAdminCode('CODE-SECRET');
+    await settings.set('admin_password_hash', 'sel:EMPREINTE');
     await settings.set('content_sync_cursor', '12');
     final copy = await backup.export();
     expect(copy, isNot(contains('cle-secrete')));
-    expect(copy, isNot(contains('CODE-SECRET')));
+    expect(copy, isNot(contains('EMPREINTE')));
 
     await settings.set('content_sync_cursor', '40');
     await backup.restore(copy);

@@ -69,7 +69,7 @@ class AideScreen extends StatelessWidget {
                     icon: Icons.workspace_premium_outlined,
                     title: 'Formateur / Administrateur',
                     text:
-                        'Accès réservé par code, depuis la page de démarrage. Le formateur gère '
+                        'Accès réservé, depuis la page de démarrage. Le formateur gère '
                         'ses formations, participants et paiements ; l\'administrateur '
                         'crée les codes d\'accès formateurs.',
                   ),

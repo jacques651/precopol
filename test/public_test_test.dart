@@ -6,6 +6,7 @@ import 'package:police_concours_bf/config/server_config.dart';
 import 'package:police_concours_bf/data/local_sharing.dart';
 import 'package:police_concours_bf/data/sharing_service.dart';
 import 'package:police_concours_bf/models/enums.dart';
+import 'package:police_concours_bf/screens/admin_login_screen.dart';
 import 'package:police_concours_bf/screens/discover_screen.dart';
 import 'package:police_concours_bf/screens/main_scaffold.dart';
 import 'package:police_concours_bf/screens/welcome_screen.dart';
@@ -54,7 +55,8 @@ class _MemoryState extends AppState {
   }
 
   @override
-  Future<bool> enterAdmin() async {
+  Future<bool> enterAdmin(
+      {String identifier = '', String password = ''}) async {
     _enter(UserRole.admin);
     return true;
   }
@@ -160,6 +162,21 @@ void main() {
     await tester.pump(const Duration(seconds: 5));
   });
 
+  testWidgets('le bouton administrateur demande toujours une connexion',
+      (tester) async {
+    final state = _MemoryState()..openEntrance();
+    await tester.pumpWidget(ChangeNotifierProvider<AppState>.value(
+        value: state, child: const PoliceConcoursApp()));
+    await tester.pump(const Duration(seconds: 1));
+    await tester.tap(find.text('Administrateur'));
+    await tester.pump(const Duration(seconds: 1));
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.byType(AdminLoginScreen), findsOneWidget);
+    expect(state.role, isNot(UserRole.admin));
+    await tester.pumpWidget(const SizedBox());
+    await tester.pump(const Duration(seconds: 5));
+  });
+
   testWidgets('la page de démarrage propose une question d\'essai',
       (tester) async {
     await show(tester, const DiscoverScreen());
@@ -180,7 +197,7 @@ void main() {
     await show(tester, const WelcomeScreen());
     await tester.tap(find.text('Administrateur'));
     await tester.pumpAndSettle();
-    expect(find.text('Code administrateur'), findsOneWidget);
+    expect(find.byType(AdminLoginScreen), findsOneWidget);
     expect(find.textContaining('ADMIN-'), findsNothing);
   });
 }
