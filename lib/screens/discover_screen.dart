@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
@@ -184,9 +186,7 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
                     children: [
                       _brand(),
                       SizedBox(height: wide ? 40 : 28),
-                      _welcome(wide
-                          ? (constraints.maxWidth / 22.5).clamp(34, 48)
-                          : 30),
+                      _welcome(context, constraints.maxWidth),
                       if (wide)
                         Row(
                           crossAxisAlignment: CrossAxisAlignment.start,
@@ -242,27 +242,58 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
         ],
       );
 
-  Widget _welcome(double size) => Semantics(
-        header: true,
-        child: Text(
-          'Bienvenue sur PRECO‑POL, une plateforme de préparation aux '
-          'concours de la Police',
-          style: TextStyle(
-            color: AppTheme.onFill,
-            fontSize: size,
-            height: 1.18,
-            fontWeight: FontWeight.w600,
-            letterSpacing: -0.5,
-          ),
-        ),
-      );
+  /// Le titre est coupé selon le sens, et sa taille suit la largeur : les
+  /// lignes restent équilibrées sur tous les écrans.
+  Widget _welcome(BuildContext context, double width) {
+    final lines = width < 560
+        ? const [
+            'Bienvenue sur PRECO‑POL,',
+            'une plateforme de préparation',
+            'aux concours de la Police',
+          ]
+        : const [
+            'Bienvenue sur PRECO‑POL, une plateforme',
+            'de préparation aux concours de la Police',
+          ];
+    const style = TextStyle(
+      fontFamily: 'Inter',
+      color: AppTheme.onFill,
+      height: 1.25,
+      fontWeight: FontWeight.w600,
+      letterSpacing: -.3,
+    );
+    const sample = 100.0;
+    final painter = TextPainter(
+      text: TextSpan(
+          text: lines.join('\n'), style: style.copyWith(fontSize: sample)),
+      textDirection: TextDirection.ltr,
+    )..layout();
+    final fitted = sample * width / painter.width * .98;
+    painter.dispose();
+    // Avec de très grands caractères, le texte se coupe où il peut.
+    final enlarged = MediaQuery.textScalerOf(context).scale(10) > 10;
+    return Semantics(
+      header: true,
+      child: Text(
+        lines.join(enlarged ? ' ' : '\n'),
+        style: style.copyWith(
+            fontSize: math.min(
+                fitted,
+                width >= 820
+                    ? 38
+                    : width >= 560
+                        ? 32
+                        : 26)),
+      ),
+    );
+  }
 
   Widget _pitch(BuildContext context, double size) => Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            'Sous-officier, officier ou commissaire : révisez à votre rythme, '
-            'seul ou avec un formateur.',
+            'Sous-officier, officier ou commissaire :\n'
+            'révisez à votre rythme, seul ou avec un formateur.',
             style: TextStyle(
                 color: AppTheme.frameText, fontSize: size, height: 1.5),
           ),
