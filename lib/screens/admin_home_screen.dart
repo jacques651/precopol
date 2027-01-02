@@ -8,7 +8,6 @@ import '../config/server_config.dart';
 import '../data/account_service.dart';
 import '../data/repositories/formateur_code_repository.dart';
 import '../data/repositories/participant_repository.dart';
-import '../data/repositories/settings_repository.dart';
 import '../data/repositories/trainer_application_repository.dart';
 import '../data/repositories/user_repository.dart';
 import '../models/formateur_code.dart';
@@ -25,6 +24,7 @@ import '../widgets/page_body.dart';
 import '../widgets/pastel_tile.dart';
 import '../widgets/study_widgets.dart';
 import '../widgets/tile_grid.dart';
+import 'admin_password_screen.dart';
 import 'ai_settings_screen.dart';
 import 'main_scaffold.dart';
 import 'backup_screen.dart';
@@ -43,7 +43,6 @@ class AdminHomeScreen extends StatefulWidget {
 class _AdminHomeScreenState extends State<AdminHomeScreen>
     with SingleTickerProviderStateMixin {
   final FormateurCodeRepository _codeRepo = FormateurCodeRepository();
-  final SettingsRepository _settings = SettingsRepository();
   final UserRepository _userRepo = UserRepository();
   final ParticipantRepository _participantRepo = ParticipantRepository();
   final TrainerApplicationRepository _trainerApplications =
@@ -640,114 +639,16 @@ class _AdminHomeScreenState extends State<AdminHomeScreen>
   }
 
   // ============================================================
-  // CODE ADMINISTRATEUR
+  // MOT DE PASSE ADMINISTRATEUR
   // ============================================================
 
-  Future<void> _changeAdminCode() async {
-    final String current = await _settings.adminCode();
-
-    if (!mounted) {
-      return;
-    }
-
-    final TextEditingController controller = TextEditingController(
-      text: current,
+  Future<void> _changePassword() async {
+    final changed = await Navigator.push<bool>(
+      context,
+      MaterialPageRoute<bool>(builder: (_) => const AdminPasswordScreen()),
     );
-
-    final bool? ok = await showDialog<bool>(
-      context: context,
-      builder: (BuildContext dialogContext) {
-        return AlertDialog(
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(20),
-          ),
-          title: Row(
-            children: [
-              Icon(
-                Icons.security_outlined,
-                color: AppTheme.primary,
-              ),
-              const SizedBox(width: 8),
-              const Text('Code administrateur'),
-            ],
-          ),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(
-                'Modifiez le code d\'accès à l\'espace administrateur :',
-                style: TextStyle(
-                  fontSize: 13,
-                  color: AppTheme.muted,
-                ),
-              ),
-              const SizedBox(height: 12),
-              TextField(
-                controller: controller,
-                textCapitalization: TextCapitalization.characters,
-                obscureText: true,
-                decoration: InputDecoration(
-                  labelText: 'Nouveau code admin',
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  prefixIcon: const Icon(
-                    Icons.key,
-                  ),
-                ),
-              ),
-            ],
-          ),
-          actions: [
-            TextButton(
-              onPressed: () {
-                Navigator.pop(dialogContext, false);
-              },
-              child: const Text('Annuler'),
-            ),
-            FilledButton(
-              onPressed: () {
-                Navigator.pop(dialogContext, true);
-              },
-              style: FilledButton.styleFrom(
-                backgroundColor: AppTheme.fill,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(12),
-                ),
-              ),
-              child: const Text('Enregistrer'),
-            ),
-          ],
-        );
-      },
-    );
-
-    final String newCode = controller.text.trim();
-    controller.dispose();
-
-    if (ok != true || newCode.isEmpty) {
-      return;
-    }
-
-    try {
-      await _settings.setAdminCode(newCode);
-
-      if (!mounted) {
-        return;
-      }
-
-      _showSnackbar(
-        '🔑 Code administrateur mis à jour !',
-      );
-    } catch (e) {
-      if (!mounted) {
-        return;
-      }
-
-      _showSnackbar(
-        'Erreur : $e',
-        color: AppTheme.dangerFill,
-      );
+    if (changed == true && mounted) {
+      _showSnackbar('Votre mot de passe est changé.');
     }
   }
 
@@ -1792,19 +1693,20 @@ Structure des concours :
           // SÉCURITÉ
           // ------------------------------------------------------
 
-          if (!_hasServer)
-            _buildSettingsCard(
-              title: 'Sécurité',
-              icon: Icons.security_outlined,
-              items: [
-                SettingsItem(
-                  title: 'Code administrateur',
-                  subtitle: 'Modifier le code d\'accès admin',
-                  icon: Icons.key,
-                  onTap: _changeAdminCode,
-                ),
-              ],
-            ),
+          _buildSettingsCard(
+            title: 'Sécurité',
+            icon: Icons.security_outlined,
+            items: [
+              SettingsItem(
+                title: 'Changer mon mot de passe',
+                subtitle: _hasServer
+                    ? 'Mot de passe de votre compte'
+                    : 'Valable sur cet appareil',
+                icon: Icons.key,
+                onTap: _changePassword,
+              ),
+            ],
+          ),
 
           const SizedBox(height: 16),
 

@@ -52,3 +52,6 @@ serveur.json
 roles.sql
 schema.sql
 data.sql
+
+# Identifiants par défaut de l'administrateur : jamais dans le dépôt public.
+identifiants-administrateur.txt

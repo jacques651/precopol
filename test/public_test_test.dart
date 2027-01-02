@@ -6,6 +6,7 @@ import 'package:police_concours_bf/config/server_config.dart';
 import 'package:police_concours_bf/data/local_sharing.dart';
 import 'package:police_concours_bf/data/sharing_service.dart';
 import 'package:police_concours_bf/models/enums.dart';
+import 'package:police_concours_bf/screens/admin_login_screen.dart';
 import 'package:police_concours_bf/screens/discover_screen.dart';
 import 'package:police_concours_bf/screens/main_scaffold.dart';
 import 'package:police_concours_bf/screens/welcome_screen.dart';
@@ -54,7 +55,8 @@ class _MemoryState extends AppState {
   }
 
   @override
-  Future<bool> enterAdmin() async {
+  Future<bool> enterAdmin(
+      {String identifier = '', String password = ''}) async {
     _enter(UserRole.admin);
     return true;
   }
@@ -175,7 +177,7 @@ void main() {
     await show(tester, const WelcomeScreen());
     await tester.tap(find.text('Administrateur'));
     await tester.pumpAndSettle();
-    expect(find.text('Code administrateur'), findsOneWidget);
+    expect(find.byType(AdminLoginScreen), findsOneWidget);
     expect(find.textContaining('ADMIN-'), findsNothing);
   });
 }

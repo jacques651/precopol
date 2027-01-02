@@ -75,6 +75,9 @@ abstract class AccountService implements SharingService {
     required String code,
     required String password,
   });
+
+  /// Change le mot de passe du compte ouvert, après vérification de l'actuel.
+  Future<void> changePassword({required String current, required String next});
   Future<Account> updateProfile({
     required String name,
     required Cycle cycle,
@@ -394,6 +397,25 @@ class SupabaseAccountService implements AccountService {
     await _run(
         () => _client.auth.updateUser(UserAttributes(password: password)));
     return _loadAccount();
+  }
+
+  @override
+  Future<void> changePassword({
+    required String current,
+    required String next,
+  }) async {
+    final email = _client.auth.currentUser?.email;
+    if (email == null) {
+      throw const AccountException('Reconnectez-vous.', offline: true);
+    }
+    try {
+      await _run(() =>
+          _client.auth.signInWithPassword(email: email, password: current));
+    } on AccountException catch (error) {
+      if (error.message != _wrongLogin) rethrow;
+      throw const AccountException('Le mot de passe actuel est incorrect.');
+    }
+    await _run(() => _client.auth.updateUser(UserAttributes(password: next)));
   }
 
   @override
@@ -1058,8 +1080,10 @@ class SupabaseAccountService implements AccountService {
       'Serveur injoignable. Vérifiez votre connexion Internet.',
       offline: true);
 
+  static const _wrongLogin = 'Adresse e-mail ou mot de passe incorrect.';
+
   static String _authMessage(AuthException error) => switch (error.code) {
-        'invalid_credentials' => 'Adresse e-mail ou mot de passe incorrect.',
+        'invalid_credentials' => _wrongLogin,
         'user_already_exists' ||
         'email_exists' =>
           'Un compte existe déjà avec cette adresse. Connectez-vous.',
