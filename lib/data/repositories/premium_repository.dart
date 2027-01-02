@@ -1,6 +1,7 @@
 import 'package:sqflite/sqflite.dart';
 import 'package:uuid/uuid.dart';
 
+import '../../models/trainer_terms.dart';
 import '../account_service.dart';
 import '../app_database.dart';
 
@@ -39,9 +40,17 @@ class PremiumStatus {
 
 class PremiumRequest {
   const PremiumRequest(
-      {required this.id, required this.userName, required this.planName});
+      {required this.id,
+      required this.userName,
+      required this.planName,
+      this.price,
+      this.reference = ''});
 
   final String id, userName, planName;
+
+  /// Montant attendu, et référence du paiement notée par le candidat.
+  final num? price;
+  final String reference;
 }
 
 enum PaymentStatus { pending, paid, failed }
@@ -209,6 +218,17 @@ class PremiumRepository {
     });
   }
 
+  /// Numéros sur lesquels payer. Vide sans serveur ou sans compte.
+  Future<PremiumPaymentInfo> paymentInfo() async => PremiumPaymentInfo.fromMap(
+      await AccountService.instance?.premiumPaymentInfo() ?? const {});
+
+  Future<void> savePaymentInfo(PremiumPaymentInfo info) async =>
+      AccountService.instance?.savePremiumPaymentInfo(info);
+
+  /// Référence reçue après le paiement, pour que l'administrateur le retrouve.
+  Future<void> setReference(String reference) async =>
+      AccountService.instance?.setPremiumReference(reference);
+
   /// Vrai si ce compte peut payer en ligne. Demande Internet.
   Future<bool> paymentsOpen() async =>
       await AccountService.instance?.paymentsOpen() ?? false;
@@ -251,7 +271,7 @@ class PremiumRepository {
     } else {
       final db = await AppDatabase.instance.database;
       rows = await db.rawQuery('''
-        SELECT s.id, u.name AS user_name, p.name AS plan_name
+        SELECT s.id, u.name AS user_name, p.name AS plan_name, p.price
         FROM premium_subscriptions s
         INNER JOIN users u ON u.id = s.user_id
         INNER JOIN premium_plans p ON p.id = s.plan_id
@@ -263,7 +283,9 @@ class PremiumRepository {
         PremiumRequest(
             id: row['id'] as String,
             userName: row['user_name'] as String? ?? 'Candidat',
-            planName: row['plan_name'] as String),
+            planName: row['plan_name'] as String,
+            price: row['price'] as num?,
+            reference: row['payment_reference'] as String? ?? ''),
     ];
   }
 

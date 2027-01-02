@@ -86,3 +86,25 @@ class TrainerTerms {
         methods: [for (final m in methods) PaymentMethod(name: m.name)],
       );
 }
+
+/// Où payer le Premium quand l'administrateur valide lui-même les demandes.
+class PremiumPaymentInfo {
+  const PremiumPaymentInfo({this.instructions = '', this.methods = const []});
+
+  static const maxInstructions = 500;
+  static const maxReference = 80;
+
+  final String instructions;
+  final List<PaymentMethod> methods;
+
+  bool get isEmpty => instructions.isEmpty && methods.isEmpty;
+
+  factory PremiumPaymentInfo.fromMap(Map<String, dynamic> map) =>
+      PremiumPaymentInfo(
+        instructions: (map['instructions'] as String?) ?? '',
+        methods: [
+          for (final method in (map['payment_methods'] as List?) ?? const [])
+            PaymentMethod.fromMap((method as Map).cast<String, dynamic>()),
+        ],
+      );
+}

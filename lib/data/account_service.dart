@@ -182,6 +182,13 @@ abstract class AccountService implements SharingService {
   Future<bool> paymentsOpen();
   Future<void> savePaymentsOpen(bool open);
 
+  /// Numéros sur lesquels payer le Premium, affichés par l'administrateur.
+  Future<Map<String, dynamic>> premiumPaymentInfo();
+  Future<void> savePremiumPaymentInfo(PremiumPaymentInfo info);
+
+  /// Référence du paiement, sur la demande en attente de ce compte.
+  Future<void> setPremiumReference(String reference);
+
   /// Prépare le paiement d'une offre, au prix connu du serveur.
   Future<PaymentPage> startPayment(String planId);
 
@@ -923,6 +930,25 @@ class SupabaseAccountService implements AccountService {
   Future<void> savePaymentsOpen(bool open) => _run(() => _client
       .from('payment_settings')
       .update({'enabled': open}).eq('only_row', true));
+
+  @override
+  Future<Map<String, dynamic>> premiumPaymentInfo() async => _client
+              .auth.currentUser ==
+          null
+      ? const {}
+      : await _run(() => _client.from('payment_settings').select().single());
+
+  @override
+  Future<void> savePremiumPaymentInfo(PremiumPaymentInfo info) =>
+      _run(() => _client.rpc<void>('save_premium_payment_info', params: {
+            'new_instructions': info.instructions.trim(),
+            'new_methods': [for (final m in info.methods) m.toMap()],
+          }));
+
+  @override
+  Future<void> setPremiumReference(String reference) =>
+      _run(() => _client.rpc<void>('set_premium_reference',
+          params: {'reference': reference.trim()}));
 
   @override
   Future<PaymentPage> startPayment(String planId) async {

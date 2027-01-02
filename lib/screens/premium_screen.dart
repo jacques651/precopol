@@ -5,9 +5,11 @@ import '../config/public_test.dart';
 import '../data/account_service.dart';
 import '../data/repositories/premium_repository.dart';
 import '../state/app_state.dart';
+import '../models/trainer_terms.dart';
 import '../theme/app_theme.dart';
 import '../widgets/account_needed.dart';
 import '../widgets/page_body.dart';
+import '../widgets/premium_payment_info.dart';
 import 'payment_screen.dart';
 
 /// Offres Premium et situation du candidat.
@@ -26,6 +28,7 @@ class _PremiumScreenState extends State<PremiumScreen> {
 
   /// Paiement en ligne possible. Faux hors ligne ou sans compte.
   bool _payments = false;
+  PremiumPaymentInfo _info = const PremiumPaymentInfo();
   String? _loadedFor;
 
   @override
@@ -53,6 +56,8 @@ class _PremiumScreenState extends State<PremiumScreen> {
       return;
     }
     try {
+      final info = await _repo.paymentInfo();
+      if (mounted) setState(() => _info = info);
       final open = await _repo.paymentsOpen();
       if (mounted) setState(() => _payments = open);
       if (await _repo.settlePayments()) {
@@ -108,7 +113,9 @@ class _PremiumScreenState extends State<PremiumScreen> {
     final user = context.read<AppState>().user;
     if (user == null || _busy) return;
     setState(() => _busy = true);
-    var message = 'Demande Premium envoyée à l\'administrateur.';
+    var message = _info.methods.isEmpty
+        ? 'Demande Premium envoyée à l\'administrateur.'
+        : 'Demande envoyée. Payez, puis notez la référence reçue.';
     try {
       await _repo.request(userId: user.id, planId: plan.id);
     } catch (error) {
@@ -135,7 +142,8 @@ class _PremiumScreenState extends State<PremiumScreen> {
       if (_status.pending)
         _payments
             ? 'Votre demande est en attente. Vous pouvez aussi payer en ligne.'
-            : 'Votre demande est en attente de validation.'
+            : 'Votre demande est en attente de validation par '
+                'l\'administrateur.'
       else if (until == null && !kPublicTest)
         'Premium améliore l\'autoformation. Il ne donne pas accès aux '
             'formations encadrées.',
@@ -169,6 +177,13 @@ class _PremiumScreenState extends State<PremiumScreen> {
                           message: 'Pour demander le Premium, il faut un '
                               'compte. Vous le retrouverez sur tous vos '
                               'appareils.'),
+                      const SizedBox(height: 16),
+                    ],
+                    if (!needsAccount && !_info.isEmpty) ...[
+                      PremiumPaymentCard(
+                          info: _info,
+                          onReference:
+                              _status.pending ? _repo.setReference : null),
                       const SizedBox(height: 16),
                     ],
                     for (final plan in _plans)

@@ -2,8 +2,10 @@ import 'package:flutter/material.dart';
 
 import '../data/account_service.dart';
 import '../data/repositories/premium_repository.dart';
+import '../models/trainer_terms.dart';
 import '../theme/app_theme.dart';
 import '../widgets/page_body.dart';
+import '../widgets/premium_payment_info.dart';
 
 /// Offres Premium et demandes à valider.
 class PremiumAdminScreen extends StatefulWidget {
@@ -20,6 +22,7 @@ class _PremiumAdminScreenState extends State<PremiumAdminScreen> {
 
   /// Null sans serveur ou hors ligne.
   bool? _paymentsOpen;
+  PremiumPaymentInfo? _info;
   bool _loading = true;
   bool _busy = false;
   String? _error;
@@ -35,11 +38,13 @@ class _PremiumAdminScreenState extends State<PremiumAdminScreen> {
     var pending = _pending;
     var payments = _payments;
     var open = _paymentsOpen;
+    var info = _info;
     try {
       await _repo.refresh();
       pending = await _repo.pendingRequests();
       if (AccountService.instance != null) {
         open = await _repo.paymentsOpen();
+        info = await _repo.paymentInfo();
         payments = await _repo.payments();
       }
     } catch (e) {
@@ -52,6 +57,7 @@ class _PremiumAdminScreenState extends State<PremiumAdminScreen> {
       _pending = pending;
       _payments = payments;
       _paymentsOpen = open;
+      _info = info;
       _error = error;
       _loading = false;
     });
@@ -84,6 +90,12 @@ class _PremiumAdminScreenState extends State<PremiumAdminScreen> {
         benefits: plan.benefits));
   }
 
+  Future<void> _editInfo() async {
+    final info = await showDialog<PremiumPaymentInfo>(
+        context: context, builder: (_) => PremiumPaymentDialog(info: _info!));
+    if (info != null) await _run(() => _repo.savePaymentInfo(info));
+  }
+
   Future<void> _review(PremiumRequest request, bool approved) async {
     final confirmed = await showDialog<bool>(
       context: context,
@@ -91,7 +103,9 @@ class _PremiumAdminScreenState extends State<PremiumAdminScreen> {
         title: Text(approved ? 'Activer le Premium' : 'Refuser la demande'),
         content: Text(approved
             ? '${request.userName} aura accès à « ${request.planName} ». '
-                'Validez seulement après avoir reçu le paiement.'
+                '${request.price == null ? '' : 'Montant attendu : ${request.price!.toStringAsFixed(0)} F. '}'
+                '${request.reference.isEmpty ? '' : 'Référence notée : ${request.reference}. '}'
+                'Validez seulement après avoir vu l\'argent sur votre téléphone.'
             : 'La demande de ${request.userName} sera refusée.'),
         actions: [
           TextButton(
@@ -158,7 +172,14 @@ class _PremiumAdminScreenState extends State<PremiumAdminScreen> {
                         Card(
                             child: ListTile(
                           title: Text(request.userName),
-                          subtitle: Text(request.planName),
+                          subtitle: Text([
+                            request.planName,
+                            if (request.price != null)
+                              '${request.price!.toStringAsFixed(0)} F',
+                            request.reference.isEmpty
+                                ? 'Sans référence'
+                                : 'Référence ${request.reference}',
+                          ].join(' · ')),
                           trailing: Wrap(children: [
                             IconButton(
                                 tooltip: 'Refuser',
@@ -175,6 +196,25 @@ class _PremiumAdminScreenState extends State<PremiumAdminScreen> {
                                     Icon(Icons.check, color: AppTheme.success)),
                           ]),
                         )),
+                      if (_info != null) ...[
+                        const SizedBox(height: 16),
+                        _heading('Vos numéros de paiement'),
+                        const SizedBox(height: 8),
+                        if (_info!.isEmpty)
+                          Text(
+                              'Aucun numéro. Le candidat ne sait pas encore où '
+                              'payer.',
+                              style: TextStyle(color: AppTheme.danger))
+                        else
+                          PremiumPaymentCard(info: _info!),
+                        Align(
+                          alignment: Alignment.centerLeft,
+                          child: TextButton.icon(
+                              onPressed: _busy ? null : _editInfo,
+                              icon: const Icon(Icons.edit_outlined),
+                              label: const Text('Modifier')),
+                        ),
+                      ],
                       const SizedBox(height: 16),
                       _heading('Offres'),
                       const SizedBox(height: 8),
@@ -196,7 +236,9 @@ class _PremiumAdminScreenState extends State<PremiumAdminScreen> {
                               : (active) => _run(() =>
                                   _repo.setPlanActive(plan.id, active: active)),
                         )),
-                      if (_paymentsOpen != null) ...[
+                      // Caché tant que le paiement en ligne n'est qu'un essai :
+                      // l'ouvrir donnerait le Premium sans argent réel.
+                      if (_paymentsOpen == true || _payments.isNotEmpty) ...[
                         const SizedBox(height: 16),
                         _heading('Paiement en ligne'),
                         const SizedBox(height: 8),

@@ -12,6 +12,7 @@ import 'package:police_concours_bf/screens/past_paper_detail_screen.dart';
 import 'package:police_concours_bf/screens/payment_screen.dart';
 import 'package:police_concours_bf/screens/premium_admin_screen.dart';
 import 'package:police_concours_bf/screens/premium_screen.dart';
+import 'package:police_concours_bf/models/trainer_terms.dart';
 import 'package:police_concours_bf/state/app_state.dart';
 import 'package:provider/provider.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
@@ -43,6 +44,22 @@ class _Server extends Fake implements AccountService {
 
   @override
   Future<void> savePaymentsOpen(bool value) async => open = value;
+
+  Map<String, dynamic> info = const {};
+
+  @override
+  Future<Map<String, dynamic>> premiumPaymentInfo() async => info;
+
+  @override
+  Future<void> savePremiumPaymentInfo(PremiumPaymentInfo value) async =>
+      info = {
+        'instructions': value.instructions,
+        'payment_methods': [for (final m in value.methods) m.toMap()],
+      };
+
+  @override
+  Future<void> setPremiumReference(String reference) async =>
+      requests.last['payment_reference'] = reference;
 
   @override
   Future<PaymentPage> startPayment(String planId) async {
@@ -262,6 +279,42 @@ void main() {
     await tester.tap(find.text('2000 F'), warnIfMissed: false);
     await tester.pump(const Duration(milliseconds: 50));
     expect(server.requests, hasLength(1));
+  });
+
+  testWidgets('sans paiement en ligne : numéro affiché, référence, validation',
+      (tester) async {
+    final server = _Server();
+    AccountService.instance = server;
+    await server.createPremiumPlan(
+        name: 'Mensuel', durationDays: 30, price: 2000);
+
+    await show(tester, const PremiumAdminScreen());
+    await waitFor(tester, find.textContaining('Aucun numéro'));
+    expect(find.text('Orange Money et Moov Money'), findsNothing);
+    await tester.tap(find.text('Modifier'));
+    await waitFor(tester, find.text('Enregistrer'));
+    await tester.enterText(
+        find.widgetWithText(TextField, 'Numéro'), '70 00 00 00');
+    await tester.tap(find.text('Enregistrer'));
+    await waitFor(tester, find.text('Orange Money · 70 00 00 00'));
+
+    await show(tester, const PremiumScreen());
+    await waitFor(tester, find.text('Orange Money · 70 00 00 00'));
+    expect(find.text('Envoyer la référence'), findsNothing);
+    await tester.tap(find.text('2000 F'));
+    await waitFor(tester, find.text('Envoyer la référence'));
+    await tester.enterText(find.byType(TextField), 'MP123');
+    await tester.tap(find.text('Envoyer la référence'));
+    await waitFor(tester, find.textContaining('Référence envoyée'));
+    expect(server.requests.single['payment_reference'], 'MP123');
+
+    await show(tester, const PremiumAdminScreen());
+    await waitFor(tester, find.textContaining('Référence MP123'));
+    await tester.tap(find.byTooltip('Activer'));
+    await waitFor(tester, find.textContaining('Référence notée : MP123'));
+    await tester.tap(find.text('Activer'));
+    await waitFor(tester, find.text('Aucune demande.'));
+    expect(server.requests.single['status'], 'ACTIVE');
   });
 
   testWidgets('le paiement en ligne active le Premium après vérification',
