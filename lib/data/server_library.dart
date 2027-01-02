@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'dart:io';
+import 'dart:math' show min;
 import 'dart:typed_data';
 
 import 'package:flutter/foundation.dart' show kIsWeb;
@@ -31,6 +32,9 @@ class ServerLibrary extends LibraryService {
   static const _listKey = 'mediatheque_liste';
   static const _pageSize = 500;
 
+  /// Android refuse de relire une valeur de plus de 2 Mo.
+  static const _chunk = 500000;
+
   /// 25 Mo sur une connexion mobile lente.
   static const _fileTimeout = Duration(minutes: 10);
 
@@ -48,13 +52,16 @@ class ServerLibrary extends LibraryService {
   // ------------------------------------------------------------- Lecture
 
   @override
-  Future<Libraries> load() async {
+  Future<Libraries> load([LibrarySpace space = LibrarySpace.files]) async {
     final me = await _me();
     try {
       final rows = {
         'sections': await _all('library_sections'),
         'folders': await _all('library_folders'),
         'files': await _all('library_files'),
+        // Les textes des contenus ne sont lus que sur leur page.
+        if (space != LibrarySpace.files)
+          'items': await _all('library_items', space),
       };
       rows['trainers'] = rows['sections']!.any((s) => s['trainer_id'] != null)
           ? (await _run(() => _client.rpc<List<dynamic>>('library_trainers')))
@@ -65,38 +72,43 @@ class ServerLibrary extends LibraryService {
         await _nameProposers(rows['files']!);
         await _clearOrphans();
       }
-      await _keep(me, rows);
-      return _libraries(me, rows, premiumOpen: await PremiumAccess.isOpen());
+      await _keep(me, rows, space);
+      return _libraries(me, rows, space,
+          premiumOpen: await PremiumAccess.isOpen());
     } on AccountException catch (error) {
       if (!error.offline) rethrow;
-      final saved = await _saved(me);
+      final saved = await _saved(me, space);
       if (saved == null) rethrow;
-      return _libraries(me, saved,
+      return _libraries(me, saved, space,
           offline: true, premiumOpen: await PremiumAccess.isOpen());
     }
   }
 
   /// Le serveur limite chaque réponse : la table est lue par morceaux.
-  Future<List<Map<String, dynamic>>> _all(String table) async {
+  Future<List<Map<String, dynamic>>> _all(String table,
+      [LibrarySpace? space]) async {
     final rows = <Map<String, dynamic>>[];
     while (true) {
-      final page = await _run(() => _client
-          .from(table)
-          .select()
-          .retry(enabled: false)
-          .order('id', ascending: true)
-          .range(rows.length, rows.length + _pageSize - 1));
+      final page = await _run(() {
+        final all = _client.from(table).select();
+        return (space == null ? all : all.eq('space', space.code))
+            .retry(enabled: false)
+            .order('id', ascending: true)
+            .range(rows.length, rows.length + _pageSize - 1);
+      });
       rows.addAll(page);
       if (page.length < _pageSize) return rows;
     }
   }
 
-  static Libraries _libraries(
-          Account me, Map<String, List<Map<String, dynamic>>> rows,
+  static Libraries _libraries(Account me,
+          Map<String, List<Map<String, dynamic>>> rows, LibrarySpace space,
           {bool offline = false, required bool premiumOpen}) =>
       Libraries.from(
         viewerId: me.id,
         role: me.role,
+        space: space,
+        items: (rows['items'] ?? const []).map(LibraryItem.fromMap),
         offline: offline,
         premiumOpen: premiumOpen,
         sections: rows['sections']!.map(LibrarySection.fromMap),
@@ -162,9 +174,12 @@ class ServerLibrary extends LibraryService {
 
   // ------------------------------------------- Copie gardée sur l'appareil
 
-  Future<void> _keep(
-      Account me, Map<String, List<Map<String, dynamic>>> rows) async {
-    await _settings.set(_listKey, jsonEncode({'account': me.id, ...rows}));
+  Future<void> _keep(Account me, Map<String, List<Map<String, dynamic>>> rows,
+      LibrarySpace space) async {
+    final items = rows['items'];
+    await _settings.set(
+        _listKey, jsonEncode({'account': me.id, ...rows}..remove('items')));
+    if (items != null) await _keepItems(me, space, items);
     if (kIsWeb) return;
     // Les fichiers retirés de la médiathèque quittent aussi l'appareil.
     final known = {for (final row in rows['files']!) row['id']};
@@ -180,7 +195,8 @@ class ServerLibrary extends LibraryService {
   }
 
   /// Dernière liste de ce compte. Celle d'un autre compte n'est pas montrée.
-  Future<Map<String, List<Map<String, dynamic>>>?> _saved(Account me) async {
+  Future<Map<String, List<Map<String, dynamic>>>?> _saved(
+      Account me, LibrarySpace space) async {
     final raw = await _settings.get(_listKey);
     if (raw == null) return null;
     final saved = jsonDecode(raw) as Map<String, dynamic>;
@@ -188,7 +204,46 @@ class ServerLibrary extends LibraryService {
     return {
       for (final key in ['sections', 'folders', 'files', 'trainers'])
         key: (saved[key] as List).cast<Map<String, dynamic>>(),
+      if (space != LibrarySpace.files) 'items': await _savedItems(me, space),
     };
+  }
+
+  static String _itemsKey(LibrarySpace space, int part) =>
+      'contenus_${space.code}_$part';
+
+  /// Rangés par morceaux. Un morceau vide marque la fin.
+  Future<void> _keepItems(
+      Account me, LibrarySpace space, List<Map<String, dynamic>> items) async {
+    final text = jsonEncode({'account': me.id, 'items': items});
+    var part = 0;
+    for (var start = 0; start < text.length;) {
+      var end = min(start + _chunk, text.length);
+      // Un emoji occupe deux places : il n'est pas coupé.
+      if (end < text.length && text.codeUnitAt(end - 1) & 0xFC00 == 0xD800) {
+        end--;
+      }
+      await _settings.set(_itemsKey(space, part++), text.substring(start, end));
+      start = end;
+    }
+    await _settings.set(_itemsKey(space, part), '');
+  }
+
+  Future<List<Map<String, dynamic>>> _savedItems(
+      Account me, LibrarySpace space) async {
+    final text = StringBuffer();
+    for (var i = 0;; i++) {
+      final part = await _settings.get(_itemsKey(space, i));
+      if (part == null || part.isEmpty) break;
+      text.write(part);
+    }
+    try {
+      final saved = jsonDecode('$text') as Map<String, dynamic>;
+      if (saved['account'] != me.id) return const [];
+      return (saved['items'] as List).cast<Map<String, dynamic>>();
+    } on FormatException {
+      // Jamais ouverte en ligne, ou copie coupée en route.
+      return const [];
+    }
   }
 
   Future<Directory> _cacheFolder() async =>
@@ -254,6 +309,8 @@ class ServerLibrary extends LibraryService {
                   'name': name,
                   'position': first + index,
                   'trainer_id': library.trainerId,
+                  if (library.space != LibrarySpace.files)
+                    'space': library.space.code,
                 },
             ]),
         messages: _sectionErrors);
@@ -291,20 +348,28 @@ class ServerLibrary extends LibraryService {
   }
 
   @override
-  Future<void> renameFolder(LibraryFolder folder, String name) =>
-      _rename('library_folders', folder.id, name, _folderErrors);
+  Future<void> renameFolder(LibraryFolder folder, String name,
+          {String? sectionId}) =>
+      _rename('library_folders', folder.id, name, {
+        ..._folderErrors,
+        '23503': 'Cette rubrique n\'existe plus.',
+      }, {
+        if (sectionId != null && sectionId != folder.sectionId)
+          'section_id': sectionId,
+      });
 
   @override
   Future<void> deleteFolder(LibraryFolder folder) =>
       _deleteRow('library_folders', folder.id, _folderErrors);
 
-  Future<void> _rename(String table, String id, String name,
-      Map<String, String> messages) async {
+  Future<void> _rename(
+      String table, String id, String name, Map<String, String> messages,
+      [Map<String, String> place = const {}]) async {
     final clean = LibraryService.cleanName(name);
     await _change(
         () async => await _client
             .from(table)
-            .update({'name': clean})
+            .update({'name': clean, ...place})
             .eq('id', id)
             .select('id'),
         messages);
@@ -316,6 +381,33 @@ class ServerLibrary extends LibraryService {
           () async =>
               await _client.from(table).delete().eq('id', id).select('id'),
           messages);
+
+  // ------------------------------------------------------------ Contenus
+
+  @override
+  Future<void> saveItem(LibrarySpace space,
+      {String? id,
+      required String sectionId,
+      String? folderId,
+      required String title,
+      required Map<String, dynamic> body}) async {
+    final row = {
+      'section_id': sectionId,
+      'folder_id': folderId,
+      'title': title.trim(),
+      'body': body,
+    };
+    final table = _client.from('library_items');
+    await _change(
+        () async => id == null
+            ? await table.insert({...row, 'space': space.code}).select('id')
+            : await table.update(row).eq('id', id).select('id'),
+        _placeErrors);
+  }
+
+  @override
+  Future<void> deleteItem(LibraryItem item) =>
+      _deleteRow('library_items', item.id);
 
   // ------------------------------------------------------------ Fichiers
 

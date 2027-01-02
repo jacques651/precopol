@@ -12,6 +12,8 @@ import '../widgets/page_body.dart';
 import '../widgets/reload_on_nav.dart';
 import '../widgets/study_widgets.dart';
 import 'theme_screen.dart';
+import '../models/library.dart';
+import '../widgets/trainer_contents_card.dart';
 
 /// Cours du candidat : les thèmes de son concours, par matière.
 class CoursesScreen extends StatefulWidget {
@@ -38,6 +40,8 @@ class _CoursesScreenState extends State<CoursesScreen>
           child: ListView(
             padding: const EdgeInsets.fromLTRB(24, 28, 24, 28),
             children: [
+              const TrainerContentsCard(LibrarySpace.courses,
+                  margin: EdgeInsets.only(bottom: 20)),
               if (data != null) ...[
                 if (data!.isEmpty)
                   const StudyCard(

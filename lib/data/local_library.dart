@@ -70,7 +70,7 @@ class LocalLibrary extends LibraryService {
           }));
 
   @override
-  Future<Libraries> load() async {
+  Future<Libraries> load([LibrarySpace space = LibrarySpace.files]) async {
     final all = await _all();
     final trainer = LocalSharing.authorIdFor(UserRole.formateur);
     final reads = {
@@ -84,6 +84,7 @@ class LocalLibrary extends LibraryService {
         ? (await UserRepository().currentUser())?.name
         : null;
     return Libraries.from(
+      space: space,
       viewerId: all.viewerId,
       role: all.role,
       premiumOpen: await PremiumAccess.isOpen(),
@@ -204,15 +205,23 @@ class LocalLibrary extends LibraryService {
   }
 
   @override
-  Future<void> renameFolder(LibraryFolder folder, String name) async {
+  Future<void> renameFolder(LibraryFolder folder, String name,
+      {String? sectionId}) async {
     final all = await _all();
     final current = _ownFolder(all, folder.id);
     final clean = LibraryService.cleanName(name);
-    _checkFolderName(all, current.sectionId, clean, except: current.id);
+    final target = all.ownSection(sectionId ?? current.sectionId).id;
+    _checkFolderName(all, target, clean, except: current.id);
+    final place = {'section_id': target};
     await _save(all, folders: [
       for (final f in all.folders)
         f.id == current.id
-            ? LibraryFolder.fromMap({...f.toMap(), 'name': clean})
+            ? LibraryFolder.fromMap({...f.toMap(), 'name': clean, ...place})
+            : f,
+    ], files: [
+      for (final f in all.files)
+        f.folderId == current.id
+            ? LibraryFile.fromMap({...f.toMap(), ...place})
             : f,
     ]);
   }

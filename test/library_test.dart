@@ -88,7 +88,7 @@ void main() {
       await library.acceptFile(common.proposals.single, sectionId: orders.id);
       common = (await be(UserRole.formateur)).common;
       final file = common.filesIn(orders.id).single;
-      expect(common.countsOf(orders.id), (folders: 0, files: 1));
+      expect(common.countsOf(orders.id), (folders: 0, contents: 1));
       await expectLater(library.deleteFile(file), fails('autorisation'));
       expect(await library.readFile(file), [1, 2, 3]);
     });
@@ -153,13 +153,21 @@ void main() {
       await add(section.id, 'Décret général.docx', folderId: folder.id);
       await add(section.id, 'Autre.mp3');
       common = (await library.load()).common;
-      expect(common.countsOf(section.id), (folders: 1, files: 2));
+      expect(common.countsOf(section.id), (folders: 1, contents: 2));
       expect(common.filesIn(section.id).single.title, 'Autre');
       expect(common.search('decret GENERAL').single.kind, LibraryKind.word);
       expect(common.search('police').single.title, 'Décret général');
-      expect(common.search('decret', sectionId: 'x'), isEmpty);
       expect(common.search(' '), isEmpty);
       await expectLater(library.deleteFolder(folder), fails('Videz'));
+
+      // Le dossier déplacé emporte son contenu.
+      final other = common.sections.firstWhere((s) => s.id != section.id);
+      await library.renameFolder(folder, folder.name, sectionId: other.id);
+      common = (await library.load()).common;
+      expect(common.filesIn(other.id, folderId: folder.id), hasLength(1));
+      await library.renameFolder(common.foldersOf(other.id).single, folder.name,
+          sectionId: section.id);
+      common = (await library.load()).common;
 
       final file = common.search('decret').single;
       await library.updateFile(file, title: 'Nouveau');
@@ -364,6 +372,55 @@ void main() {
       online = false;
       expect(
           (await library().load()).trainers.single.trainerName, 'Centre Awa');
+    });
+
+    test('les cours du formateur sont à part, et lisibles hors ligne',
+        () async {
+      tables['library_sections']!.add({
+        'id': 's4',
+        'name': 'Droit pénal',
+        'trainer_id': 'moi',
+        'space': 'COURSES'
+      });
+      tables['library_items'] = [
+        for (final n in [1, 2])
+          {
+            'id': 'i$n',
+            'section_id': 's4',
+            'folder_id': null,
+            'title': 'Cours $n',
+            // Plus long qu'un morceau, avec un emoji à chaque coupure possible.
+            'body': {'text': '👮' * 300000},
+            'created_at': '2027-01-02T10:00:00Z',
+          },
+      ];
+      expect((await library().load()).mine!.sections, isEmpty);
+      await library().load(LibrarySpace.courses);
+      online = false;
+      final saved = await library().load(LibrarySpace.courses);
+      expect(saved.offline, isTrue);
+      expect(saved.common.sections, isEmpty);
+      expect(saved.mine!.itemsIn('s4').map((i) => i.title),
+          ['Cours 1', 'Cours 2']);
+      expect(saved.mine!.items.last.text('text'), '👮' * 300000);
+      expect((await library().load(LibrarySpace.cards)).mine!.items, isEmpty);
+      await use('autre');
+      await expectLater(
+          library().load(LibrarySpace.courses), fails('injoignable'));
+    });
+
+    test('une modification refusée par le serveur est annoncée', () async {
+      // Le serveur ignore sans erreur ce que la personne ne peut pas changer.
+      await expectLater(
+          library().saveItem(LibrarySpace.cards,
+              id: 'i1', sectionId: 's4', title: 'T', body: const {}),
+          fails('autorisation'));
+      expect(calls.single, 'PATCH library_items');
+      postgresError = '23503';
+      await expectLater(
+          library().saveItem(LibrarySpace.cards,
+              sectionId: 's4', title: 'T', body: const {}),
+          fails('n\'existe plus'));
     });
 
     test('l\'administrateur efface les fichiers sans propriétaire', () async {

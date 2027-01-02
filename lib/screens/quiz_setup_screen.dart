@@ -8,6 +8,8 @@ import '../state/app_state.dart';
 import '../theme/app_theme.dart';
 import '../widgets/page_body.dart';
 import 'quiz_screen.dart';
+import '../models/library.dart';
+import '../widgets/trainer_contents_card.dart';
 
 /// Module 2 — paramétrage d'une série de QCM (thème + nombre de questions).
 class QuizSetupScreen extends StatefulWidget {
@@ -54,6 +56,8 @@ class _QuizSetupScreenState extends State<QuizSetupScreen> {
               : ListView(
                   padding: const EdgeInsets.all(16),
                   children: [
+                    const TrainerContentsCard(LibrarySpace.questions,
+                        margin: EdgeInsets.only(bottom: 16)),
                     Container(
                       padding: const EdgeInsets.all(16),
                       decoration: BoxDecoration(

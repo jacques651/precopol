@@ -10,6 +10,8 @@ import '../theme/app_theme.dart';
 import '../widgets/page_body.dart';
 import '../widgets/premium_gate.dart';
 import 'past_paper_detail_screen.dart';
+import '../models/library.dart';
+import '../widgets/trainer_contents_card.dart';
 
 /// Module Anciens sujets — liste des annales par année.
 class PastPapersScreen extends StatefulWidget {
@@ -77,59 +79,60 @@ class _PastPapersScreenState extends State<PastPapersScreen> {
         title: const Text('Annales et corrigés'),
       ),
       body: PageBody(
-          child: _loading
-              ? const Center(child: CircularProgressIndicator())
-              : _papers.isEmpty
-                  ? const Center(
-                      child: Text('Aucun sujet disponible pour ce cycle.'))
-                  : Column(
-                      children: [
-                        Padding(
-                          padding: const EdgeInsets.fromLTRB(16, 12, 16, 6),
-                          child: TextField(
-                            controller: _searchCtrl,
-                            decoration: InputDecoration(
-                              hintText: 'Rechercher dans les sujets…',
-                              prefixIcon: const Icon(Icons.search),
-                              suffixIcon: _query.isEmpty
-                                  ? null
-                                  : IconButton(
-                                      icon: const Icon(Icons.clear),
-                                      onPressed: () {
-                                        _searchCtrl.clear();
-                                        setState(() => _query = '');
-                                      }),
-                              border: OutlineInputBorder(
-                                  borderRadius: BorderRadius.circular(12)),
-                              isDense: true,
-                            ),
-                            onChanged: (v) => setState(() => _query = v),
-                          ),
-                        ),
-                        Expanded(
-                          child: _filtered.isEmpty
-                              ? const Center(child: Text('Aucun résultat.'))
-                              : ListView(
-                                  padding:
-                                      const EdgeInsets.fromLTRB(16, 4, 16, 16),
-                                  children: [
-                                    for (final y in years) ...[
-                                      Padding(
-                                        padding: const EdgeInsets.only(
-                                            top: 8, bottom: 6),
-                                        child: Text('Session $y',
-                                            style: TextStyle(
-                                                fontSize: 16,
-                                                fontWeight: FontWeight.w800,
-                                                color: AppTheme.primary)),
-                                      ),
-                                      for (final p in byYear[y]!) _card(p),
-                                    ],
-                                  ],
+          child: TrainerContentsCard.above(LibrarySpace.papers,
+              child: _loading
+                  ? const Center(child: CircularProgressIndicator())
+                  : _papers.isEmpty
+                      ? const Center(
+                          child: Text('Aucun sujet disponible pour ce cycle.'))
+                      : Column(
+                          children: [
+                            Padding(
+                              padding: const EdgeInsets.fromLTRB(16, 12, 16, 6),
+                              child: TextField(
+                                controller: _searchCtrl,
+                                decoration: InputDecoration(
+                                  hintText: 'Rechercher dans les sujets…',
+                                  prefixIcon: const Icon(Icons.search),
+                                  suffixIcon: _query.isEmpty
+                                      ? null
+                                      : IconButton(
+                                          icon: const Icon(Icons.clear),
+                                          onPressed: () {
+                                            _searchCtrl.clear();
+                                            setState(() => _query = '');
+                                          }),
+                                  border: OutlineInputBorder(
+                                      borderRadius: BorderRadius.circular(12)),
+                                  isDense: true,
                                 ),
-                        ),
-                      ],
-                    )),
+                                onChanged: (v) => setState(() => _query = v),
+                              ),
+                            ),
+                            Expanded(
+                              child: _filtered.isEmpty
+                                  ? const Center(child: Text('Aucun résultat.'))
+                                  : ListView(
+                                      padding: const EdgeInsets.fromLTRB(
+                                          16, 4, 16, 16),
+                                      children: [
+                                        for (final y in years) ...[
+                                          Padding(
+                                            padding: const EdgeInsets.only(
+                                                top: 8, bottom: 6),
+                                            child: Text('Session $y',
+                                                style: TextStyle(
+                                                    fontSize: 16,
+                                                    fontWeight: FontWeight.w800,
+                                                    color: AppTheme.primary)),
+                                          ),
+                                          for (final p in byYear[y]!) _card(p),
+                                        ],
+                                      ],
+                                    ),
+                            ),
+                          ],
+                        ))),
     );
   }
 

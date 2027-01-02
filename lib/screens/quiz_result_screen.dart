@@ -17,7 +17,11 @@ class QuizResultScreen extends StatelessWidget {
     required this.correct,
     required this.categoryName,
     this.themeValidated,
+    this.again,
   });
+
+  /// Recommence la même série, quand elle n'entre pas dans les révisions.
+  final WidgetBuilder? again;
 
   /// Seulement pour le test d'un thème.
   final bool? themeValidated;
@@ -67,13 +71,14 @@ class QuizResultScreen extends StatelessWidget {
                       color: AppTheme.ink, fontWeight: FontWeight.w600)),
             ],
             const Spacer(),
-            if (correct < total) ...[
+            if (again != null || correct < total) ...[
               OutlinedButton(
                 onPressed: () => Navigator.pushReplacement(
                     context,
                     MaterialPageRoute(
-                        builder: (_) => const QuizScreen.mistakes())),
-                child: const Text('Revoir mes erreurs'),
+                        builder: again ?? (_) => const QuizScreen.mistakes())),
+                child:
+                    Text(again == null ? 'Revoir mes erreurs' : 'Recommencer'),
               ),
               const SizedBox(height: 10),
             ],
