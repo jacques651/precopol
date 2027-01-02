@@ -18,11 +18,16 @@ class AccountScreen extends StatefulWidget {
   const AccountScreen({
     super.key,
     this.create = false,
+    this.space = UserRole.candidat,
     this.emailEnabled = ServerConfig.emailEnabled,
   });
 
   /// Ouvre directement la création de compte.
   final bool create;
+
+  /// Espace que la personne veut ouvrir. Un compte administrateur ne se crée
+  /// pas ici, et le concours n'est demandé qu'à un candidat.
+  final UserRole space;
 
   final bool emailEnabled;
 
@@ -110,6 +115,12 @@ class _AccountScreenState extends State<AccountScreen> {
         case _Step.signIn:
           account = await service.signIn(
               email: _email.text, password: _password.text);
+          if (widget.space == UserRole.admin &&
+              account.role != UserRole.admin) {
+            await service.signOut();
+            throw const AccountException(
+                'Ce compte n\'est pas celui d\'un administrateur.');
+          }
         case _Step.signUp:
           account = await service.signUp(
             email: _email.text,
@@ -155,6 +166,8 @@ class _AccountScreenState extends State<AccountScreen> {
   }
 
   String get _title => switch (_step) {
+        _Step.signIn when widget.space == UserRole.admin =>
+          'Espace administrateur',
         _Step.signIn => 'Se connecter',
         _Step.signUp => 'Créer un compte',
         _Step.confirm => 'Confirmer votre adresse',
@@ -170,6 +183,11 @@ class _AccountScreenState extends State<AccountScreen> {
       };
 
   String get _intro => switch (_step) {
+        _Step.signIn when widget.space == UserRole.admin =>
+          'Cette page est réservée à l\'administrateur de PRECO-POL.',
+        _Step.signUp when widget.space == UserRole.formateur =>
+          'Créez d\'abord votre compte. Vous remplirez ensuite votre demande '
+              'de formateur.',
         _Step.signIn => 'Utilisez l\'adresse et le mot de passe de votre '
             'compte PRECO-POL.',
         _Step.signUp => 'Votre parcours et vos résultats sur cet appareil '
@@ -200,7 +218,7 @@ class _AccountScreenState extends State<AccountScreen> {
                 _field(_name, 'Nom et prénom',
                     capitalization: TextCapitalization.words,
                     autofill: AutofillHints.name),
-                ..._contest(),
+                if (widget.space == UserRole.candidat) ..._contest(),
               ],
               if (asksEmail)
                 _field(_email, 'Adresse e-mail',
@@ -237,16 +255,17 @@ class _AccountScreenState extends State<AccountScreen> {
 
   List<Widget> _links() => [
         if (_step == _Step.signIn) ...[
-          TextButton(
-            onPressed: _busy ? null : () => _go(_Step.signUp),
-            child: const Text('Pas encore de compte ? Créer un compte'),
-          ),
+          if (widget.space != UserRole.admin)
+            TextButton(
+              onPressed: _busy ? null : () => _go(_Step.signUp),
+              child: const Text('Pas encore de compte ? Créer un compte'),
+            ),
           if (widget.emailEnabled)
             TextButton(
               onPressed: _busy ? null : () => _go(_Step.forgot),
               child: const Text('Mot de passe oublié'),
             )
-          else
+          else if (widget.space != UserRole.admin)
             Text(
               'Mot de passe oublié ? Contactez l\'administrateur.',
               textAlign: TextAlign.center,

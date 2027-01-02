@@ -6,6 +6,7 @@ import '../config/public_test.dart';
 import '../data/account_service.dart';
 import '../data/repositories/settings_repository.dart';
 import '../data/repositories/trainer_application_repository.dart';
+import '../models/enums.dart';
 import '../models/trainer_card.dart';
 import '../state/app_state.dart';
 import '../theme/app_theme.dart';
@@ -58,7 +59,8 @@ class _TrainerApplicationScreenState extends State<TrainerApplicationScreen> {
     final state = context.read<AppState>();
     final navigator = Navigator.of(context);
     await navigator.push(
-        MaterialPageRoute<void>(builder: (_) => AccountScreen(create: create)));
+        MaterialPageRoute<void>(builder: (_) =>
+            AccountScreen(create: create, space: UserRole.formateur)));
     if (state.account == null || !navigator.mounted) return;
     await navigator.push(MaterialPageRoute<void>(
         builder: (_) => const TrainerApplicationScreen()));

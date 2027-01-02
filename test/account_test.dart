@@ -391,6 +391,25 @@ void main() {
       expect(find.text('Centre issa'), findsOneWidget);
     });
 
+    testWidgets('administrateur : connexion seule, sans création de compte',
+        (tester) async {
+      await show(tester, const AccountScreen(space: UserRole.admin));
+      expect(find.text('Espace administrateur'), findsOneWidget);
+      expect(find.textContaining('Créer un compte'), findsNothing);
+      expect(find.text('Type de concours'), findsNothing);
+    });
+
+    testWidgets('le concours n\'est demandé qu\'au candidat', (tester) async {
+      await show(tester, const AccountScreen(create: true));
+      expect(find.text('Type de concours'), findsOneWidget);
+      await tester.pumpWidget(const SizedBox());
+      await show(
+          tester, const AccountScreen(create: true, space: UserRole.formateur));
+      expect(find.text('Type de concours'), findsNothing);
+      expect(find.text('Cycle préparé'), findsNothing);
+      expect(find.text('Nom et prénom'), findsOneWidget);
+    });
+
     testWidgets('la création vérifie les champs avant l\'envoi',
         (tester) async {
       await show(tester, const AccountScreen(create: true));

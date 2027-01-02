@@ -19,6 +19,7 @@ Future<void> openAdminSpace(AppState state) async {
     return;
   }
   ShellNav.instance.navigatorKey.currentState?.push(MaterialPageRoute<void>(
-      builder: (_) =>
-          state.hasServer ? const AccountScreen() : const AdminLoginScreen()));
+      builder: (_) => state.hasServer
+          ? const AccountScreen(space: UserRole.admin)
+          : const AdminLoginScreen()));
 }
