@@ -78,52 +78,57 @@ void main() {
     expect(SharingService.instance, kPublicTest ? isA<LocalSharing>() : isNull);
   });
 
-  testWidgets('la page de démarrage montre les trois espaces en test public',
+  testWidgets('la page publique explique les concours, les étapes et les prix',
       (tester) async {
     await show(tester, const DiscoverScreen());
-    for (final space in ['candidat', 'formateur', 'administrateur']) {
-      expect(find.text('Espace $space'),
-          kPublicTest ? findsOneWidget : findsNothing);
+    for (final text in [
+      'Concours direct',
+      'Concours professionnel',
+      'Vous êtes candidat',
+      'Vous êtes formateur',
+      'Est-ce gratuit ?',
+    ]) {
+      await tester.scrollUntilVisible(find.text(text), 200);
     }
-    expect(find.text('Accès Formateur / Administrateur'),
-        kPublicTest ? findsNothing : findsOneWidget);
+    await tester.ensureVisible(find.text('Est-ce gratuit ?'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Est-ce gratuit ?'));
+    await tester.pumpAndSettle();
+    expect(
+        find.textContaining('Créer son parcours est gratuit'), findsOneWidget);
+    expect(tester.takeException(), isNull);
   });
 
-  test('dans la version normale, la barre suit les droits du compte', () {
-    int count(UserRole? account) =>
-        openSpaces(test: false, account: account).length;
-    expect(count(null), 1);
-    expect(count(UserRole.candidat), 1);
-    expect(count(UserRole.formateur), 2);
-    expect(count(UserRole.admin), 3);
-  });
-
-  testWidgets('la barre passe d\'un espace à l\'autre sans code',
+  testWidgets('seul le bouton administrateur est dans la barre publique',
       (tester) async {
     tester.view.devicePixelRatio = 1;
     tester.view.physicalSize = const Size(360, 740);
     addTearDown(tester.view.reset);
-    final state = _MemoryState();
+    final state = _MemoryState()..openEntrance();
     await tester.pumpWidget(ChangeNotifierProvider<AppState>.value(
       value: state,
       child: const MaterialApp(home: SpaceBar(child: SizedBox())),
     ));
-    if (!kPublicTest) {
-      expect(find.text('Formateur'), findsNothing);
-      return;
+    expect(find.text('Espace public'), findsOneWidget);
+    expect(find.text('Administrateur'), findsOneWidget);
+    for (final gone in ['Public', 'Candidat', 'Formateur']) {
+      expect(find.text(gone), findsNothing);
     }
-    expect(find.text('Vous êtes dans l\'espace candidat'), findsOneWidget);
-    await tester.tap(find.text('Formateur'));
+    await state.switchToCandidat();
     await tester.pump();
-    expect(find.text('Vous êtes dans l\'espace formateur'), findsOneWidget);
-    await tester.tap(find.text('Administrateur'));
+    expect(find.text('Espace candidat'), findsOneWidget);
+    expect(find.text('Administrateur'), findsNothing);
+    await tester.tap(find.text('Accueil public'));
     await tester.pump();
-    expect(
-        find.text('Vous êtes dans l\'espace administrateur'), findsOneWidget);
-    await tester.tap(find.text('Public'));
-    await tester.pump();
-    expect(find.text('Vous êtes dans l\'espace public'), findsOneWidget);
+    expect(find.text('Espace public'), findsOneWidget);
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('en test, le formateur entre sans attendre de validation',
+      (tester) async {
+    final state = _MemoryState()..openEntrance();
+    await openTestTrainer(state);
+    expect(state.role == UserRole.formateur, kPublicTest);
   });
 
   testWidgets('un contenu Premium est ouvert en test public', (tester) async {

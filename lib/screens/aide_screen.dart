@@ -50,9 +50,10 @@ class AideScreen extends StatelessWidget {
               icon: Icons.workspace_premium_outlined,
               title: 'Les trois espaces',
               text:
-                  'La barre tout en haut permet de passer de l\'espace candidat à '
-                  'l\'espace formateur ou administrateur, sans code. Vos essais '
-                  'restent sur cet appareil.',
+                  'Le bouton « Accueil public », tout en haut, ramène au choix '
+                  'entre candidat et formateur. L\'espace administrateur est '
+                  'réservé à l\'administrateur. Vos essais restent sur cet '
+                  'appareil.',
             )
           else
             AccountService.instance != null
