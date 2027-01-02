@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../theme/app_theme.dart';
+import 'page_body.dart';
 
 /// Accueil d'un espace : le ciel, le disque, puis le contenu.
 ///
@@ -14,9 +15,13 @@ class SkyPage extends StatefulWidget {
     this.ratioLabel,
     this.trailing,
     this.actions = const [],
+    this.compact = false,
   });
 
   final String title;
+
+  /// Un ciel bas sur ordinateur, quand le menu est déjà au-dessus.
+  final bool compact;
 
   /// Hauteur du disque, de 0 à 1, et ce qu'elle signifie.
   final double ratio;
@@ -60,7 +65,14 @@ class _SkyPageState extends State<SkyPage> {
   @override
   Widget build(BuildContext context) {
     final wide = MediaQuery.sizeOf(context).width >= 700;
-    final open = wide ? 128.0 : 150.0;
+    final low = wide && widget.compact;
+    final open = low
+        ? 72.0
+        : wide
+            ? 128.0
+            : widget.compact
+                ? 112.0
+                : 150.0;
     return Scaffold(
       body: LayoutBuilder(
         builder: (context, constraints) => Column(
@@ -70,7 +82,7 @@ class _SkyPageState extends State<SkyPage> {
               child: ConstrainedBox(
                 constraints:
                     BoxConstraints(maxHeight: constraints.maxHeight * .5),
-                child: _sky(wide, open),
+                child: low ? _low(open) : _sky(wide, open),
               ),
             ),
             Expanded(
@@ -79,7 +91,7 @@ class _SkyPageState extends State<SkyPage> {
                 removeTop: true,
                 child: NotificationListener<ScrollNotification>(
                   onNotification: (scroll) =>
-                      _onScroll(scroll, open - kToolbarHeight),
+                      !low && _onScroll(scroll, open - kToolbarHeight),
                   child: widget.child,
                 ),
               ),
@@ -89,6 +101,45 @@ class _SkyPageState extends State<SkyPage> {
       ),
     );
   }
+
+  /// Tout sur une ligne : le titre, l'information et les boutons.
+  Widget _low(double height) => Container(
+        height: height,
+        clipBehavior: Clip.hardEdge,
+        decoration: const BoxDecoration(
+          border: Border(bottom: BorderSide(color: AppTheme.frameAccent)),
+          gradient: LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: AppTheme.sky,
+          ),
+        ),
+        child: PageBody(
+          maxWidth: 1240,
+          child: Stack(
+            children: [
+              const Positioned(left: 24, bottom: 0, child: Sunrise(radius: 52)),
+              Positioned.fill(
+                left: 150,
+                right: 12,
+                child: Row(
+                  children: [
+                    Expanded(child: _title(26)),
+                    if (widget.trailing != null) widget.trailing!(true),
+                    const SizedBox(width: 8),
+                    IconButtonTheme(
+                      data: IconButtonThemeData(
+                          style: IconButton.styleFrom(
+                              foregroundColor: AppTheme.frameIcon)),
+                      child: Row(children: widget.actions),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
 
   Widget _sky(bool wide, double open) {
     final top = MediaQuery.paddingOf(context).top;

@@ -18,6 +18,45 @@ const List<String> _months = [
   'décembre',
 ];
 
+String monthName(DateTime date) => _months[date.month - 1];
+
+/// Par exemple « 12 mars ».
+String dayAndMonth(DateTime date) =>
+    '${date.day == 1 ? '1er' : date.day} ${_months[date.month - 1]}';
+
+/// Pour un graphique, par exemple « 9 nov. ».
+String shortDate(DateTime date) => '${date.day} ${const [
+      'janv.',
+      'févr.',
+      'mars',
+      'avr.',
+      'mai',
+      'juin',
+      'juil.',
+      'août',
+      'sept.',
+      'oct.',
+      'nov.',
+      'déc.'
+    ][date.month - 1]}';
+
+/// Par exemple « Il y a 12 minutes », « Hier à 18:20 » ou « 9 mars à 10:05 ».
+String momentAgo(DateTime date, {DateTime? now}) {
+  final today = now ?? DateTime.now();
+  final minutes = today.difference(date).inMinutes;
+  if (minutes < 1) return 'À l\'instant';
+  if (minutes < 60) return 'Il y a $minutes minute${minutes > 1 ? 's' : ''}';
+  final hour = '${date.hour}:${date.minute.toString().padLeft(2, '0')}';
+  final days = DateTime(today.year, today.month, today.day)
+      .difference(DateTime(date.year, date.month, date.day))
+      .inDays;
+  if (days == 0) {
+    final hours = minutes ~/ 60;
+    return 'Il y a $hours heure${hours > 1 ? 's' : ''}';
+  }
+  return '${days == 1 ? 'Hier' : dayAndMonth(date)} à $hour';
+}
+
 /// Date en toutes lettres, par exemple « 12 mars 2027 ».
 String longDate(DateTime date) =>
     '${date.day == 1 ? '1er' : date.day} ${_months[date.month - 1]} ${date.year}';

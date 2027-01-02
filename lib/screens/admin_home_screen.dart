@@ -23,11 +23,11 @@ import '../state/app_state.dart';
 import '../theme/app_theme.dart';
 import '../widgets/admin_header_bar.dart';
 import '../widgets/admin_loading_skeleton.dart';
-import '../widgets/content_publish_card.dart';
 import '../widgets/horizon.dart';
 import '../widgets/menu_cards.dart';
 import '../widgets/page_body.dart';
 import '../widgets/theme_mode_button.dart';
+import 'admin_dashboard.dart';
 import 'admin_password_screen.dart';
 import 'ai_settings_screen.dart';
 import 'main_scaffold.dart';
@@ -178,7 +178,11 @@ class _AdminHomeScreenState extends State<AdminHomeScreen>
       final participants = await _participantRepo.all();
       var pendingTrainerApplications = _pendingTrainerApplications;
       try {
-        pendingTrainerApplications = await _trainerApplications.pendingCount();
+        // Avec le serveur, le tableau de bord compte lui-même les demandes.
+        if (!_hasServer) {
+          pendingTrainerApplications =
+              await _trainerApplications.pendingCount();
+        }
       } on AccountException {
         // Hors ligne : le reste du tableau de bord s'affiche quand même.
       }
@@ -196,7 +200,8 @@ class _AdminHomeScreenState extends State<AdminHomeScreen>
       });
       ShellNav.instance.facts.value = {
         ...ShellNav.instance.facts.value,
-        'demandes': MenuFact(pending: pendingTrainerApplications),
+        if (!_hasServer)
+          'demandes': MenuFact(pending: pendingTrainerApplications),
         if (!_hasServer && codes.isNotEmpty)
           'formateurs': MenuFact(
               text: 'Codes actifs : $_activeCount. Utilisés : $_usedCount.'),
@@ -742,7 +747,7 @@ Structure des concours :
   @override
   Widget build(BuildContext context) => SectionScaffold(
         pages: [
-          _dashboard(),
+          _hasServer ? AdminDashboardScreen(onLogout: _logout) : _dashboard(),
           _hasServer
               ? _page('Formateurs', const TrainerAccessList())
               : _page('Codes formateur', _buildCodesList(_filteredCodes),
@@ -786,19 +791,15 @@ Structure des concours :
         },
         child: ListView(
           padding: EdgeInsets.zero,
-          children: [
+          children: const [
             PageBody(
               maxWidth: 1240,
               child: Padding(
-                padding: const EdgeInsets.all(20),
+                padding: EdgeInsets.all(20),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    const MenuCards(role: UserRole.admin),
-                    if (_hasServer) ...const [
-                      SizedBox(height: 20),
-                      ContentPublishCard(),
-                    ],
+                    MenuCards(role: UserRole.admin),
                   ],
                 ),
               ),

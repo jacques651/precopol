@@ -9,15 +9,19 @@ class PillTabs extends StatelessWidget {
     required this.labels,
     required this.index,
     required this.onSelected,
+    this.dense = false,
   });
 
   final List<String> labels;
   final int index;
   final ValueChanged<int> onSelected;
 
+  /// Dans le titre d'un cadre.
+  final bool dense;
+
   @override
   Widget build(BuildContext context) => Container(
-        padding: const EdgeInsets.all(4),
+        padding: EdgeInsets.all(dense ? 3 : 4),
         decoration: BoxDecoration(
             color: AppTheme.surfaceAlt,
             borderRadius: BorderRadius.circular(99)),
@@ -36,15 +40,16 @@ class PillTabs extends StatelessWidget {
                       borderRadius: BorderRadius.circular(99),
                       onTap: () => onSelected(i),
                       child: Container(
-                        constraints: const BoxConstraints(minHeight: 40),
-                        padding: const EdgeInsets.symmetric(
-                            horizontal: 14, vertical: 8),
+                        constraints: BoxConstraints(minHeight: dense ? 26 : 40),
+                        padding: EdgeInsets.symmetric(
+                            horizontal: dense ? 11 : 14,
+                            vertical: dense ? 3 : 8),
                         child: Center(
                           widthFactor: 1,
                           child: Text(label,
                               textAlign: TextAlign.center,
                               style: TextStyle(
-                                  fontSize: 14,
+                                  fontSize: dense ? 12.5 : 14,
                                   letterSpacing: 0,
                                   fontWeight: FontWeight.w600,
                                   color: i == index

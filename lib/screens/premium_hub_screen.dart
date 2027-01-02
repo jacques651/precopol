@@ -15,26 +15,38 @@ import 'premium_admin_screen.dart';
 class PremiumHubScreen extends StatefulWidget {
   const PremiumHubScreen({super.key});
 
+  static const subscriptions = 0;
+  static const contents = 1;
+  static const questions = 2;
+
+  /// Onglet affiché. Le tableau de bord le choisit avant d'ouvrir la page.
+  static final ValueNotifier<int> tab = ValueNotifier<int>(subscriptions);
+
   @override
   State<PremiumHubScreen> createState() => _PremiumHubScreenState();
 }
 
 class _PremiumHubScreenState extends State<PremiumHubScreen> {
-  int _index = 0;
   int _waiting = 0;
 
   @override
   void initState() {
     super.initState();
     ShellNav.instance.addListener(_count);
+    PremiumHubScreen.tab.addListener(_onTab);
     _count();
   }
 
   @override
   void dispose() {
     ShellNav.instance.removeListener(_count);
+    PremiumHubScreen.tab
+      ..removeListener(_onTab)
+      ..value = PremiumHubScreen.subscriptions;
     super.dispose();
   }
+
+  void _onTab() => setState(() {});
 
   Future<void> _count() async {
     try {
@@ -64,6 +76,7 @@ class _PremiumHubScreenState extends State<PremiumHubScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final index = PremiumHubScreen.tab.value;
     final short = MediaQuery.sizeOf(context).width < 480;
     return Scaffold(
       appBar: AppBar(title: const Text('Premium')),
@@ -82,16 +95,18 @@ class _PremiumHubScreenState extends State<PremiumHubScreen> {
                     if (SharingService.instance != null)
                       _waiting == 0 ? 'Questions' : 'Questions · $_waiting',
                   ],
-                  index: _index,
-                  onSelected: (i) => setState(() => _index = i),
+                  index: index,
+                  onSelected: (i) => PremiumHubScreen.tab.value = i,
                 ),
               ),
             ),
           ),
           Expanded(
-            child: switch (_index) {
-              0 => const PremiumAdminScreen(embedded: true),
-              1 => const PageBody(child: PremiumContentsAdmin()),
+            child: switch (index) {
+              PremiumHubScreen.subscriptions =>
+                const PremiumAdminScreen(embedded: true),
+              PremiumHubScreen.contents =>
+                const PageBody(child: PremiumContentsAdmin()),
               _ => PageBody(child: AdminQuestions(onWaiting: _show)),
             },
           ),

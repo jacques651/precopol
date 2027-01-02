@@ -10,7 +10,10 @@ import '../theme/app_theme.dart';
 /// L'envoi est volontaire : une erreur de saisie ou une suppression ne part
 /// jamais sans confirmation.
 class ContentPublishCard extends StatefulWidget {
-  const ContentPublishCard({super.key});
+  const ContentPublishCard({super.key, this.compact = false});
+
+  /// Une seule ligne, ou un bouton s'il reste des contenus à envoyer.
+  final bool compact;
 
   @override
   State<ContentPublishCard> createState() => _ContentPublishCardState();
@@ -84,10 +87,43 @@ class _ContentPublishCardState extends State<ContentPublishCard> {
     ].join(' · ');
   }
 
+  Widget _line(ContentChanges? changes, bool pending) {
+    if (changes == null) return const SizedBox.shrink();
+    if (pending) {
+      return FilledButton.icon(
+        onPressed: _busy ? null : () => _publish(changes),
+        style: FilledButton.styleFrom(minimumSize: const Size(64, 40)),
+        icon: const Icon(Icons.cloud_upload_outlined, size: 18),
+        label: Text(_busy
+            ? 'Envoi en cours…'
+            : 'Envoyer aux candidats · ${changes.total}'),
+      );
+    }
+    final held = changes.heldBack;
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Icon(held > 0 ? Icons.cloud_off_outlined : Icons.cloud_done_outlined,
+            size: 18, color: AppTheme.muted),
+        const SizedBox(width: 6),
+        Flexible(
+          child: Text(
+              held > 0
+                  ? '$held contenu${held > 1 ? 's' : ''} à compléter avant '
+                      'l\'envoi'
+                  : 'Les candidats ont vos derniers contenus',
+              style: TextStyle(
+                  fontSize: 12.5, letterSpacing: 0, color: AppTheme.muted)),
+        ),
+      ],
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final changes = _changes;
     final pending = changes != null && changes.total > 0;
+    if (widget.compact) return _line(changes, pending);
     return Card(
       margin: EdgeInsets.zero,
       child: Padding(

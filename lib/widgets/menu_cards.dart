@@ -84,6 +84,47 @@ class MenuCards extends StatelessWidget {
       );
 }
 
+/// Toutes les cartes en trois colonnes serrées, sous le contenu d'un accueil.
+class MenuTiles extends StatelessWidget {
+  const MenuTiles({super.key, required this.role, required this.title});
+
+  final UserRole role;
+  final String title;
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+        builder: (context, constraints) => Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Semantics(
+              header: true,
+              child: Text(title,
+                  style: TextStyle(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w600,
+                      color: AppTheme.muted)),
+            ),
+            const SizedBox(height: 9),
+            CardRows(
+              columns: constraints.maxWidth >= 600
+                  ? 5
+                  : constraints.maxWidth /
+                              MediaQuery.textScalerOf(context).scale(1) <
+                          250
+                      ? 2
+                      : 3,
+              gap: 10,
+              children: [
+                for (final group in menuFor(role))
+                  for (final card in group.cards)
+                    _Card(card: card, written: false, tall: true, short: true),
+              ],
+            ),
+          ],
+        ),
+      );
+}
+
 /// L'information d'une carte : celle du moment, sinon sa description.
 Widget _withFact(
         MenuCard card, Widget Function(String text, int pending) builder) =>
@@ -187,6 +228,7 @@ class _Card extends StatelessWidget {
     required this.card,
     required this.written,
     required this.tall,
+    this.short = false,
     this.onOpen,
   });
 
@@ -195,6 +237,9 @@ class _Card extends StatelessWidget {
 
   /// L'icône au-dessus du nom, sinon à sa gauche.
   final bool tall;
+
+  /// Le nom court, dans une petite case.
+  final bool short;
   final VoidCallback? onOpen;
 
   void _open() {
@@ -235,10 +280,10 @@ class _Card extends StatelessWidget {
           size: tall ? 24 : 21, color: lit ? AppTheme.onFill : AppTheme.accent),
     );
     final align = tall ? TextAlign.center : TextAlign.start;
-    final name = Text(card.label,
+    final name = Text(short ? card.shortLabel : card.label,
         textAlign: align,
         style: TextStyle(
-            fontSize: 14,
+            fontSize: short ? 12.5 : 14,
             letterSpacing: 0,
             height: 1.25,
             fontWeight: FontWeight.w600,

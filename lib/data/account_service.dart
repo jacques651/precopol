@@ -9,6 +9,7 @@ import 'package:supabase/supabase.dart';
 
 import '../config/server_config.dart';
 import '../models/account.dart';
+import '../models/admin_dashboard.dart';
 import '../models/forum_post.dart';
 import '../models/enums.dart';
 import '../models/open_training.dart';
@@ -110,6 +111,9 @@ abstract class AccountService implements SharingService {
   /// Comptes candidats, par nom. Réservé à l'administrateur.
   Future<List<Account>> candidates({String search = '', int offset = 0});
   Future<void> revokeTrainer(String userId);
+
+  /// Chiffres de la plateforme. Réservé à l'administrateur.
+  Future<AdminDashboard> adminDashboard();
 
   /// Contenus publiés après [version], du plus ancien au plus récent.
   /// Accessible sans compte.
@@ -1091,6 +1095,15 @@ class SupabaseAccountService implements AccountService {
   @override
   Future<void> reportForumPost(String id) => _run(() =>
       _client.rpc<void>('report_forum_post', params: {'target_post': id}));
+
+  @override
+  Future<AdminDashboard> adminDashboard() async => AdminDashboard.fromMap(
+          await _run(() => _client.rpc<Map<String, dynamic>>('admin_dashboard'),
+              messages: const {
+            // Le serveur n'a pas encore cette fonction.
+            'PGRST202': 'Les courbes et l\'activité apparaîtront ici dès que '
+                'le serveur sera mis à jour.',
+          }));
 
   @override
   Future<List<ForumPost>> reportedForumPosts() async => _posts(await _run(() =>

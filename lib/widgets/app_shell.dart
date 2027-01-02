@@ -65,12 +65,16 @@ class AppShell extends StatelessWidget {
     nav.syncRole(signedIn ? role : null);
     final wide = media.size.width >= breakpoint;
     final candidate = role == UserRole.candidat;
+    // L'accueil de l'administrateur montre des chiffres, pas les cartes.
+    final dashboard = role == UserRole.admin && state.hasServer;
 
     return ListenableBuilder(
       listenable:
           Listenable.merge([nav, nav.covered, nav.focused, nav.exercising]),
       builder: (context, _) {
-        final strip = signedIn && wide && (nav.tab != 0 || nav.covered.value);
+        final strip = signedIn &&
+            wide &&
+            (dashboard || nav.tab != 0 || nav.covered.value);
         // Le clavier et une épreuve ont besoin de toute la hauteur.
         final bar = signedIn &&
             !wide &&
