@@ -5,7 +5,7 @@
     "display": "standalone",
     "background_color": "#0F2F2C",
     "theme_color": "#0F2F2C",
-    "description": "Plateforme de préparation aux concours de la Police Nationale.",
+    "description": "Une plateforme de préparation aux concours de la Police Nationale.",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [
