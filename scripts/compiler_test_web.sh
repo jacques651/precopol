@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Compile la version de test publique (trois espaces ouverts).
+# Compile la version de test publique (espaces candidat et formateur ouverts).
 # Résultat dans build/web, à publier sur la branche gh-pages.
 set -euo pipefail
 cd "$(dirname "$0")/.."

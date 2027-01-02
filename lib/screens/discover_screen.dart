@@ -9,8 +9,8 @@ import '../theme/app_theme.dart';
 import '../widgets/ads_card.dart';
 import '../widgets/horizon.dart';
 import '../widgets/page_body.dart';
+import '../widgets/public_guide.dart';
 import '../widgets/sample_question.dart';
-import '../widgets/space_bar.dart';
 import '../widgets/study_widgets.dart';
 import '../widgets/theme_mode_button.dart';
 import '../widgets/trainers_list.dart';
@@ -61,8 +61,14 @@ class DiscoverScreen extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
+                    const WelcomePicture(),
+                    const SizedBox(height: 32),
                     AdsCard(empty: _adsInvitation(context)),
                     const SizedBox(height: 28),
+                    _title('Les concours préparés'),
+                    const SizedBox(height: 14),
+                    const ExamsCovered(),
+                    const SizedBox(height: 44),
                     _title('Ce que vous trouverez ici'),
                     const SizedBox(height: 8),
                     const _Feature('Cours et fiches',
@@ -74,12 +80,19 @@ class DiscoverScreen extends StatelessWidget {
                     const _Feature('Des formateurs',
                         'Suivez celui de votre choix et rejoignez ses membres.'),
                     const SizedBox(height: 44),
+                    _title('Comment ça se passe'),
+                    const SizedBox(height: 14),
+                    ProfileSteps(
+                      onCandidate: () => _candidate(context),
+                      onTrainer: () => _trainer(context),
+                    ),
+                    const SizedBox(height: 44),
                     TrainersList(title: _title('Nos formateurs')),
                     SampleQuestion(onStart: () => _candidate(context)),
-                    if (kPublicTest) ...[
-                      const SizedBox(height: 44),
-                      const SpaceChoices(),
-                    ],
+                    const SizedBox(height: 44),
+                    _title('Vos questions'),
+                    const SizedBox(height: 14),
+                    const CommonQuestions(),
                     // Avec un serveur, chacun entre par son compte.
                     if (!kPublicTest && AccountService.instance == null) ...[
                       const SizedBox(height: 16),
@@ -90,8 +103,8 @@ class DiscoverScreen extends StatelessWidget {
                             MaterialPageRoute<void>(
                                 builder: (_) => const WelcomeScreen()),
                           ),
-                          icon: const Icon(Icons.admin_panel_settings_outlined),
-                          label: const Text('Accès Formateur / Administrateur'),
+                          icon: const Icon(Icons.school_outlined),
+                          label: const Text('Accès formateur avec un code'),
                         ),
                       ),
                     ],

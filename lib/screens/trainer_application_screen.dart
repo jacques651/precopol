@@ -10,6 +10,8 @@ import '../models/trainer_card.dart';
 import '../state/app_state.dart';
 import '../theme/app_theme.dart';
 import '../widgets/page_body.dart';
+import '../widgets/space_bar.dart';
+import '../widgets/study_widgets.dart';
 import '../widgets/trainer_card_form.dart';
 import 'account_screen.dart';
 
@@ -151,11 +153,35 @@ class _TrainerApplicationScreenState extends State<TrainerApplicationScreen> {
                       style: TextStyle(color: AppTheme.muted, height: 1.4),
                     ),
                     const SizedBox(height: 24),
+                    if (kPublicTest) ...[
+                      _testAccess(),
+                      const SizedBox(height: 16),
+                    ],
                     _content(userName),
                   ],
                 )),
     );
   }
+
+  /// Un testeur n'attend la validation de personne.
+  Widget _testAccess() => StudyCard(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            const CardTitle('Version de test'),
+            const SizedBox(height: 4),
+            Text(
+                'Découvrez l\'espace formateur tout de suite, sans attendre de '
+                'validation.',
+                style: TextStyle(color: AppTheme.muted, height: 1.4)),
+            const SizedBox(height: 12),
+            FilledButton(
+              onPressed: () => openTestTrainer(context.read<AppState>()),
+              child: const Text('Essayer l\'espace formateur'),
+            ),
+          ],
+        ),
+      );
 
   Widget _content(String userName) {
     if (_accountNeeded) {
@@ -234,10 +260,7 @@ class _TrainerApplicationScreenState extends State<TrainerApplicationScreen> {
         ? 'Votre espace formateur est prêt.'
         : refused
             ? 'Vous pouvez contacter l’administration pour plus d’informations.'
-            : kPublicTest
-                ? 'Version de test : ouvrez l\'espace administrateur pour la '
-                    'valider vous-même.'
-                : 'L’administration examinera votre demande prochainement.';
+            : 'L’administration examinera votre demande prochainement.';
     return Card(
       elevation: 0,
       child: Padding(

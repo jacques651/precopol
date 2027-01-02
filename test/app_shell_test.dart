@@ -60,7 +60,10 @@ void main() {
   testWidgets('ordinateur : le menu du candidat est sur l\'horizon',
       (tester) async {
     await _pump(tester, const Size(1366, 768));
-    expect(find.text('Espace candidat'), findsNothing);
+    expect(
+        find.descendant(
+            of: find.byType(AppShell), matching: find.text('Espace candidat')),
+        findsNothing);
     expect(find.byType(HorizonMenu), findsOneWidget);
     expect(find.byType(NavigationBar), findsNothing);
     for (final section in candidateSections) {
@@ -95,7 +98,10 @@ void main() {
 
   testWidgets('téléphone : même menu, sans onglets en bas', (tester) async {
     await _pump(tester, const Size(390, 844));
-    expect(find.text('Espace candidat'), findsNothing);
+    expect(
+        find.descendant(
+            of: find.byType(AppShell), matching: find.text('Espace candidat')),
+        findsNothing);
     expect(find.byType(NavigationBar), findsNothing);
     expect(find.byType(HorizonMenu), findsOneWidget);
 

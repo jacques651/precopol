@@ -10,7 +10,7 @@ Future<void> confirmLeaveSpace(BuildContext context, AppState state) async {
     builder: (dialogContext) => AlertDialog(
       title: const Text('Quitter l\'espace'),
       content: const Text(
-        'Vous reviendrez à l\'espace candidat. Vos données restent '
+        'Vous reviendrez à l\'espace public. Vos données restent '
         'enregistrées.',
       ),
       actions: [
@@ -33,4 +33,5 @@ Future<void> confirmLeaveSpace(BuildContext context, AppState state) async {
     Navigator.of(context).popUntil((route) => route.isFirst);
   }
   await state.switchToCandidat();
+  state.openEntrance();
 }

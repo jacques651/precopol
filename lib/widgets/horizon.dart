@@ -71,45 +71,48 @@ class _HorizonScaffoldState extends State<HorizonScaffold> {
         final index = nav.tab < pages.length ? nav.tab : 0;
         _visited.add(index);
         final size = MediaQuery.sizeOf(context);
-        final sky = _skyHeight(size, index);
         final theme = Theme.of(context);
         return Scaffold(
-          body: Column(
-            children: [
-              _Horizon(
-                sections: widget.sections,
-                index: index,
-                height: _folded.contains(index) ? kToolbarHeight : sky,
-                folded: _folded.contains(index),
-              ),
-              Expanded(
-                child: MediaQuery.removePadding(
-                  context: context,
-                  removeTop: true,
-                  // Le ciel porte déjà le titre : la barre des rubriques se
-                  // retire, celle des pages ouvertes reste.
-                  child: Theme(
-                    data: theme.copyWith(
-                        appBarTheme:
-                            theme.appBarTheme.copyWith(toolbarHeight: 0)),
-                    child: NotificationListener<ScrollNotification>(
-                      onNotification: (scroll) =>
-                          _onScroll(scroll, index, sky - kToolbarHeight),
-                      child: IndexedStack(
-                        index: index,
-                        children: [
-                          for (var i = 0; i < pages.length; i++)
-                            _visited.contains(i)
-                                ? pages[i]
-                                : const SizedBox.shrink(),
-                        ],
+          body: LayoutBuilder(builder: (context, constraints) {
+            final sky = _skyHeight(size, index);
+            return Column(
+              children: [
+                _Horizon(
+                  sections: widget.sections,
+                  index: index,
+                  height: _folded.contains(index) ? kToolbarHeight : sky,
+                  folded: _folded.contains(index),
+                  maxHeight: constraints.maxHeight * .55,
+                ),
+                Expanded(
+                  child: MediaQuery.removePadding(
+                    context: context,
+                    removeTop: true,
+                    // Le ciel porte déjà le titre : la barre des rubriques se
+                    // retire, celle des pages ouvertes reste.
+                    child: Theme(
+                      data: theme.copyWith(
+                          appBarTheme:
+                              theme.appBarTheme.copyWith(toolbarHeight: 0)),
+                      child: NotificationListener<ScrollNotification>(
+                        onNotification: (scroll) =>
+                            _onScroll(scroll, index, sky - kToolbarHeight),
+                        child: IndexedStack(
+                          index: index,
+                          children: [
+                            for (var i = 0; i < pages.length; i++)
+                              _visited.contains(i)
+                                  ? pages[i]
+                                  : const SizedBox.shrink(),
+                          ],
+                        ),
                       ),
                     ),
                   ),
                 ),
-              ),
-            ],
-          ),
+              ],
+            );
+          }),
           bottomNavigationBar:
               size.width < AppShell.breakpoint ? const OfflineBanner() : null,
         );
@@ -128,12 +131,17 @@ class _Horizon extends StatefulWidget {
     required this.index,
     required this.height,
     required this.folded,
+    required this.maxHeight,
   });
 
   final List<NavSection> sections;
   final int index;
   final double height;
   final bool folded;
+
+  /// Plafond immédiat, même pendant l'animation : la barre des espaces et la
+  /// bannière hors ligne prennent une partie de l'écran.
+  final double maxHeight;
 
   @override
   State<_Horizon> createState() => _HorizonState();
@@ -185,55 +193,58 @@ class _HorizonState extends State<_Horizon>
       maxScaleFactor: 1.3,
       child: Column(
         children: [
-          AnimatedContainer(
-            duration: duration,
-            curve: curve,
-            height: height + top,
-            decoration: const BoxDecoration(
-              gradient: LinearGradient(
-                begin: Alignment.topCenter,
-                end: Alignment.bottomCenter,
-                colors: AppTheme.sky,
-              ),
-            ),
-            child: Stack(
-              children: [
-                AnimatedPositioned(
-                  duration: duration,
-                  curve: curve,
-                  left: column * (widget.index + .5) - radius,
-                  bottom: 2 * radius * (risen - 1),
-                  width: 2 * radius,
-                  height: 2 * radius,
-                  child: Semantics(
-                    label: 'Programme fait à ${(ratio * 100).round()} %',
-                    child: const DecoratedBox(
-                      decoration: BoxDecoration(
-                          color: AppTheme.frameAccent, shape: BoxShape.circle),
+          ConstrainedBox(
+              constraints: BoxConstraints(maxHeight: widget.maxHeight),
+              child: AnimatedContainer(
+                duration: duration,
+                curve: curve,
+                height: height + top,
+                decoration: const BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    colors: AppTheme.sky,
+                  ),
+                ),
+                child: Stack(
+                  children: [
+                    AnimatedPositioned(
+                      duration: duration,
+                      curve: curve,
+                      left: column * (widget.index + .5) - radius,
+                      bottom: 2 * radius * (risen - 1),
+                      width: 2 * radius,
+                      height: 2 * radius,
+                      child: Semantics(
+                        label: 'Programme fait à ${(ratio * 100).round()} %',
+                        child: const DecoratedBox(
+                          decoration: BoxDecoration(
+                              color: AppTheme.frameAccent,
+                              shape: BoxShape.circle),
+                        ),
+                      ),
                     ),
-                  ),
+                    Positioned(
+                      left: wide ? 32 : 24,
+                      right: 116,
+                      top: top,
+                      height: kToolbarHeight,
+                      child: Align(
+                        alignment: Alignment.centerLeft,
+                        child: _title(wide, home),
+                      ),
+                    ),
+                    if (home && !widget.folded)
+                      Positioned(
+                        left: wide ? HorizonScaffold.wideInset(width) : 24,
+                        right: 16,
+                        top: wide ? null : top + kToolbarHeight + 6,
+                        bottom: wide ? height * .12 : null,
+                        child: _countdown(wide, height),
+                      ),
+                  ],
                 ),
-                Positioned(
-                  left: wide ? 32 : 24,
-                  right: 116,
-                  top: top,
-                  height: kToolbarHeight,
-                  child: Align(
-                    alignment: Alignment.centerLeft,
-                    child: _title(wide, home),
-                  ),
-                ),
-                if (home && !widget.folded)
-                  Positioned(
-                    left: wide ? HorizonScaffold.wideInset(width) : 24,
-                    right: 16,
-                    top: wide ? null : top + kToolbarHeight + 6,
-                    bottom: wide ? height * .12 : null,
-                    child: _countdown(wide, height),
-                  ),
-              ],
-            ),
-          ),
+              )),
           HorizonMenu(sections: widget.sections, index: widget.index),
         ],
       ),
