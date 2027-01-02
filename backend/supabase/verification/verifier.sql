@@ -290,6 +290,19 @@ begin
   perform set_config('request.jwt.claims', json_build_object('sub', trainer, 'role', 'authenticated')::text, true);
   perform public.save_my_trainer_prices('[]');
 
+  -- Tableau de bord : l'administrateur seul.
+  begin
+    perform public.admin_dashboard();
+    raise exception 'ECHEC : tableau de bord administrateur lu par un formateur';
+  exception when insufficient_privilege then null;
+  end;
+  perform set_config('request.jwt.claim.sub', boss::text, true);
+  perform set_config('request.jwt.claims', json_build_object('sub', boss, 'role', 'authenticated')::text, true);
+  if (public.admin_dashboard() ->> 'revenue_month')::numeric < 7000
+     or jsonb_array_length(public.admin_dashboard() -> 'weeks') <> 8 then
+    raise exception 'ECHEC : chiffres du tableau de bord';
+  end if;
+
   raise exception 'VERIFICATION REUSSIE, rien n''est enregistré';
 end;
 $$;
