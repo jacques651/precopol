@@ -383,7 +383,8 @@ class _LibraryScreenState extends State<LibraryScreen> {
     // Trois noms courts tiennent sur une ligne de téléphone.
     final short = waiting > 0 && MediaQuery.sizeOf(context).width < 600;
     final tabs = <(_View, String)>[
-      if (_role == UserRole.candidat) ...[
+      // Les contenus communs ont déjà leur page.
+      if (_role == UserRole.candidat && !_inSpace) ...[
         (_View.common, short ? 'Communs' : 'Textes communs'),
         (_View.trainers, short ? 'Formateur' : 'De mon formateur'),
         if (waiting > 0)

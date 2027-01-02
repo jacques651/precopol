@@ -124,6 +124,7 @@ renomme, déplace et supprime :
 |---|---|---|---|
 | Médiathèque commune | lit et propose | lit | gère et valide |
 | Médiathèque d'un formateur | lit s'il est son candidat | gère la sienne seule | ne la voit pas |
+| Cours, fiches, questions, épreuves et annales d'un formateur | lit s'il est son candidat | gère les siens seuls | ne les voit pas |
 
 Les candidats d'un formateur sont ses membres acceptés et les inscrits validés à
 ses formations. L'application ne montre pas ces textes à l'administrateur ; la
@@ -144,6 +145,10 @@ Le serveur applique donc ces limites, écrites dans la migration
 
 Un téléphone garde les fichiers déjà ouverts : ils se relisent hors ligne et ne
 sont pas téléchargés deux fois. Un navigateur les télécharge à chaque ouverture.
+Les contenus que le formateur écrit dans l'application (table
+`library_items`) suivent les mêmes règles, avec trois limites : 200 Ko par
+contenu, 3 000 contenus et 15 Mo par formateur.
+
 Un formateur qui supprime son compte supprime sa médiathèque ; ses fichiers
 quittent Storage quand l'administrateur ouvre ensuite la médiathèque.
 

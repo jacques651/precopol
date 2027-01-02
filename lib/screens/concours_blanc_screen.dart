@@ -122,8 +122,11 @@ class _ConcoursBlancScreenState extends State<ConcoursBlancScreen> {
                                   size: 56, color: AppTheme.muted),
                               const SizedBox(height: 12),
                               Text(
-                                'Aucune épreuve disponible.\n'
-                                'Touchez « Générer un sujet inédit » pour en créer une.',
+                                kAiReady
+                                    ? 'Aucune épreuve disponible.\nTouchez '
+                                        '« Générer un sujet inédit » pour en '
+                                        'créer une.'
+                                    : 'Aucune épreuve rédigée pour le moment.',
                                 textAlign: TextAlign.center,
                                 style: TextStyle(color: AppTheme.muted),
                               ),
