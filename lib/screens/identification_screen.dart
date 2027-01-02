@@ -49,77 +49,98 @@ class _IdentificationScreenState extends State<IdentificationScreen> {
   Widget build(BuildContext context) => Scaffold(
         backgroundColor: AppTheme.surface,
         appBar: AppBar(title: const Text('Créer votre parcours')),
-        body: PageBody.narrow(
+        body: PageBody(
+            maxWidth: 960,
             child: SafeArea(
                 child: ListView(
                     padding: const EdgeInsets.fromLTRB(16, 18, 16, 28),
                     children: [
-              _intro(),
-              const SizedBox(height: 18),
-              _section('1', 'Votre identité', Icons.person_outline, [
-                DropdownButtonFormField<Gender>(
-                    initialValue: _gender,
-                    decoration: const InputDecoration(labelText: 'Civilité'),
-                    items: Gender.values
-                        .map((item) => DropdownMenuItem(
-                            value: item, child: Text(item.label)))
-                        .toList(),
-                    onChanged: (value) =>
-                        setState(() => _gender = value ?? _gender)),
-                const SizedBox(height: 10),
-                Row(children: [
-                  Expanded(
-                      child: _textField(
-                          _lastName, 'Nom', TextCapitalization.characters)),
-                  const SizedBox(width: 10),
-                  Expanded(
-                      child: _textField(
-                          _firstName, 'Prénom', TextCapitalization.words))
-                ]),
-              ]),
-              const SizedBox(height: 12),
-              _section('2', 'Votre concours', Icons.flag_outlined, [
-                DropdownButtonFormField<ConcoursType>(
-                    initialValue: _type,
-                    decoration:
-                        const InputDecoration(labelText: 'Type de concours'),
-                    items: ConcoursType.values
-                        .map((item) => DropdownMenuItem(
-                            value: item, child: Text(item.label)))
-                        .toList(),
-                    onChanged: (value) => setState(() {
-                          _type = value ?? _type;
-                          if (!_type.corps.contains(_cycle)) {
-                            _cycle = _type.corps.first;
-                          }
-                        })),
-                const SizedBox(height: 10),
-                DropdownButtonFormField<Cycle>(
-                    initialValue: _cycle,
-                    decoration:
-                        const InputDecoration(labelText: 'Cycle préparé'),
-                    items: _type.corps
-                        .map((item) => DropdownMenuItem(
-                            value: item, child: Text(item.label)))
-                        .toList(),
-                    onChanged: (value) =>
-                        setState(() => _cycle = value ?? _cycle)),
-              ]),
-              const SizedBox(height: 12),
-              _summary(),
-              const SizedBox(height: 18),
-              FilledButton.icon(
-                  onPressed: _busy ? null : _submit,
-                  icon: _busy
-                      ? const SizedBox(
-                          width: 18,
-                          height: 18,
-                          child: CircularProgressIndicator(
-                              strokeWidth: 2, color: AppTheme.onFill))
-                      : const Icon(Icons.arrow_forward),
-                  label: Text(_busy ? 'Création...' : 'Créer mon parcours')),
-            ]))),
+                  _intro(),
+                  const SizedBox(height: 18),
+                  _sections(
+                      _section('1', 'Votre identité', Icons.person_outline, [
+                        DropdownButtonFormField<Gender>(
+                            isExpanded: true,
+                            initialValue: _gender,
+                            decoration:
+                                const InputDecoration(labelText: 'Civilité'),
+                            items: Gender.values
+                                .map((item) => DropdownMenuItem(
+                                    value: item, child: Text(item.label)))
+                                .toList(),
+                            onChanged: (value) =>
+                                setState(() => _gender = value ?? _gender)),
+                        const SizedBox(height: 10),
+                        Row(children: [
+                          Expanded(
+                              child: _textField(_lastName, 'Nom',
+                                  TextCapitalization.characters)),
+                          const SizedBox(width: 10),
+                          Expanded(
+                              child: _textField(_firstName, 'Prénom',
+                                  TextCapitalization.words))
+                        ]),
+                      ]),
+                      _section('2', 'Votre concours', Icons.flag_outlined, [
+                        DropdownButtonFormField<ConcoursType>(
+                            isExpanded: true,
+                            initialValue: _type,
+                            decoration: const InputDecoration(
+                                labelText: 'Type de concours'),
+                            items: ConcoursType.values
+                                .map((item) => DropdownMenuItem(
+                                    value: item, child: Text(item.label)))
+                                .toList(),
+                            onChanged: (value) => setState(() {
+                                  _type = value ?? _type;
+                                  if (!_type.corps.contains(_cycle)) {
+                                    _cycle = _type.corps.first;
+                                  }
+                                })),
+                        const SizedBox(height: 10),
+                        DropdownButtonFormField<Cycle>(
+                            isExpanded: true,
+                            initialValue: _cycle,
+                            decoration: const InputDecoration(
+                                labelText: 'Cycle préparé'),
+                            items: _type.corps
+                                .map((item) => DropdownMenuItem(
+                                    value: item, child: Text(item.label)))
+                                .toList(),
+                            onChanged: (value) =>
+                                setState(() => _cycle = value ?? _cycle)),
+                      ])),
+                  const SizedBox(height: 12),
+                  _summary(),
+                  const SizedBox(height: 18),
+                  FilledButton.icon(
+                      onPressed: _busy ? null : _submit,
+                      icon: _busy
+                          ? const SizedBox(
+                              width: 18,
+                              height: 18,
+                              child: CircularProgressIndicator(
+                                  strokeWidth: 2, color: AppTheme.onFill))
+                          : const Icon(Icons.arrow_forward),
+                      label:
+                          Text(_busy ? 'Création...' : 'Créer mon parcours')),
+                ]))),
       );
+
+  /// Côte à côte sur ordinateur : tout le formulaire tient à l'écran.
+  Widget _sections(Widget identity, Widget contest) => LayoutBuilder(
+      builder: (context, constraints) => constraints.maxWidth < 760
+          ? Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              spacing: 12,
+              children: [identity, contest])
+          : Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              spacing: 16,
+              children: [
+                  Expanded(child: identity),
+                  Expanded(child: contest),
+                ]));
 
   Widget _intro() => Row(children: [
         Container(

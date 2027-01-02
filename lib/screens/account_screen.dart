@@ -9,6 +9,7 @@ import '../models/enums.dart';
 import '../state/app_state.dart';
 import '../theme/app_theme.dart';
 import '../utils/app_logger.dart';
+import '../widgets/contact_links.dart';
 import '../widgets/page_body.dart';
 import 'legal_screen.dart';
 
@@ -277,12 +278,14 @@ class _AccountScreenState extends State<AccountScreen> {
               onPressed: _busy ? null : () => _go(_Step.forgot),
               child: const Text('Mot de passe oublié'),
             )
-          else if (widget.space != UserRole.admin)
+          else if (widget.space != UserRole.admin) ...[
             Text(
               'Mot de passe oublié ? Contactez l\'administrateur.',
               textAlign: TextAlign.center,
               style: TextStyle(color: AppTheme.muted, fontSize: 13),
             ),
+            const ContactLinks(),
+          ],
         ] else
           TextButton(
             onPressed: _busy ? null : () => _go(_Step.signIn),
