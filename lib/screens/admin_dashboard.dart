@@ -452,7 +452,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
             SetupStep.plans => 'Créez vos tarifs Premium',
             SetupStep.payment => 'Indiquez où les abonnés vous paient',
             SetupStep.premium => 'Choisissez les contenus réservés',
-            SetupStep.share => 'Faites connaître la plateforme',
+            SetupStep.share => 'Faites connaître PRECO-POL',
           },
           detail: switch (step) {
             SetupStep.plans => 'Jour, semaine, mois ou année',
