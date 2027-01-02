@@ -23,8 +23,23 @@ import 'welcome_screen.dart';
 
 /// Accueil ouvert à tous : la plateforme, les annonces, et le choix entre
 /// candidat et formateur.
-class DiscoverScreen extends StatelessWidget {
+class DiscoverScreen extends StatefulWidget {
   const DiscoverScreen({super.key});
+
+  @override
+  State<DiscoverScreen> createState() => _DiscoverScreenState();
+}
+
+class _DiscoverScreenState extends State<DiscoverScreen> {
+  final _trainersKey = GlobalKey();
+  bool _hasTrainers = false;
+
+  void _showTrainers() {
+    final target = _trainersKey.currentContext;
+    if (target == null) return;
+    Scrollable.ensureVisible(target,
+        duration: const Duration(milliseconds: 350), curve: Curves.easeOut);
+  }
 
   /// Une personne déjà inscrite retrouve son parcours.
   void _candidate(BuildContext context) {
@@ -53,8 +68,10 @@ class DiscoverScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Scaffold(
         backgroundColor: AppTheme.surface,
-        body: ListView(
-          padding: EdgeInsets.zero,
+        // Tout est construit d'un coup : le lien du haut mène à la liste du bas.
+        body: SingleChildScrollView(
+            child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             _hero(context),
             PageBody(
@@ -102,7 +119,12 @@ class DiscoverScreen extends StatelessWidget {
                     }),
                     const SizedBox(height: 48),
                     TrainersList(
-                        title: _title('Nos formateurs'), hideEmpty: true),
+                      key: _trainersKey,
+                      title: _title('Nos formateurs'),
+                      hideEmpty: true,
+                      onCount: (count) =>
+                          setState(() => _hasTrainers = count > 0),
+                    ),
                     const AdsCard(),
                     // Avec un serveur, chacun entre par son compte.
                     if (!kPublicTest && AccountService.instance == null) ...[
@@ -124,7 +146,7 @@ class DiscoverScreen extends StatelessWidget {
               ),
             ),
           ],
-        ),
+        )),
       );
 
   Widget _title(String text) => Semantics(
@@ -274,19 +296,31 @@ class DiscoverScreen extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 12),
-          TextButton.icon(
-            style: TextButton.styleFrom(
-              foregroundColor: AppTheme.frameAccent,
-              padding: EdgeInsets.zero,
+          Wrap(spacing: 20, children: [
+            TextButton.icon(
+              style: TextButton.styleFrom(
+                foregroundColor: AppTheme.frameAccent,
+                padding: EdgeInsets.zero,
+              ),
+              onPressed: () => _push(
+                  context,
+                  AboutScreen(
+                      onCandidate: () => _candidate(context),
+                      onTrainer: () => _trainer(context))),
+              icon: const Icon(Icons.info_outline, size: 20),
+              label: const Text('PRECO‑POL, c\'est quoi ?'),
             ),
-            onPressed: () => _push(
-                context,
-                AboutScreen(
-                    onCandidate: () => _candidate(context),
-                    onTrainer: () => _trainer(context))),
-            icon: const Icon(Icons.info_outline, size: 20),
-            label: const Text('PRECO‑POL, c\'est quoi ?'),
-          ),
+            if (_hasTrainers)
+              TextButton.icon(
+                style: TextButton.styleFrom(
+                  foregroundColor: AppTheme.frameAccent,
+                  padding: EdgeInsets.zero,
+                ),
+                onPressed: _showTrainers,
+                icon: const Icon(Icons.groups_outlined, size: 20),
+                label: const Text('Voir les formateurs'),
+              ),
+          ]),
           const SizedBox(height: 8),
           // Le titre pourrait laisser croire à un site de l'État.
           Wrap(
