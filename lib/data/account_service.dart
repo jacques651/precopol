@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:io' show Directory;
 import 'dart:typed_data';
 
 import 'package:http/http.dart' as http;
@@ -16,6 +17,8 @@ import '../models/shared_content.dart';
 import '../models/trainer_card.dart';
 import '../models/training_document.dart';
 import '../utils/app_logger.dart';
+import 'library_service.dart';
+import 'server_library.dart';
 import 'sharing_service.dart';
 
 /// Erreur à afficher telle quelle à l'utilisateur.
@@ -52,6 +55,9 @@ abstract class AccountService implements SharingService {
   static AccountService? instance = ServerConfig.isConfigured
       ? SupabaseAccountService(ServerConfig.url, ServerConfig.publicKey)
       : null;
+
+  /// Rubriques, dossiers et fichiers partagés entre les espaces.
+  LibraryService get library;
 
   /// Dernier compte connu, sans réseau. Null si personne n'est connecté.
   Future<Account?> cached();
@@ -243,8 +249,10 @@ abstract class AccountService implements SharingService {
 }
 
 class SupabaseAccountService implements AccountService {
-  SupabaseAccountService(String url, String publicKey, {http.Client? client})
-      : _client = SupabaseClient(
+  SupabaseAccountService(String url, String publicKey,
+      {http.Client? client, Future<Directory> Function()? libraryFolder})
+      : _libraryFolder = libraryFolder,
+        _client = SupabaseClient(
           url,
           publicKey,
           httpClient: client,
@@ -269,6 +277,11 @@ class SupabaseAccountService implements AccountService {
 
   final SupabaseClient _client;
   Future<void> _pendingSave = Future<void>.value();
+
+  @override
+  late final LibraryService library =
+      ServerLibrary(_client, _run, cached, folder: _libraryFolder);
+  final Future<Directory> Function()? _libraryFolder;
 
   Future<void> _saveSession(AuthChangeEvent event, Session? session) async {
     final prefs = await SharedPreferences.getInstance();
@@ -1042,6 +1055,7 @@ class SupabaseAccountService implements AccountService {
   /// Traduit les erreurs du serveur en messages clairs.
   Future<T> _run<T>(Future<T> Function() action,
       {Duration timeout = _timeout,
+      Map<String, String> messages = const {},
       String functionDown = _assistantDown}) async {
     try {
       // `async` transforme aussi les requêtes de lecture en vrai Future.
@@ -1051,6 +1065,8 @@ class SupabaseAccountService implements AccountService {
     } on AuthException catch (error) {
       throw AccountException(_authMessage(error));
     } on PostgrestException catch (error) {
+      final known = messages[error.code];
+      if (known != null) throw AccountException(known);
       throw AccountException(switch (error.code) {
         '23505' => 'Votre demande est déjà en attente.',
         '42501' => 'Vous n\'avez pas l\'autorisation de faire cette action.',
@@ -1060,7 +1076,7 @@ class SupabaseAccountService implements AccountService {
       });
     } on StorageException catch (error) {
       throw AccountException(error.statusCode == '413'
-          ? 'Ce fichier dépasse 10 Mo.'
+          ? 'Ce fichier est trop lourd.'
           : 'Ce document n\'est pas disponible. Réessayez plus tard.');
     } on FunctionException catch (error) {
       // Statut 0 : la demande n'est pas partie.

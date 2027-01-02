@@ -87,6 +87,42 @@ formateur ne supprime pas ses fichiers : effacez-les dans Storage.
 Les sessions créées avant le serveur restent sur leur appareil et ne sont pas
 transférées.
 
+## Médiathèque
+
+Rubriques, dossiers et fichiers (PDF, Word, Excel, image, audio, vidéo). Il faut
+un compte pour les lire. Chaque médiathèque a un seul gestionnaire, qui ajoute,
+renomme, déplace et supprime :
+
+| | Candidat | Formateur | Administrateur |
+|---|---|---|---|
+| Médiathèque commune | lit et propose | lit | gère et valide |
+| Médiathèque d'un formateur | lit s'il est son candidat | gère la sienne seule | ne la voit pas |
+
+Les candidats d'un formateur sont ses membres acceptés et les inscrits validés à
+ses formations. L'application ne montre pas ces textes à l'administrateur ; la
+personne qui tient le projet Supabase peut toutefois les lire dans son tableau de
+bord. Une rubrique ou un dossier ne se supprime que vide. Ouvrir chaque
+proposition avant de l'accepter : elle peut contenir des noms, ou un document qui
+ne doit pas être diffusé.
+
+L'offre gratuite de Supabase donne 1 Go de stockage, 5 Go de téléchargements par
+mois (plus 5 Go servis par le cache) et 50 Mo par fichier, pour tout le projet.
+Le serveur applique donc ces limites, écrites dans la migration
+`20270102140000_mediatheque.sql` :
+
+- 10 Mo par document ou image, 15 Mo par audio, 25 Mo par vidéo ;
+- 10 Mo par fichier et 5 propositions en attente pour un candidat ;
+- 150 Mo par médiathèque de formateur ;
+- ajout refusé quand tous les fichiers du projet atteignent 800 Mo.
+
+Un téléphone garde les fichiers déjà ouverts : ils se relisent hors ligne et ne
+sont pas téléchargés deux fois. Un navigateur les télécharge à chaque ouverture.
+Un formateur qui supprime son compte supprime sa médiathèque ; ses fichiers
+quittent Storage quand l'administrateur ouvre ensuite la médiathèque.
+
+La version de test garde les fichiers sur l'appareil, 10 Mo chacun et 50 Mo en
+tout. Personne d'autre ne les voit, et vider le navigateur les efface.
+
 ## Progrès
 
 Chaque appareil envoie ses propres totaux par thème et affiche la somme de tous
@@ -191,8 +227,8 @@ supabase db dump --remote="ADRESSE" -f data.sql --use-copy --data-only -x "stora
 « ADRESSE » est la chaîne de connexion affichée par « Connect » dans Supabase.
 Elle contient le mot de passe de la base : ne pas l'enregistrer dans le dépôt.
 Garder les trois fichiers hors du dépôt aussi, car ils contiennent des noms et
-des adresses. Les documents joints aux formations n'y figurent pas : les
-télécharger depuis « Storage ». Pour revenir à une copie, suivre
+des adresses. Les documents joints aux formations et la médiathèque n'y
+figurent pas : les télécharger depuis « Storage ». Pour revenir à une copie, suivre
 https://supabase.com/docs/guides/platform/migrating-within-supabase/backup-restore
 et faire un essai sur un projet vide avant d'en avoir besoin.
 
