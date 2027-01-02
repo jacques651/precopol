@@ -11,7 +11,7 @@ void main() {
     databaseFactory = databaseFactoryFfi;
   });
 
-  test('cree la base v26 avec les index des parcours critiques', () async {
+  test('cree la base v27 avec les index des parcours critiques', () async {
     final directory = await Directory.systemTemp.createTemp('preco_pn_db_');
     final database = AppDatabase.forTesting('${directory.path}/preco_test.db');
 
@@ -24,7 +24,7 @@ void main() {
       ''');
       final names = indexes.map((row) => row['name']).toSet();
 
-      expect(version.single['user_version'], 26);
+      expect(version.single['user_version'], 27);
       expect(names, contains('idx_formations_discovery'));
       expect(names, contains('idx_formation_participants_formation'));
       expect(names, contains('idx_payments_formation_participant'));
@@ -49,6 +49,20 @@ void main() {
         await db.execute('ALTER TABLE $table DROP COLUMN is_premium');
         await db.execute('ALTER TABLE $table DROP COLUMN premium_locked');
       }
+      await db.insert('premium_plans',
+          {'id': 'p', 'name': 'Mensuel', 'duration_days': 30, 'price': 2000});
+      for (final column in ['audience', 'deleted']) {
+        await db.execute('ALTER TABLE premium_plans DROP COLUMN $column');
+      }
+      for (final column in [
+        'audience',
+        'plan_name',
+        'price',
+        'payment_reference'
+      ]) {
+        await db
+            .execute('ALTER TABLE premium_subscriptions DROP COLUMN $column');
+      }
       await db.execute('PRAGMA user_version = 24');
       await database.close();
 
@@ -59,6 +73,10 @@ void main() {
       expect(subjects.first['title'], 'Matière professionnelle');
       expect(themes[2]['name'], 'Déontologie');
       expect(themes[4]['name'], 'Nom choisi');
+      final plan = (await db.query('premium_plans')).single;
+      expect((plan['audience'], plan['deleted']), ('CANDIDAT', 0));
+      expect(
+          await db.query('premium_subscriptions', columns: ['price']), isEmpty);
       // Les contenus déjà présents restent gratuits.
       for (final table in ['questions', 'flashcards', 'knowledge_entries']) {
         final rows = await db.query(table);

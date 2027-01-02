@@ -2,13 +2,16 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../data/account_service.dart';
+import '../models/tariff.dart';
 import '../navigation/leave_space.dart';
 import '../state/app_state.dart';
 import '../theme/app_theme.dart';
 import '../widgets/appearance_tile.dart';
 import '../widgets/page_body.dart';
 import '../widgets/study_widgets.dart';
+import '../widgets/exam_date.dart';
 import 'aide_screen.dart';
+import 'premium_screen.dart';
 
 /// Mon profil du formateur : centre, compte et apparence.
 class TrainerProfileScreen extends StatefulWidget {
@@ -21,6 +24,32 @@ class TrainerProfileScreen extends StatefulWidget {
 class _TrainerProfileScreenState extends State<TrainerProfileScreen> {
   late final _name =
       TextEditingController(text: context.read<AppState>().formateurName);
+
+  TrainerAccess? _access;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadAccess();
+  }
+
+  Future<void> _loadAccess() async {
+    try {
+      final access = await AccountService.instance?.myTrainerAccess();
+      if (mounted) setState(() => _access = access);
+    } on AccountException {
+      // Hors ligne : la ligne de l'abonnement ne s'affiche pas.
+    }
+  }
+
+  static String _period(TrainerAccess access) {
+    final end = access.end;
+    final name = access.onTrial ? 'Essai gratuit' : 'Abonnement';
+    if (access.locked) return '$name terminé';
+    return end == null
+        ? 'Formules proposées'
+        : '$name jusqu\'au ${longDate(end)}';
+  }
 
   @override
   void dispose() {
@@ -94,6 +123,21 @@ class _TrainerProfileScreenState extends State<TrainerProfileScreen> {
               ),
             ],
             const SizedBox(height: 10),
+            if (_access case final access?
+                when access.billed || access.paidUntil != null)
+              _tile(
+                icon: Icons.workspace_premium_outlined,
+                title: 'Mon abonnement',
+                subtitle: _period(access),
+                onTap: () async {
+                  await Navigator.push(
+                      context,
+                      MaterialPageRoute<void>(
+                          builder: (_) => const PremiumScreen(
+                              audience: PlanAudience.trainer)));
+                  if (mounted) await _loadAccess();
+                },
+              ),
             const AppearanceTile(),
             const SizedBox(height: 4),
             _tile(
@@ -116,6 +160,7 @@ class _TrainerProfileScreenState extends State<TrainerProfileScreen> {
   Widget _tile(
           {required IconData icon,
           required String title,
+          String? subtitle,
           required VoidCallback onTap}) =>
       Card(
         margin: const EdgeInsets.symmetric(vertical: 5),
@@ -123,6 +168,7 @@ class _TrainerProfileScreenState extends State<TrainerProfileScreen> {
           leading: Icon(icon, color: AppTheme.accent),
           title:
               Text(title, style: const TextStyle(fontWeight: FontWeight.w700)),
+          subtitle: subtitle == null ? null : Text(subtitle),
           trailing: Icon(Icons.chevron_right, color: AppTheme.muted),
           onTap: onTap,
         ),

@@ -360,7 +360,7 @@ void main() {
     expect(
         cards(UserRole.admin),
         containsAll([
-          'demandes', 'formateurs', 'programmes', 'qcm', 'banque', //
+          'demandes', 'formateurs', 'programmes', 'qcm', 'fiches', 'banque', //
           'epreuves', 'annales', 'offres', 'parametres'
         ]));
   });

@@ -9,6 +9,7 @@ import '../data/repositories/knowledge_repository.dart';
 import '../data/repositories/mock_exam_repository.dart';
 import '../data/repositories/past_paper_repository.dart';
 import '../data/repositories/premium_repository.dart';
+import '../models/tariff.dart';
 import '../data/repositories/quiz_repository.dart';
 import '../data/sharing_service.dart';
 import '../models/enums.dart';
@@ -30,7 +31,6 @@ import '../utils/app_logger.dart';
 import 'exam_date.dart';
 import 'menu_cards.dart';
 import 'study_widgets.dart';
-import 'training_card.dart';
 
 /// Un contenu Premium, avec la page qui l'ouvre.
 typedef PremiumItem = ({
@@ -414,16 +414,16 @@ class _PremiumSpaceState extends State<PremiumSpace> {
               'l\'administrateur.',
               style: _muted),
           const SizedBox(height: 8),
-          for (final plan in content.plans.take(3))
+          for (final plan in content.plans)
             Padding(
               padding: const EdgeInsets.symmetric(vertical: 4),
               child: Row(children: [
                 Expanded(
-                    child: Text('${plan.name} · ${plan.durationDays} jours',
+                    child: Text(
+                        '${plan.name} · ${periodLabel(plan.durationDays)}',
                         style: TextStyle(color: AppTheme.ink))),
                 const SizedBox(width: 10),
-                Text(
-                    plan.price > 0 ? TrainingCard.money(plan.price) : 'Gratuit',
+                Text(plan.price > 0 ? francs(plan.price) : 'Gratuit',
                     style: TextStyle(
                         color: AppTheme.ink,
                         fontWeight: FontWeight.w700,

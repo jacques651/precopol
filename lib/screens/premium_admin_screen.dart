@@ -3,12 +3,15 @@ import 'package:flutter/material.dart';
 import '../config/features.dart';
 import '../data/account_service.dart';
 import '../data/repositories/premium_repository.dart';
+import '../models/tariff.dart';
 import '../models/trainer_terms.dart';
 import '../theme/app_theme.dart';
 import '../widgets/page_body.dart';
 import '../widgets/premium_payment_info.dart';
+import '../widgets/study_widgets.dart';
+import '../widgets/tariff_dialog.dart';
 
-/// Offres Premium et demandes à valider.
+/// Formules des candidats et des formateurs, et demandes à valider.
 class PremiumAdminScreen extends StatefulWidget {
   const PremiumAdminScreen({super.key, this.embedded = false});
 
@@ -22,6 +25,10 @@ class PremiumAdminScreen extends StatefulWidget {
 class _PremiumAdminScreenState extends State<PremiumAdminScreen> {
   final _repo = PremiumRepository();
   List<PremiumPlan> _plans = const [];
+  List<PremiumPlan> _trainerPlans = const [];
+
+  /// Jours d'essai d'un formateur. Null sans serveur ou hors ligne.
+  int? _trialDays;
   List<PremiumRequest> _pending = const [];
   List<PremiumPayment> _payments = const [];
 
@@ -44,21 +51,27 @@ class _PremiumAdminScreenState extends State<PremiumAdminScreen> {
     var payments = _payments;
     var open = _paymentsOpen;
     var info = _info;
+    var trial = _trialDays;
     try {
       await _repo.refresh();
       pending = await _repo.pendingRequests();
       if (AccountService.instance != null) {
         open = await _repo.paymentsOpen();
         info = await _repo.paymentInfo();
+        trial = await AccountService.instance!.trainerTrialDays();
         payments = await _repo.payments();
       }
     } catch (e) {
       error = '$e';
     }
     final plans = await _repo.plans(activeOnly: false);
+    final trainerPlans =
+        await _repo.plans(activeOnly: false, audience: PlanAudience.trainer);
     if (!mounted) return;
     setState(() {
       _plans = plans;
+      _trainerPlans = trainerPlans;
+      _trialDays = trial;
       _pending = pending;
       _payments = payments;
       _paymentsOpen = open;
@@ -84,15 +97,46 @@ class _PremiumAdminScreenState extends State<PremiumAdminScreen> {
     if (mounted) setState(() => _busy = false);
   }
 
-  Future<void> _create() async {
-    final plan = await showDialog<_NewPlan>(
-        context: context, builder: (_) => const _PlanDialog());
-    if (plan == null) return;
-    await _run(() => _repo.createPlan(
-        name: plan.name,
-        durationDays: plan.days,
-        price: plan.price,
-        benefits: plan.benefits));
+  static const _kept = 'Les abonnements en cours et les demandes déjà envoyées '
+      'gardent leur prix et leur durée.';
+
+  Future<void> _create(PlanAudience audience) async {
+    final first = audience == PlanAudience.trainer &&
+        !_trainerPlans.any((plan) => plan.active);
+    final tariff = await editTariff(context,
+        title: audience == PlanAudience.trainer
+            ? 'Formule pour les formateurs'
+            : 'Formule pour les candidats',
+        note: first
+            ? 'Dès cette première formule, chaque formateur a '
+                '${_days(_trialDays ?? 0)} d\'essai, puis doit payer pour '
+                'créer et publier.'
+            : null);
+    if (tariff != null) {
+      await _run(() => _repo.createPlan(tariff, audience: audience));
+    }
+  }
+
+  Future<void> _edit(PremiumPlan plan) async {
+    final tariff = await editTariff(context,
+        title: 'Modifier la formule', initial: plan.tariff, note: _kept);
+    if (tariff != null) await _run(() => _repo.updatePlan(plan, tariff));
+  }
+
+  Future<void> _delete(PremiumPlan plan) async {
+    final sure = await confirmTariffDelete(
+        context, plan.name, 'Elle ne sera plus proposée. $_kept');
+    if (sure) await _run(() => _repo.deletePlan(plan.id));
+  }
+
+  static String _days(int days) => days > 1 ? '$days jours' : '$days jour';
+
+  Future<void> _editTrial() async {
+    final days = await showDialog<int>(
+        context: context, builder: (_) => _TrialDialog(days: _trialDays!));
+    if (days != null) {
+      await _run(() => AccountService.instance!.saveTrainerTrialDays(days));
+    }
   }
 
   Future<void> _editInfo() async {
@@ -105,10 +149,14 @@ class _PremiumAdminScreenState extends State<PremiumAdminScreen> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: Text(approved ? 'Activer le Premium' : 'Refuser la demande'),
+        title: Text(!approved
+            ? 'Refuser la demande'
+            : request.audience == PlanAudience.trainer
+                ? 'Activer l\'abonnement'
+                : 'Activer le Premium'),
         content: Text(approved
             ? '${request.userName} aura accès à « ${request.planName} ». '
-                '${request.price == null ? '' : 'Montant attendu : ${request.price!.toStringAsFixed(0)} F. '}'
+                '${request.price == null ? '' : 'Montant attendu : ${francs(request.price!)}. '}'
                 '${request.reference.isEmpty ? '' : 'Référence notée : ${request.reference}. '}'
                 'Validez seulement après avoir vu l\'argent sur votre téléphone.'
             : 'La demande de ${request.userName} sera refusée.'),
@@ -131,7 +179,7 @@ class _PremiumAdminScreenState extends State<PremiumAdminScreen> {
     String two(int value) => value.toString().padLeft(2, '0');
     return [
       payment.planName,
-      '${payment.amount} F',
+      francs(payment.amount),
       '${two(day.day)}/${two(day.month)}/${day.year}',
       switch (payment.status) {
         PaymentStatus.paid => 'Reçu',
@@ -149,10 +197,6 @@ class _PremiumAdminScreenState extends State<PremiumAdminScreen> {
   @override
   Widget build(BuildContext context) => Scaffold(
         appBar: widget.embedded ? null : AppBar(title: const Text('Premium')),
-        floatingActionButton: FloatingActionButton.extended(
-            onPressed: _busy ? null : _create,
-            icon: const Icon(Icons.add),
-            label: const Text('Nouvelle offre')),
         body: PageBody(
           child: _loading
               ? const Center(child: CircularProgressIndicator())
@@ -160,7 +204,7 @@ class _PremiumAdminScreenState extends State<PremiumAdminScreen> {
                   onRefresh: _load,
                   child: ListView(
                     physics: const AlwaysScrollableScrollPhysics(),
-                    padding: const EdgeInsets.fromLTRB(16, 16, 16, 96),
+                    padding: const EdgeInsets.all(16),
                     children: [
                       if (_error != null)
                         Padding(
@@ -178,9 +222,10 @@ class _PremiumAdminScreenState extends State<PremiumAdminScreen> {
                             child: ListTile(
                           title: Text(request.userName),
                           subtitle: Text([
+                            if (request.audience == PlanAudience.trainer)
+                              'Formateur',
                             request.planName,
-                            if (request.price != null)
-                              '${request.price!.toStringAsFixed(0)} F',
+                            if (request.price != null) francs(request.price!),
                             request.reference.isEmpty
                                 ? 'Sans référence'
                                 : 'Référence ${request.reference}',
@@ -207,8 +252,8 @@ class _PremiumAdminScreenState extends State<PremiumAdminScreen> {
                         const SizedBox(height: 8),
                         if (_info!.isEmpty)
                           Text(
-                              'Aucun numéro. Le candidat ne sait pas encore où '
-                              'payer.',
+                              'Aucun numéro. Les candidats et les formateurs ne '
+                              'savent pas encore où payer.',
                               style: TextStyle(color: AppTheme.danger))
                         else
                           PremiumPaymentCard(info: _info!),
@@ -221,26 +266,24 @@ class _PremiumAdminScreenState extends State<PremiumAdminScreen> {
                         ),
                       ],
                       const SizedBox(height: 16),
-                      _heading('Offres'),
-                      const SizedBox(height: 8),
-                      if (_plans.isEmpty)
-                        Text('Aucune offre.',
-                            style: TextStyle(color: AppTheme.muted)),
-                      for (final plan in _plans)
-                        Card(
-                            child: SwitchListTile(
-                          title: Text(plan.name),
-                          subtitle: Text([
-                            '${plan.durationDays} jours',
-                            '${plan.price.toStringAsFixed(0)} F',
-                            plan.active ? 'Proposée' : 'Retirée',
-                          ].join(' · ')),
-                          value: plan.active,
-                          onChanged: _busy
-                              ? null
-                              : (active) => _run(() =>
-                                  _repo.setPlanActive(plan.id, active: active)),
-                        )),
+                      _plansCard(
+                          PlanAudience.candidate,
+                          'Formules Premium des candidats',
+                          'Le candidat choisit la formule qui lui convient.',
+                          _plans),
+                      if (AccountService.instance != null) ...[
+                        const SizedBox(height: 14),
+                        _plansCard(
+                            PlanAudience.trainer,
+                            'Formules des formateurs',
+                            _trainerPlans.any((plan) => plan.active)
+                                ? 'Après l\'essai gratuit, un formateur paie '
+                                    'pour créer et publier. Ses données sont '
+                                    'toujours gardées.'
+                                : 'Sans formule proposée, leur espace reste '
+                                    'gratuit.',
+                            _trainerPlans),
+                      ],
                       if (kOnlinePayment && _paymentsOpen != null) ...[
                         const SizedBox(height: 16),
                         _heading('Paiement en ligne'),
@@ -269,86 +312,109 @@ class _PremiumAdminScreenState extends State<PremiumAdminScreen> {
                 ),
         ),
       );
+
+  Widget _plansCard(PlanAudience audience, String title, String note,
+          List<PremiumPlan> plans) =>
+      StudyCard(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            CardTitle(title),
+            const SizedBox(height: 4),
+            Text(note, style: TextStyle(color: AppTheme.muted, height: 1.4)),
+            if (audience == PlanAudience.trainer && _trialDays != null)
+              Align(
+                alignment: Alignment.centerLeft,
+                child: TextButton.icon(
+                    onPressed: _busy ? null : _editTrial,
+                    icon: const Icon(Icons.hourglass_bottom_outlined, size: 18),
+                    label: Text('Essai gratuit : ${_days(_trialDays!)}')),
+              ),
+            const SizedBox(height: 6),
+            if (plans.isEmpty)
+              Text('Aucune formule.', style: TextStyle(color: AppTheme.muted)),
+            for (final plan in plans)
+              TariffRow(
+                tariff: plan.tariff,
+                status: plan.active ? null : 'Masquée',
+                leading: Tooltip(
+                  message: plan.active ? 'Masquer' : 'Proposer',
+                  child: Switch(
+                      value: plan.active,
+                      onChanged: _busy
+                          ? null
+                          : (active) => _run(() =>
+                              _repo.setPlanActive(plan.id, active: active))),
+                ),
+                onEdit: _busy ? null : () => _edit(plan),
+                onDelete: _busy ? null : () => _delete(plan),
+              ),
+            const SizedBox(height: 10),
+            Align(
+              alignment: Alignment.centerLeft,
+              child: FilledButton.icon(
+                  style: FilledButton.styleFrom(minimumSize: const Size(0, 44)),
+                  onPressed: _busy ? null : () => _create(audience),
+                  icon: const Icon(Icons.add, size: 18),
+                  label: const Text('Nouvelle formule')),
+            ),
+          ],
+        ),
+      );
 }
 
-typedef _NewPlan = ({String name, int days, double price, String? benefits});
+/// Durée de l'essai offert à un formateur après sa validation.
+class _TrialDialog extends StatefulWidget {
+  const _TrialDialog({required this.days});
 
-class _PlanDialog extends StatefulWidget {
-  const _PlanDialog();
+  final int days;
 
   @override
-  State<_PlanDialog> createState() => _PlanDialogState();
+  State<_TrialDialog> createState() => _TrialDialogState();
 }
 
-class _PlanDialogState extends State<_PlanDialog> {
-  final _name = TextEditingController();
-  final _days = TextEditingController(text: '30');
-  final _price = TextEditingController();
-  final _benefits = TextEditingController();
+class _TrialDialogState extends State<_TrialDialog> {
+  late final _days = TextEditingController(text: '${widget.days}');
   String? _error;
 
   @override
   void dispose() {
-    for (final field in [_name, _days, _price, _benefits]) {
-      field.dispose();
-    }
+    _days.dispose();
     super.dispose();
   }
 
   void _save() {
-    final name = _name.text.trim();
     final days = int.tryParse(_days.text.trim());
-    final price = int.tryParse(_price.text.replaceAll(RegExp(r'\s'), ''));
-    // Un prix mal lu ne doit jamais devenir une offre gratuite.
-    if (name.isEmpty ||
-        days == null ||
-        days < 1 ||
-        days > 3650 ||
-        price == null ||
-        price < 0) {
-      setState(() => _error = 'Indiquez un nom, une durée de 1 à 3650 jours et '
-          'un prix en francs, sans décimales.');
+    if (days == null || days < 0 || days > 365) {
+      setState(() => _error = 'Indiquez un nombre de 0 à 365.');
       return;
     }
-    final benefits = _benefits.text.trim();
-    Navigator.pop<_NewPlan>(context, (
-      name: name,
-      days: days,
-      price: price.toDouble(),
-      benefits: benefits.isEmpty ? null : benefits
-    ));
+    Navigator.pop(context, days);
   }
-
-  Widget _field(TextEditingController controller, String label,
-          {bool number = false, int? max}) =>
-      Padding(
-        padding: const EdgeInsets.only(bottom: 10),
-        child: TextField(
-          controller: controller,
-          maxLength: max,
-          keyboardType: number ? TextInputType.number : null,
-          decoration: InputDecoration(labelText: label),
-        ),
-      );
 
   @override
   Widget build(BuildContext context) => AlertDialog(
-        title: const Text('Offre Premium'),
-        content: SingleChildScrollView(
-          child: Column(mainAxisSize: MainAxisSize.min, children: [
-            _field(_name, 'Nom', max: 80),
-            _field(_days, 'Durée en jours', number: true),
-            _field(_price, 'Prix en FCFA', number: true),
-            _field(_benefits, 'Avantages (facultatif)', max: 500),
-            if (_error != null)
-              Text(_error!, style: TextStyle(color: AppTheme.danger)),
-          ]),
+        title: const Text('Essai gratuit des formateurs'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            const Text('L\'essai commence quand vous validez le formateur. Un '
+                'changement vaut aussi pour les essais en cours.'),
+            const SizedBox(height: 12),
+            TextField(
+              controller: _days,
+              keyboardType: TextInputType.number,
+              decoration: InputDecoration(
+                  labelText: 'Nombre de jours', errorText: _error),
+            ),
+          ],
         ),
         actions: [
           TextButton(
               onPressed: () => Navigator.pop(context),
               child: const Text('Annuler')),
-          FilledButton(onPressed: _save, child: const Text('Créer')),
+          FilledButton(onPressed: _save, child: const Text('Enregistrer')),
         ],
       );
 }

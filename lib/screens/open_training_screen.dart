@@ -116,7 +116,7 @@ class _OpenTrainingScreenState extends State<OpenTrainingScreen> {
             ),
             if (_terms case final terms?) ...[
               const SizedBox(height: 14),
-              TermsView(terms: terms),
+              TermsView(terms: terms, showPrices: false),
             ],
             const SizedBox(height: 14),
             Text(

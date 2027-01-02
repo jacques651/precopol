@@ -221,13 +221,15 @@ begin
   perform set_config('request.jwt.claim.sub', trainer::text, true);
   perform set_config('request.jwt.claims', json_build_object('sub', trainer, 'role', 'authenticated')::text, true);
   perform public.save_my_trainer_terms('Verification', '[{"name":"Verification","number":"70"}]');
+  perform public.save_my_trainer_prices('[{"name":"Verification","days":7,"price":500}]');
   if exists (select 1 from public.admin_questions) then
     raise exception 'ECHEC : question d''une autre personne visible';
   end if;
   perform set_config('request.jwt.claim.sub', other::text, true);
   perform set_config('request.jwt.claims', json_build_object('sub', other, 'role', 'authenticated')::text, true);
   if not exists (select 1 from public.trainer_terms(trainer) t
-      where t.conditions = 'Verification' and not t.payment_methods @> '[{"number":"70"}]') then
+      where t.conditions = 'Verification' and not t.payment_methods @> '[{"number":"70"}]'
+        and t.prices @> '[{"days":7,"price":500}]') then
     raise exception 'ECHEC : conditions absentes ou numéro montré';
   end if;
   perform set_config('request.jwt.claim.sub', candidate::text, true);
@@ -236,6 +238,31 @@ begin
       where t.payment_methods @> '[{"number":"70"}]') then
     raise exception 'ECHEC : numéro caché à un membre';
   end if;
+
+  -- Abonnement du formateur : son espace se ferme, puis se rouvre une fois payé.
+  perform set_config('request.jwt.claim.sub', boss::text, true);
+  perform set_config('request.jwt.claims', json_build_object('sub', boss, 'role', 'authenticated')::text, true);
+  insert into public.premium_plans (name, duration_days, price, audience)
+  values ('Verification formateur', 30, 5000, 'FORMATEUR') returning id into plan;
+  update public.payment_settings set trainer_trial_days = 0 where only_row;
+  perform set_config('request.jwt.claim.sub', trainer::text, true);
+  perform set_config('request.jwt.claims', json_build_object('sub', trainer, 'role', 'authenticated')::text, true);
+  begin
+    perform public.save_my_trainer_prices('[]');
+    raise exception 'ECHEC : formateur sans abonnement encore ouvert';
+  exception when others then
+    if sqlerrm like 'ECHEC%' then raise; end if;
+  end;
+  if not exists (select 1 from public.training_sessions where id = session) then
+    raise exception 'ECHEC : formateur sans abonnement privé de ses données';
+  end if;
+  item := public.request_premium(plan);
+  perform set_config('request.jwt.claim.sub', boss::text, true);
+  perform set_config('request.jwt.claims', json_build_object('sub', boss, 'role', 'authenticated')::text, true);
+  perform public.review_premium_request(item, true);
+  perform set_config('request.jwt.claim.sub', trainer::text, true);
+  perform set_config('request.jwt.claims', json_build_object('sub', trainer, 'role', 'authenticated')::text, true);
+  perform public.save_my_trainer_prices('[]');
 
   raise exception 'VERIFICATION REUSSIE, rien n''est enregistré';
 end;

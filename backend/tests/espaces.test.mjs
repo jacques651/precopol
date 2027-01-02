@@ -89,7 +89,7 @@ test('conditions du formateur : lues avant la demande, avec un compte', async ()
   assert.equal((await of(BOB, ALICE)).length, 0, 'fiche non publiée');
   await as(ALICE, 'select public.save_my_trainer_card(\'{"city":"Bobo","listed":true}\')');
   // Le numéro et son titulaire n'arrivent qu'après l'acceptation.
-  const shown = { trainer_id: ALICE, name: 'Centre Alice', conditions: 'Payer avant le 5' };
+  const shown = { trainer_id: ALICE, name: 'Centre Alice', conditions: 'Payer avant le 5', prices: [], accepting: true };
   const names = { ...shown, payment_methods: [{ name: 'Orange Money' }], numbers_shown: false };
   for (const user of [null, BOB, ADMIN]) assert.deepEqual(await of(user, ALICE), [names]);
   const link = (await as(BOB, 'select public.request_trainer_link($1) id', [ALICE]))[0].id;

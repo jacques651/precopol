@@ -51,8 +51,8 @@
       "id": 1,
       "category_id": 1,
       "difficulty": 1,
-      "question": "La garde a vue est une mesure relevant principalement de :",
-      "explanation": "La garde a vue est une mesure de police judiciaire, sous le controle du procureur du Faso. [Contenu de demonstration - a remplacer]",
+      "question": "La garde à vue est une mesure relevant principalement de :",
+      "explanation": "La garde à vue est une mesure de police judiciaire, sous le contrôle du procureur du Faso. [Contenu de démonstration · à remplacer]",
       "options": [
         {
           "text": "La police administrative",
@@ -76,8 +76,8 @@
       "id": 2,
       "category_id": 1,
       "difficulty": 2,
-      "question": "Qui dirige et controle l'activite des officiers de police judiciaire ?",
-      "explanation": "L'activite des OPJ s'exerce sous la direction du procureur du Faso. [Demonstration]",
+      "question": "Qui dirige et contrôle l'activité des officiers de police judiciaire ?",
+      "explanation": "L'activité des OPJ s'exerce sous la direction du procureur du Faso. [Démonstration]",
       "options": [
         {
           "text": "Le maire",
@@ -92,7 +92,7 @@
           "correct": false
         },
         {
-          "text": "Le ministre de la Sante",
+          "text": "Le ministre de la Santé",
           "correct": false
         }
       ]
@@ -102,14 +102,14 @@
       "category_id": 2,
       "difficulty": 1,
       "question": "La police administrative a pour but principal de :",
-      "explanation": "La police administrative vise la prevention des troubles a l'ordre public. [Demonstration]",
+      "explanation": "La police administrative vise la prévention des troubles à l'ordre public. [Démonstration]",
       "options": [
         {
-          "text": "Reprimer les infractions deja commises",
+          "text": "Réprimer les infractions déjà commises",
           "correct": false
         },
         {
-          "text": "Prevenir les troubles a l'ordre public",
+          "text": "Prévenir les troubles à l'ordre public",
           "correct": true
         },
         {
@@ -117,7 +117,7 @@
           "correct": false
         },
         {
-          "text": "Executer les peines",
+          "text": "Exécuter les peines",
           "correct": false
         }
       ]
@@ -126,19 +126,19 @@
       "id": 4,
       "category_id": 2,
       "difficulty": 2,
-      "question": "Une mesure de police administrative doit avant tout etre :",
-      "explanation": "Toute mesure de police administrative doit etre necessaire et proportionnee. [Demonstration]",
+      "question": "Une mesure de police administrative doit avant tout être :",
+      "explanation": "Toute mesure de police administrative doit être nécessaire et proportionnée. [Démonstration]",
       "options": [
         {
-          "text": "Secrete",
+          "text": "Secrète",
           "correct": false
         },
         {
-          "text": "Proportionnee au but poursuivi",
+          "text": "Proportionnée au but poursuivi",
           "correct": true
         },
         {
-          "text": "Illimitee dans le temps",
+          "text": "Illimitée dans le temps",
           "correct": false
         },
         {
@@ -151,11 +151,11 @@
       "id": 5,
       "category_id": 3,
       "difficulty": 1,
-      "question": "Le respect de la dignite de la personne interpellee est :",
-      "explanation": "La deontologie policiere impose en toute circonstance le respect de la dignite. [Demonstration]",
+      "question": "Le respect de la dignité de la personne interpellée est :",
+      "explanation": "La déontologie policière impose en toute circonstance le respect de la dignité. [Démonstration]",
       "options": [
         {
-          "text": "Facultatif selon la gravite",
+          "text": "Facultatif selon la gravité",
           "correct": false
         },
         {
@@ -163,11 +163,11 @@
           "correct": true
         },
         {
-          "text": "Reserve aux mineurs",
+          "text": "Réservé aux mineurs",
           "correct": false
         },
         {
-          "text": "Laisse a l'appreciation",
+          "text": "Laissé à l'appréciation",
           "correct": false
         }
       ]
@@ -176,15 +176,15 @@
       "id": 6,
       "category_id": 3,
       "difficulty": 2,
-      "question": "L'usage de la force par un agent doit etre :",
-      "explanation": "L'usage de la force obeit aux principes de necessite et de proportionnalite. [Demonstration]",
+      "question": "L'usage de la force par un agent doit être :",
+      "explanation": "L'usage de la force obéit aux principes de nécessité et de proportionnalité. [Démonstration]",
       "options": [
         {
-          "text": "Systematique",
+          "text": "Systématique",
           "correct": false
         },
         {
-          "text": "Necessaire et proportionne",
+          "text": "Nécessaire et proportionné",
           "correct": true
         },
         {
@@ -192,7 +192,7 @@
           "correct": false
         },
         {
-          "text": "Sans limite en flagrant delit",
+          "text": "Sans limite en flagrant délit",
           "correct": false
         }
       ]
@@ -201,23 +201,23 @@
       "id": 7,
       "category_id": 4,
       "difficulty": 1,
-      "question": "La Police Nationale du Burkina Faso est placee sous la tutelle du :",
-      "explanation": "La Police Nationale releve du ministere en charge de la Securite. [Demonstration]",
+      "question": "La Police Nationale du Burkina Faso est placée sous la tutelle du :",
+      "explanation": "La Police Nationale relève du ministère en charge de la Sécurité. [Démonstration]",
       "options": [
         {
-          "text": "Ministere de la Securite",
+          "text": "Ministère de la Sécurité",
           "correct": true
         },
         {
-          "text": "Ministere de l'Agriculture",
+          "text": "Ministère de l'Agriculture",
           "correct": false
         },
         {
-          "text": "Ministere des Sports",
+          "text": "Ministère des Sports",
           "correct": false
         },
         {
-          "text": "Ministere du Commerce",
+          "text": "Ministère du Commerce",
           "correct": false
         }
       ]
@@ -227,10 +227,10 @@
       "category_id": 4,
       "difficulty": 2,
       "question": "La discipline au sein de la police repose notamment sur :",
-      "explanation": "Le statut particulier du corps de la police nationale encadre le regime disciplinaire. [Demonstration]",
+      "explanation": "Le statut particulier du corps de la police nationale encadre le régime disciplinaire. [Démonstration]",
       "options": [
         {
-          "text": "Le reglement interieur d'une entreprise",
+          "text": "Le règlement intérieur d'une entreprise",
           "correct": false
         },
         {
@@ -242,7 +242,7 @@
           "correct": false
         },
         {
-          "text": "Aucune regle ecrite",
+          "text": "Aucune règle écrite",
           "correct": false
         }
       ]
@@ -251,23 +251,23 @@
       "id": 9,
       "category_id": 5,
       "difficulty": 1,
-      "question": "Le renseignement de securite contribue principalement a :",
-      "explanation": "Le renseignement appuie l'anticipation et la prevention des menaces. [Demonstration]",
+      "question": "Le renseignement de sécurité contribue principalement à :",
+      "explanation": "Le renseignement appuie l'anticipation et la prévention des menaces. [Démonstration]",
       "options": [
         {
-          "text": "Anticiper et prevenir les menaces",
+          "text": "Anticiper et prévenir les menaces",
           "correct": true
         },
         {
-          "text": "Fixer les prix du marche",
+          "text": "Fixer les prix du marché",
           "correct": false
         },
         {
-          "text": "Organiser les elections",
+          "text": "Organiser les élections",
           "correct": false
         },
         {
-          "text": "Delivrer les passeports",
+          "text": "Délivrer les passeports",
           "correct": false
         }
       ]
@@ -279,98 +279,98 @@
       "category_id": 1,
       "cycle_restrict": "TOUS",
       "title": "Police judiciaire vs administrative",
-      "content": "La police judiciaire constate les infractions et en recherche les auteurs ; la police administrative previent les troubles a l'ordre public. [Demo]",
-      "article_ref": "Code de procedure penale (ref. a valider)"
+      "content": "La police judiciaire constate les infractions et en recherche les auteurs ; la police administrative prévient les troubles à l'ordre public. [Démo]",
+      "article_ref": "Code de procédure pénale (réf. à valider)"
     },
     {
       "id": 2,
       "category_id": 3,
       "cycle_restrict": "TOUS",
-      "title": "Principes de deontologie",
-      "content": "Respect de la dignite, integrite, necessite et proportionnalite de l'usage de la force. [Demo]",
-      "article_ref": "Code de deontologie (ref. a valider)"
+      "title": "Principes de déontologie",
+      "content": "Respect de la dignité, intégrité, nécessité et proportionnalité de l'usage de la force. [Démo]",
+      "article_ref": "Code de déontologie (réf. à valider)"
     }
   ],
   "past_papers": [
     {
       "id": 1,
       "year": 2025,
-      "title": "Culture Generale sur la Police Nationale - Commissaires (corrige type)",
+      "title": "Culture générale sur la Police Nationale · Commissaires (corrigé type)",
       "cycle_restrict": "COMMISSAIRE",
-      "subject": "Culture Generale de la Police",
-      "statement": "Concours 2025 - Recrutement de 20 eleves Commissaires. Duree 02h, coef 03. Enonce et corrige type ci-dessous.",
+      "subject": "Culture générale de la Police",
+      "statement": "Concours 2025 · Recrutement de 20 élèves Commissaires. Durée 02h, coef 03. Énoncé et corrigé type ci-dessous.",
       "correction": "MINISTERE DE LA SECURITE BURKINA FASO\n---------------- La Patrie ou la Mort, nous Vaincrons\nSECRETARIAT GENERAL -----------\n----------------\nDIRECTION DES RESSOURCES HUMAINES\n-----------------\nDUREE : 02 heures\nCOEF : 03\n\nCONCOURS PROFESSIONNEL POUR LE RECRUTEMENT DE\nVINGT (20) ELEVES COMMISSAIRES DE POLICE, SESSION DE 2025.\n\nEPREUVE : CULTURE GENERALE SUR LA POLICE NATIONALE\n\n1. Quelle est la différence entre la déontologie et l’éthique ? (02 pts)\nL’éthique est l’ensemble de principes ou règles basés sur les valeurs morales\ntandis que la déontologie est l’ensemble de règles et devoirs codifiés dans un texte\net propres à une profession. (2 pts)\n2. A quel moment un conseil de discipline ad-hoc peut être mis en place ? (02 pts)\nLe conseil de discipline ad hoc est mis en place par arrêté du ministre chargé de la\nsécurité lorsque le grade du comparant ne permet pas à la formation du Conseil de\ndiscipline de siéger valablement.\n(Art 7 du décret 2019-0403/PRES/PM/MSECU/MINEFID portant attributions,\ncomposition, organisation et fonctionnement du Conseil de discipline de la Police\nnationale)\n3. Le conseil de discipline de la police nationale lorsqu’il est saisi peut émettre deux\n(02) formes de conclusion. Définissez-les. (03 pts)\n- Les avis : ce sont les conclusions du Conseil de discipline adressés au Ministre\nchargé de la sécurité en vue de la décision à prendre ; (1, 5 pt)\n- Les recommandations : ce sont des suggestions du Conseil de discipline\nadressées à l’autorité qui l’a saisi régulièrement. (1,5 pt)\n( alinéa 3 et 4 de l’article 2 du décret 2019-0403/PRES/PM/MSECU/MINEFID\n09 mai 2019 portant attributions, composition, organisation et fonctionnement\ndu Conseil de discipline de la Police nationale)\n4. Quelle est la différence entre la retraite d’office et la révocation ? (02 pts)\nLa différence entre la retraite d’office et la révocation est que la retraite d’office est\nune sanction disciplinaire applicable au personnel ayant une ancienneté d’au moins\nquinze (15) ans de service tandis que la révocation est une sanction disciplinaire infligée\nau policier ayant une ancienneté de moins de quinze (15) ans de service.\n(Article 119 et 121 du décret 2019-0406/PRES/PM/MSECU du 09 mai 2019 portant\nrèglement de discipline générale du Cadre de la Police nationale)\n5. Donnez quatre (04) situations pouvant entrainer le licenciement du policier. (02 pts)\n- Refus de rejoindre le poste assigné ;\n- Abandon de poste ;\n- Perte ou déchéance de la nationalité burkinabè ;\n- Condamnation à une peine d’emprisonnement ferme d’au moins trois mois ou\navec sursis d’au moins dix-huit mois ;\n- Inaptitude physique ou mentale dûment constatée par le Conseil national de\nsanté.\n(0,5 pt pour chaque bonne réponse)\n(Article 186 de la loi N°027-2018/AN du 1er juin 2018 portant statut du cadre de\nla Police nationale et son modificatif la loi 029-2020/AN portant modification\nde la loi N° N°027-2018/AN du 1er juin 2018 portant statut du cadre de la Police\nnationale)\n\n6. Citez trois (03) missions spécifiques que la Police nationale peut exécuter hors de sa\nzone de compétence territoriale en application du décret portant détermination des\nzones de compétence territoriale de la Police nationale et de la Gendarmerie nationale.\n(03 pts)\n- contrôle des migrations ;\n- interventions des unités mobiles ;\n- services sous contrat ;\n- escortes et honneurs ;\n- protection des hautes personnalités ;\n- police judiciaire militaire ;\n- sécurisation aéroportuaire ;\n- maintien de l’ordre ;\n- renseignements.\n(1 pt pour chaque bonne réponse)\n(Article 6 du décret 2024 -102 du 24 septembre 2024 portant détermination des\nzones de compétence s territoriales de la Police nationale et de la Gendarmerie\nnationale.)\n7. Citez trois (03) domaines régaliens de la sécurité nationale définis par la loi relative\nà la sécurité nationale. (03 pts)\nLa loi 006-2023/ALT du 09 juin 2023 relative à la sécurité nationale énumère en son\narticle 4 les domaines suivants en tant que domaines régaliens de l’Etat en matière\nde sécurité nationale :\n- La défense ;\n- La justice ;\n- La diplomatie ;\n- L’administration du territoire ;\n- La sécurité intérieure ;\n- Les finances.\n(1 pt par bonne réponse)\n\n8. Le salut est une marque extérieure de respect qui comporte trois valeurs. Citez -en\ndeux. (01pt)\n- Le respect ;\n- La politesse ;\n- La reconnaissance ;\n(0,5 pt par bonne réponse)\n\n9. Citez deux (02) objectifs visés par la mobilisation générale et la mise en garde ?\n(01 pt)\nLa mobilisation générale et la mise en garde visent les objectifs suivants :\n- Défendre l’intégrité du territoire national ;\n- Restaurer la sécurité sur l’ensemble du territoire ;\n- Assurer la protection des personnes et des biens contre la menace et les actions\nterroristes.\n(0,5 pt par bonne réponse)\n(Article 1er du décret 2023-0475 du 19 avril 2023 portant mobilisation générale\net mise en garde)\n\nPrésentation : 01 pt"
     },
     {
       "id": 2,
       "year": 2025,
-      "title": "Matiere Professionnelle - Commissaires (corrige type)",
+      "title": "Matière professionnelle · Commissaires (corrigé type)",
       "cycle_restrict": "COMMISSAIRE",
-      "subject": "Matiere Professionnelle",
-      "statement": "Concours 2025 - Recrutement de 20 eleves Commissaires. Duree 02h, coef 04. Cas pratique et corrige type ci-dessous.",
+      "subject": "Matière professionnelle",
+      "statement": "Concours 2025 · Recrutement de 20 élèves Commissaires. Durée 02h, coef 04. Cas pratique et corrigé type ci-dessous.",
       "correction": "MINISTERE DE LA SECURITE BURKINA FASO\n---------------- La Patrie ou la Mort, nous Vaincrons\nSECRETARIAT GENERAL -----------\n----------------\nDIRECTION DES RESSOURCES HUMAINES\n-----------------\nDUREE : 02 heures\nCOEF : 04\n\nCONCOURS PROFESSIONNEL POUR LE RECRUTEMENT DE\nVINGT (20) ELEVES COMMISSAIRES DE POLICE, SESSION DE 2025.\n\nEPREUVE : MATIERE PROFESSIONNELLE\n\nCorrigé Type\nCas pratique\nJOHN KEZI, de nationalité étrangère, est membre d’un réseau de cinq (05) malfaiteurs au Burkina Faso.\nSur invitation des membres de ce réseau, il entre sur le territoire b urkinabè en contournant les entrées\nofficielles. Il est logé par un agent immobilier dans une auberge au quartier KISITO sans aucune\ndéclaration aux services de sécurité. Le client remplit sa fiche d’hôtel avec de fausses informations. Une\nsemaine après son arrivée, le groupe s’introduit dans une salle de spectacle de mille (1000) places et use\nde ses armes pour braquer le caissier . Il tue deux (02) personnes, blesse grièvement cinq (05) autres par\nballes et emporte une importante somme d’argent. Suite à une alerte, les unités d’intervention se déportent\nsur les lieux. A leur arrivée, elles constatent une immense foule aux alentours de la salle de spectacles qui\nrefuse de se dispers er pour permettre l’intervention. L’autorité administrative se présente sur les lieux et\nprocède aux sommations. A la suite d ’une dispersion, les unités pénètrent le bâtiment et interpelle nt deux\nmembres du réseau , les nommés JOHN KEZI et WARMA PAKO . Elles saisissent une kalachnikov, un\npistolet automatique et quinze (15) grammes de cocaïne. Les autres membres du groupe se retranch ent\ndans une salle de deux cents (200) places.\nQUESTIONS\n1) A quelle catégorie d’établissement recevant du public appartient chaque\nsalle ? (01 pt)\n- La salle de spectacle de 1000 places relève de la 2ème catégorie ;\n- la salle de 200 places relève de la 4ème catégorie.(0,5pt par bonne réponse)\n(Cf article 19 Décret N° 97-316 du 29 juillet 1997 portant règles générales de sécurité contre l’incendie et la\npanique dans les établissements recevant du public).\n\n2) Quelles sont les conditions que devrait respecter JOHN KEZI pour accéder\nau territoire national et y séjourner ? (02 pts)\nJOHN KEZI est tenu de se présenter au poste de police frontière chargé du contrôle\nde la migration, muni des documents suivants :\n- un document (titre) de voyage en cours de validité reconnu par les autorités\nburkinabè et revêtu, soit d’un visa burkinabè ou communautaire s'il y a lieu, ou\nmuni d'un accord de visa, soit d'un permis de séjour ;\n- un carnet de santé conformément à la réglementation sanitaire internationale ou\ntout autre document exigé en cas de crise sanitaire ;\n- un titre de transport retour ou présenter soit une caution de rapatriement, soit une\ndispense de caution de rapatriement.\nEn outre, il devra remplir une fiche de renseignements fournie par les services en\ncharge du contrôle de l’immigration, datée et signée.\n(0,5 pt par bonne réponse)\n(Cf articles 6 et 12 de la Loi n°001-2024/ALT du 22 février 2024 portant conditions d’entrée et de séjour\ndes étrangers, de sortie des nationaux et des étrangers du territoire national)\n3) Quelles sont les autorités habilitées à délivrer les titres de séjour ? Précisez\ncelle qui délivre les titres de séjour des diplomates et agents consulaires .\n(02pts)\nLes autorités habilitées à délivrer les titres de séjour sont :\n- le Ministre en charge de la sécurité ; (0,5 pt)\n- le Ministre en charge des Affaires étrangères. (0,5 pt)\nLes titres de séjour des diplomates et agents consulaires sont délivrés par le Ministre en\ncharge des Affaires étrangères. (01 pt)\n4) Quelle différence existe -t-il entre une reconduite en frontière et un\nrefoulement ? (01 pt)\nLa reconduite à la frontière consiste à ramener un étranger en situation irrégulière\ndans le territoire national hors des limites territoriales tandis que le refoulement est\nune action par laquelle tout étranger ne remplissant pas les conditions requises pour\nson entrée sur le territoire national est renvoyé vers son port d’embarquement.\n5) Citez deux caractéristiques de la foule ? (02 pts)\nLes caractéristiques de la foule sont les suivantes :\n- le caractère versatile ou d’humeur changeante ;\n- le caractère crédule ou naïf ;\n- le caractère pacifique/calme ;\n- le caractère hostile/violent .\n(01 pt par bonne réponse)\n6) Qu’est-ce qu’un attroupement armé ? (01 pt)\nL’attroupement est réputé armé :\n- lorsque plusieurs des individus qui le composent sont porteurs d 'armes\napparentes ou cachées ;\n- lorsqu’un seul de ces individus , porteur d'armes apparentes, n’ est pas\nimmédiatement expulsé de l’attroupement par ceux-là mêmes qui en font partie.\n(Cf, article 315-1 du code pénal)\n(0,5 pt par bonne réponse)\n\n7) Citez les infractions commises par la bande. (03 pts)\nLes infractions commises par la bande sont les suivantes :\n- détention illégale d’armes à feu et de munitions (316-1 CP) ;\n- détention illégale de drogue (385-1 CP) ;\n- association de malfaiteurs (362-1 CP) ;\n- Vol aggravé ou qualifié (article 611-8) ;\n- meurtre (512-17 CP) ;\n- coups et blessures volontaires ( article 512-18, CP)\n(0,5pt par bonne réponse)\n8) Quelles autres infractions peut-on relever contre JOHN KEZI ? (01 pt)\n- Entrée illégale sur le territoire national ;\n- Séjour illégal sur le territoire national ;\n- Non-déclaration de résidence ;\n- Faux.\n(article 29 de la loi n °001-2024/ALT du 22 février 2024 portant conditions d’entrée et de séjour des\nétrangers, de sortie des nationaux et des étrangers du territoire national)\n(0,25 pt par bonne réponse)\n\n9) Citez quatre (04) informations figurant sur une fiche d’hôtel. (02 pts)\nLes informations figurant sur une fiche d’hôtel sont les suivantes :\n- nom et prénom ;\n-numéro de la chambre occupée ;\n-motif du séjour ;\n- date d’entrée ;\n- date de sortie ;\n- références du document utilisé pour l’enregistrement ;\n- moyen utilisé pour le déplacement ;\n- point de départ ;\n- destination ;\n- immatriculation du moyen de transport.\n(0,5 pt par bonne réponse)\n\n10) Peut-on qualifier l’acte commis par le groupe de crime transnational\norganisé ? (01 pt)\nOui, car le crime commis implique un groupe criminel ayant ses membres dans\ndeux pays. (Convention de Palerme).\n\n11) A quelles conditions l’infraction de complot est constituée ? (03 pts)\nIl y a complot dès que la résolution d’ agir est concertée et arrêtée entre deux ou plusieurs\npersonnes en vue :\n- de changer par la violence le régime légal ; (01 pt)\n- d’inciter les populations à s’armer contre l’autorité légale de l’État ; (0,5 pt)\n- d’inciter les populations à s’armer les unes contre les autres ; (0,5 pt)\n- de porter atteinte à l'intégrité du territoire national ; (0,5 pt)\n- d’organiser le massacre et la dévastation. (0,5 pt)\nPrésentation : 01 pt"
     },
     {
       "id": 3,
       "year": 2025,
-      "title": "Culture Generale sur la Police Nationale - Officiers (corrige type)",
+      "title": "Culture générale sur la Police Nationale · Officiers (corrigé type)",
       "cycle_restrict": "OFFICIER",
-      "subject": "Culture Generale de la Police",
-      "statement": "Concours 2025 - Recrutement de 60 eleves Officiers. Duree 02h, coef 02. Enonce et corrige (source scannee).",
-      "correction": "[Transcription automatique d'un scan (OCR) - a relire et corriger avant diffusion]\n\nMINISTERE DE LA SECURITE\n\nBURKINA FASO\n\nLa Patrie ou la Mort, nous Vaincrons\n\nSECRETARIAT GENERAL\n\nDIRECTION DES RESSOURCES HUMAINES\n\nDUREE : 02 heures\nCOEF : 02\n\nCONCOURS PROFESSIONNEL POUR LE RECRUTEMENT DE\nSOIXANTE (60) ELEVES OFFICIERS DE POLICE, SE\n\nSSION DE 2025.\n\n1- Quelle est la devise de la Confédération des Etats du Sahel ? (01pt)\nLa devise de la Confédération des Etats du Sahel est :\nUn espace - Un Peuple - Un destin\n\n2- Quelle différence faites-vous entre l’insécurité et la criminalité ? (02pts)\nL’insécurité est un état marqué par l’existence d’un danger et/ou le sentiment\nd’étre en danger tandis que la criminalité est la commission d’infractions\npénales définies par le droit ou I’ensemble des infractions commises dans un\n\nespace et un temps donnés.\n\n3- Quelle est la zone de compétence de la Police nationale suivant le décret portant\ndétermination des zones de compétences territoriales de la Police nationale et de la\n\nGendarmerie nationale ? (02pts)\n\nLa Police nationale est compétente dans les communes urbaines (1 pt) et les autres\n\ncommunes de la province du Kadiogo (1 pt).\n\n(Article 2 du décret 2024-102 du 24 septembre 2024 portant détermination des zones de compétences territoriales\n\nde 1a Police nationale et de la Gendarmerie nationale)\n4- Citez six (06) acteurs de la sécurité intérieure au Burkina Faso. (03pts)\n- Police nationale;\n\n- Gendarmerie nationale ;\n\n- Polices municipales ;\n\n- Garde de sécurité pénitentiaire;\n\n- Douanes;\n\n- Eaux-et-foréts ;\n\n- Autres forces armées nationales ;\n- Sapeurs-pompiers;\n\n- Sociétés privées de sécurité ;\n\n- Populations.\n\n(0,5 par bonne réponse)\n\nDevant quelles juridictions les sous-officiers de police doivent-ils préter serment ?\n(02pts)\n\nLes Sous-officiers supérieurs de police prétent serment devant la Cour d’ Appel\n\nLes Sous-officiers subalternes de police prétent serment devant le Tribunal de Grande\n\nInstance.\n\n(1 pt par bonne réponse)\n\n(Article 20 du décret 2018-1040/PRES/PM/MSECU/MINEFID du 22 novembre 2018 portant organisation et\n\nattributions du corps des Sous-officiers de police)\n\n6- Qui est l’actuel Directeur Général de I’ Académie de Police et quelle est la devise de\n\nAcadémie de Police ? (02pts)\n\nL’actuel Directeur général de I’ Académie de Police est le Commissaire divisionnaire\n\nde police Gérard TARBANGDO. (1 pt)\n\nLa devise de |’ Académie de Police est : Erudits pour la nation, l’excellence et le droit.\n(1 pt)\n7- Quelle est l’autorité habilitée a saisir le conseil de discipline de la Police nationale >\n\n(02pts)\n\nL’autorité habilitée a saisir le Conseil de discipline de la Police nationale est le Ministre\nchargé de la sécurité.\n\n(Anticle 15 du decret 2019-0403/PRES/PM/MSECU/MINEFID 09 mai\n\n2019 portant attributions, composition, ot ganisation et fonctionnement\ndu Conseil de discipline de la Police nationale)\n\n8- Citez les noms de\ns s de de bi. m\nCUX (02) policiers figurant sur la rue des étoiles. (02pts)\n\n- ZOMBRE/BON] Yvette ;\n\n- TRAORE Idrissa Malo dit Saboteur ;\n- OUILMA Touba Désiré ;\n\n- TRAORE Moussa dit Baba Moussa,\n(1 pt par bonne réponse)\n9- Que signifie GSIPN et quelles sont ses missions ? (03pts)\nLe GSIPN est le Groupe spécial d’intervention de la police nationale (1 pt).\n\nSes principales missions sont :\n\n- La gestion opérationnelle des situations de crises sécuritaires complexes ; (1 pt)\n\n- La gestion de toutes autres opérations d’intérét stratégique. (1 pt)\n\n(Article 2 du décret 2023-174 1/PRES-TRANS/PM/MATDS/MFTPS/MEFP du 22 décembre 2023 portant création\n\ndu Groupe spécial d’intervention de la police nationale)\n\nPrésentation : 01pt"
+      "subject": "Culture générale de la Police",
+      "statement": "Concours 2025 · Recrutement de 60 élèves Officiers. Durée 02h, coef 02. Énoncé et corrigé (source scannée).",
+      "correction": "[Transcription automatique d'un scan · à relire et corriger avant diffusion]\n\nMINISTERE DE LA SECURITE\n\nBURKINA FASO\n\nLa Patrie ou la Mort, nous Vaincrons\n\nSECRETARIAT GENERAL\n\nDIRECTION DES RESSOURCES HUMAINES\n\nDUREE : 02 heures\nCOEF : 02\n\nCONCOURS PROFESSIONNEL POUR LE RECRUTEMENT DE\nSOIXANTE (60) ELEVES OFFICIERS DE POLICE, SE\n\nSSION DE 2025.\n\n1- Quelle est la devise de la Confédération des Etats du Sahel ? (01pt)\nLa devise de la Confédération des Etats du Sahel est :\nUn espace - Un Peuple - Un destin\n\n2- Quelle différence faites-vous entre l’insécurité et la criminalité ? (02pts)\nL’insécurité est un état marqué par l’existence d’un danger et/ou le sentiment\nd’étre en danger tandis que la criminalité est la commission d’infractions\npénales définies par le droit ou I’ensemble des infractions commises dans un\n\nespace et un temps donnés.\n\n3- Quelle est la zone de compétence de la Police nationale suivant le décret portant\ndétermination des zones de compétences territoriales de la Police nationale et de la\n\nGendarmerie nationale ? (02pts)\n\nLa Police nationale est compétente dans les communes urbaines (1 pt) et les autres\n\ncommunes de la province du Kadiogo (1 pt).\n\n(Article 2 du décret 2024-102 du 24 septembre 2024 portant détermination des zones de compétences territoriales\n\nde 1a Police nationale et de la Gendarmerie nationale)\n4- Citez six (06) acteurs de la sécurité intérieure au Burkina Faso. (03pts)\n- Police nationale;\n\n- Gendarmerie nationale ;\n\n- Polices municipales ;\n\n- Garde de sécurité pénitentiaire;\n\n- Douanes;\n\n- Eaux-et-foréts ;\n\n- Autres forces armées nationales ;\n- Sapeurs-pompiers;\n\n- Sociétés privées de sécurité ;\n\n- Populations.\n\n(0,5 par bonne réponse)\n\nDevant quelles juridictions les sous-officiers de police doivent-ils préter serment ?\n(02pts)\n\nLes Sous-officiers supérieurs de police prétent serment devant la Cour d’ Appel\n\nLes Sous-officiers subalternes de police prétent serment devant le Tribunal de Grande\n\nInstance.\n\n(1 pt par bonne réponse)\n\n(Article 20 du décret 2018-1040/PRES/PM/MSECU/MINEFID du 22 novembre 2018 portant organisation et\n\nattributions du corps des Sous-officiers de police)\n\n6- Qui est l’actuel Directeur Général de I’ Académie de Police et quelle est la devise de\n\nAcadémie de Police ? (02pts)\n\nL’actuel Directeur général de I’ Académie de Police est le Commissaire divisionnaire\n\nde police Gérard TARBANGDO. (1 pt)\n\nLa devise de |’ Académie de Police est : Erudits pour la nation, l’excellence et le droit.\n(1 pt)\n7- Quelle est l’autorité habilitée a saisir le conseil de discipline de la Police nationale >\n\n(02pts)\n\nL’autorité habilitée a saisir le Conseil de discipline de la Police nationale est le Ministre\nchargé de la sécurité.\n\n(Anticle 15 du decret 2019-0403/PRES/PM/MSECU/MINEFID 09 mai\n\n2019 portant attributions, composition, ot ganisation et fonctionnement\ndu Conseil de discipline de la Police nationale)\n\n8- Citez les noms de\ns s de de bi. m\nCUX (02) policiers figurant sur la rue des étoiles. (02pts)\n\n- ZOMBRE/BON] Yvette ;\n\n- TRAORE Idrissa Malo dit Saboteur ;\n- OUILMA Touba Désiré ;\n\n- TRAORE Moussa dit Baba Moussa,\n(1 pt par bonne réponse)\n9- Que signifie GSIPN et quelles sont ses missions ? (03pts)\nLe GSIPN est le Groupe spécial d’intervention de la police nationale (1 pt).\n\nSes principales missions sont :\n\n- La gestion opérationnelle des situations de crises sécuritaires complexes ; (1 pt)\n\n- La gestion de toutes autres opérations d’intérét stratégique. (1 pt)\n\n(Article 2 du décret 2023-174 1/PRES-TRANS/PM/MATDS/MFTPS/MEFP du 22 décembre 2023 portant création\n\ndu Groupe spécial d’intervention de la police nationale)\n\nPrésentation : 01pt"
     },
     {
       "id": 4,
       "year": 2025,
-      "title": "Matiere Professionnelle - Officiers (corrige type)",
+      "title": "Matière professionnelle · Officiers (corrigé type)",
       "cycle_restrict": "OFFICIER",
-      "subject": "Matiere Professionnelle",
-      "statement": "Concours 2025 - Recrutement de 60 eleves Officiers. Duree 02h, coef 03. Corrige type (source scannee).",
-      "correction": "[Transcription automatique d'un scan (OCR) - a relire et corriger avant diffusion]\n\nBURKINA FAS™”\n\nMINISTERE DE LA SECURITE rt, nous Vaincrons\n\nLa Patrie ou fa Mo\n\nDUREE : 02 heures\nCOEF : 03\n\nENT DE\n\nCONCOURS PROFESSIONNEL POUR LE RECRUTEM ans\n\nSOIXANTE (60) ELEVES OFFICIERS DE POLICE, SESSION DE\n\nCORRIGE TYPE DE L’EPREUVE\n\n|- Citez quatre (04) objectifs du contréle routier que méne la Police nationale. (02\n\npts)\nLes objectifs sont les suivants :\n\n-renseigner, éduquer et protéger les usagers de la route ;\n\n-porter secours et assistance aux usagers de la route en cas de nécessite ;\n\n- améliorer la fluidité du trafic routier pour une libre circulation des personnes et des\nbiens ;\n\n-veiller au respect de la réglementation en matiére de circulations et de sécurité\nroutiéres ;\n\n-constater et sanctionner les infractions au code de la route ;\n\n-assurer la participation des usagers de la route aux charges d’entretien des\ninfrastructures routiéres ;\n\n-constater le cas échéant, les accidents de la circulation routiére.(0,5 pt par bonne\nréponse)\n\n(cf article 2 du Décret n°2001-544 du 10 octobre 2001 portant contréle routier au Burkina Faso)\n\n2- En quoi consiste la régularité du séjour des étrangers sur le territoire\nnational ? (02 pts)\nLa régularité du séjour des étrangers sur le territoire national consiste :\n- en la détention par ceux-ci de document (titre) de voyage, de visa d’entrée et de\nséjour. de permis ou de titre de séjour valides et ;\n- en la déclaration exacte de leur résidence effective. (01 pt par bonne reponse)\n( cf article 65 décret 2025-288 portant modalites d'application de la loi N°1-2024 ALT du 2? fevrier 2024 portant\n\nconditions d ‘entrée et de séjour des étrangers, de sortie des nationaux et des étrangers du territoire national )\n\n1\n\n3- Citez deux (02) types de barrage en maintien de ordre ? (02 pts)\nCe sont : (O1pt par bonne réponse)\n- le barrage simple/ barrage d’arrét simple ;\nle barrage en tiroir/ barrage de filtrage;\nle barrage en éventail /barrage d’arrét ferme ;\nle barrage en tourniquet ou isolement/ bouclage de zone/ barrage de canalisation.\n(Cf Doctrine d ‘emploi des CRS, éd. 2020, pp.110-113)\nQuelle difference faites-vous entre le co-auteur et le complice d’une eee\n(02 pts)\nLa distinction entre coauteur et complice d’une infraction repose sur leur degré de\nparticipation a l’acte criminel. Le coauteur participe directement a la commission\nde l’infraction avec l’auteur principal en accomplissant personnellement des actes\nconstitutifs de l’infraction et partage la responsabilité pénale avec |’auteur alors que\nle complice ne commet pas |’infraction lui-méme, mais il aide ou encourage\nl'auteur principal a la réaliser a travers par exemple la fourniture de moyens, des\nconseils, ou méme une incitation 4 commettre I’acte. (Cf articles 131-2 et 131-4 du Code\n\npénal)\n\nnN\n'\n\nCitez quatre (04) mesures de sireté en droit pénal. (02 pts)\nCe sont : (0,5 pt par bonne réponse)\n\n- |’internement des aliénés ;\n- le traitement des personnes s’adonnant aux stupéfiants ;\n- le traitement des alcooliques dangereux ;\n\n- les mesures concernant certaines personnes atteintes de trouble psychique ou\nneuropsychique ;\n\n- la liberté surveillée des mineurs.\n\n(Cf article 221-1 du Code pénal)\n\n6- Pourquoi est-il interdit de fumer dans les salles de repas des employés ? (01 pt)\n\nI] est interdit de fumer dans la salle de repas des employés car ces lieux sont des\nlieux publics. Or, il est interdit de fumer dans ces lieux publics.\n\n(Cf, article 5 du décret N°2025-455 du 16 avril 2025 portant interdiction de fumer dans lieux publics clos\n\nou ouver!s el les transports en commun)\n\n7- Le vol aggravé est-il un crime ? Justifiez. (01 pt)\nOui, le vol aggravé est un crime parce qu’ il est puni d’une peine criminelle,\n\n(Cf, articles 611-8 du code pénal)\n\n8- Définissez la triangulation en technique d’intervention et citez-en les différents\ntypes. (03 pts)\nLa triangulation est le fait de prendre en charge un individu, par I'érection autour de\nlui d’un triangle constitué de deux (02) a trois (03) policiers assurant chacun un role\nsoit de protection, de liaison ou d'interpellation.(O1pp)\nLes types de triangulation sont les suivants : (02 pts dont f par bonne réponse)\n\n- la triangulation simple ;\n\n- la triangulation double.\n(Cf Cours de technique d’intervention en sécurité publique, cycle officiers, AP, 2024-2025).\n\n9- Qu’est-ce qu’une source en matiére de renseignement ? (02 pts)\nLa source est un individu fournissant des informations ou des renseignements aun\nservice de renseignement. (loi n°026-2018 du 1“ juin 2018 portant réglementation générale du\n\nrenseignement au Burkina Faso)\n\n10- Dans quels cas la tentative est-elle punissable ? Citez les conditions de la\n\ntentative punissable. (02 pts)\n\nLa tentative est toujours punissable en cas de crime et en cas de délit lorsqu’elle est prévue\n\npar la loi. (01 pt dont 0,5 par cas trouvé)\nLa tentative est punissable dans les conditions suivantes : (O1pt)\n\n- une intention coupable ;\n\n- uncommencement d’exécution;\n\n- une absence de désistement volontaire chez l’auteur de faits. (Cfarticle 122-1 du Code\npénal)\n\n(deux éléments de réponse a prendre en compte : 0,5 pt par bonne réponse)\n\nPrésentation : (01 pt)\n\nArs»\n\npines DL,"
+      "subject": "Matière professionnelle",
+      "statement": "Concours 2025 · Recrutement de 60 élèves Officiers. Durée 02h, coef 03. Corrigé type (source scannée).",
+      "correction": "[Transcription automatique d'un scan · à relire et corriger avant diffusion]\n\nBURKINA FAS™”\n\nMINISTERE DE LA SECURITE rt, nous Vaincrons\n\nLa Patrie ou fa Mo\n\nDUREE : 02 heures\nCOEF : 03\n\nENT DE\n\nCONCOURS PROFESSIONNEL POUR LE RECRUTEM ans\n\nSOIXANTE (60) ELEVES OFFICIERS DE POLICE, SESSION DE\n\nCORRIGE TYPE DE L’EPREUVE\n\n|- Citez quatre (04) objectifs du contréle routier que méne la Police nationale. (02\n\npts)\nLes objectifs sont les suivants :\n\n-renseigner, éduquer et protéger les usagers de la route ;\n\n-porter secours et assistance aux usagers de la route en cas de nécessite ;\n\n- améliorer la fluidité du trafic routier pour une libre circulation des personnes et des\nbiens ;\n\n-veiller au respect de la réglementation en matiére de circulations et de sécurité\nroutiéres ;\n\n-constater et sanctionner les infractions au code de la route ;\n\n-assurer la participation des usagers de la route aux charges d’entretien des\ninfrastructures routiéres ;\n\n-constater le cas échéant, les accidents de la circulation routiére.(0,5 pt par bonne\nréponse)\n\n(cf article 2 du Décret n°2001-544 du 10 octobre 2001 portant contréle routier au Burkina Faso)\n\n2- En quoi consiste la régularité du séjour des étrangers sur le territoire\nnational ? (02 pts)\nLa régularité du séjour des étrangers sur le territoire national consiste :\n- en la détention par ceux-ci de document (titre) de voyage, de visa d’entrée et de\nséjour. de permis ou de titre de séjour valides et ;\n- en la déclaration exacte de leur résidence effective. (01 pt par bonne reponse)\n( cf article 65 décret 2025-288 portant modalites d'application de la loi N°1-2024 ALT du 2? fevrier 2024 portant\n\nconditions d ‘entrée et de séjour des étrangers, de sortie des nationaux et des étrangers du territoire national )\n\n1\n\n3- Citez deux (02) types de barrage en maintien de ordre ? (02 pts)\nCe sont : (O1pt par bonne réponse)\n- le barrage simple/ barrage d’arrét simple ;\nle barrage en tiroir/ barrage de filtrage;\nle barrage en éventail /barrage d’arrét ferme ;\nle barrage en tourniquet ou isolement/ bouclage de zone/ barrage de canalisation.\n(Cf Doctrine d ‘emploi des CRS, éd. 2020, pp.110-113)\nQuelle difference faites-vous entre le co-auteur et le complice d’une eee\n(02 pts)\nLa distinction entre coauteur et complice d’une infraction repose sur leur degré de\nparticipation a l’acte criminel. Le coauteur participe directement a la commission\nde l’infraction avec l’auteur principal en accomplissant personnellement des actes\nconstitutifs de l’infraction et partage la responsabilité pénale avec |’auteur alors que\nle complice ne commet pas |’infraction lui-méme, mais il aide ou encourage\nl'auteur principal a la réaliser a travers par exemple la fourniture de moyens, des\nconseils, ou méme une incitation 4 commettre I’acte. (Cf articles 131-2 et 131-4 du Code\n\npénal)\n\nnN\n'\n\nCitez quatre (04) mesures de sireté en droit pénal. (02 pts)\nCe sont : (0,5 pt par bonne réponse)\n\n- |’internement des aliénés ;\n- le traitement des personnes s’adonnant aux stupéfiants ;\n- le traitement des alcooliques dangereux ;\n\n- les mesures concernant certaines personnes atteintes de trouble psychique ou\nneuropsychique ;\n\n- la liberté surveillée des mineurs.\n\n(Cf article 221-1 du Code pénal)\n\n6- Pourquoi est-il interdit de fumer dans les salles de repas des employés ? (01 pt)\n\nI] est interdit de fumer dans la salle de repas des employés car ces lieux sont des\nlieux publics. Or, il est interdit de fumer dans ces lieux publics.\n\n(Cf, article 5 du décret N°2025-455 du 16 avril 2025 portant interdiction de fumer dans lieux publics clos\n\nou ouver!s el les transports en commun)\n\n7- Le vol aggravé est-il un crime ? Justifiez. (01 pt)\nOui, le vol aggravé est un crime parce qu’ il est puni d’une peine criminelle,\n\n(Cf, articles 611-8 du code pénal)\n\n8- Définissez la triangulation en technique d’intervention et citez-en les différents\ntypes. (03 pts)\nLa triangulation est le fait de prendre en charge un individu, par I'érection autour de\nlui d’un triangle constitué de deux (02) a trois (03) policiers assurant chacun un role\nsoit de protection, de liaison ou d'interpellation.(O1pp)\nLes types de triangulation sont les suivants : (02 pts dont f par bonne réponse)\n\n- la triangulation simple ;\n\n- la triangulation double.\n(Cf Cours de technique d’intervention en sécurité publique, cycle officiers, AP, 2024-2025).\n\n9- Qu’est-ce qu’une source en matiére de renseignement ? (02 pts)\nLa source est un individu fournissant des informations ou des renseignements aun\nservice de renseignement. (loi n°026-2018 du 1“ juin 2018 portant réglementation générale du\n\nrenseignement au Burkina Faso)\n\n10- Dans quels cas la tentative est-elle punissable ? Citez les conditions de la\n\ntentative punissable. (02 pts)\n\nLa tentative est toujours punissable en cas de crime et en cas de délit lorsqu’elle est prévue\n\npar la loi. (01 pt dont 0,5 par cas trouvé)\nLa tentative est punissable dans les conditions suivantes : (O1pt)\n\n- une intention coupable ;\n\n- uncommencement d’exécution;\n\n- une absence de désistement volontaire chez l’auteur de faits. (Cfarticle 122-1 du Code\npénal)\n\n(deux éléments de réponse a prendre en compte : 0,5 pt par bonne réponse)\n\nPrésentation : (01 pt)\n\nArs»\n\npines DL,"
     }
   ],
   "knowledge_base": [
     {
       "id": 1,
       "rubrique": "Police administrative",
-      "title": "Definition de la police administrative",
-      "content": "La police administrative est l'ensemble des mesures preventives destinees a maintenir l'ordre public (securite, tranquillite et salubrite publiques). Elle se distingue de la police judiciaire par son caractere preventif. [Fiche de demonstration - a completer/valider]",
-      "source_ref": "A completer"
+      "title": "Définition de la police administrative",
+      "content": "La police administrative est l'ensemble des mesures préventives destinées à maintenir l'ordre public (sécurité, tranquillité et salubrité publiques). Elle se distingue de la police judiciaire par son caractère préventif. [Fiche de démonstration · à compléter/valider]",
+      "source_ref": "À compléter"
     },
     {
       "id": 2,
       "rubrique": "Police judiciaire",
       "title": "Missions de la police judiciaire",
-      "content": "La police judiciaire constate les infractions a la loi penale, en rassemble les preuves et en recherche les auteurs. Elle agit sous la direction du procureur du Faso. [Demonstration]",
-      "source_ref": "Code de procedure penale (a valider)"
+      "content": "La police judiciaire constate les infractions à la loi pénale, en rassemble les preuves et en recherche les auteurs. Elle agit sous la direction du procureur du Faso. [Démonstration]",
+      "source_ref": "Code de procédure pénale (à valider)"
     },
     {
       "id": 3,
       "rubrique": "Police Nationale",
-      "title": "Organisation generale de la Police Nationale",
-      "content": "La Police Nationale du Burkina Faso releve du ministere en charge de la Securite. Elle comprend des directions centrales et des services deconcentres. [Demonstration]",
-      "source_ref": "Statut particulier de la police nationale (a valider)"
+      "title": "Organisation générale de la Police Nationale",
+      "content": "La Police Nationale du Burkina Faso relève du ministère en charge de la Sécurité. Elle comprend des directions centrales et des services déconcentrés. [Démonstration]",
+      "source_ref": "Statut particulier de la police nationale (à valider)"
     },
     {
       "id": 4,
       "rubrique": "Renseignement",
-      "title": "Role du renseignement de securite",
-      "content": "Le renseignement de securite contribue a l'anticipation et a la prevention des menaces interieures. Il alimente la decision operationnelle. [Demonstration]",
-      "source_ref": "A completer"
+      "title": "Rôle du renseignement de sécurité",
+      "content": "Le renseignement de sécurité contribue à l'anticipation et à la prévention des menaces intérieures. Il alimente la décision opérationnelle. [Démonstration]",
+      "source_ref": "À compléter"
     },
     {
       "id": 5,
       "rubrique": "Maintien de l'Ordre",
       "title": "Principes du maintien de l'ordre",
-      "content": "Le maintien de l'ordre vise a retablir ou preserver l'ordre public lors de rassemblements. Il obeit aux principes de necessite, de proportionnalite et de gradation de la force. [Demonstration]",
-      "source_ref": "A completer"
+      "content": "Le maintien de l'ordre vise à rétablir ou préserver l'ordre public lors de rassemblements. Il obéit aux principes de nécessité, de proportionnalité et de gradation de la force. [Démonstration]",
+      "source_ref": "À compléter"
     },
     {
       "id": 6,
-      "rubrique": "Deontologie",
-      "title": "Devoirs deontologiques de l'agent",
-      "content": "L'agent de police respecte la dignite des personnes, agit avec integrite et n'emploie la force que lorsque cela est necessaire et proportionne. [Demonstration]",
-      "source_ref": "Code de deontologie (a valider)"
+      "rubrique": "Déontologie",
+      "title": "Devoirs déontologiques de l'agent",
+      "content": "L'agent de police respecte la dignité des personnes, agit avec intégrité et n'emploie la force que lorsque cela est nécessaire et proportionné. [Démonstration]",
+      "source_ref": "Code de déontologie (à valider)"
     }
   ]
 }

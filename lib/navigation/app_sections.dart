@@ -13,6 +13,7 @@ import '../screens/ai_generate_screen.dart';
 import '../screens/candidates_admin_screen.dart';
 import '../screens/chat_screen.dart';
 import '../screens/concours_blanc_screen.dart';
+import '../screens/flashcards_admin_screen.dart';
 import '../screens/flashcards_screen.dart';
 import '../screens/forum_reports_screen.dart';
 import '../screens/knowledge_base_screen.dart';
@@ -240,8 +241,8 @@ final List<MenuGroup> _trainerMenu = [
       MenuCard.tool(NavItem(
         id: 'conditions',
         icon: Icons.handshake_outlined,
-        label: 'Conditions',
-        subtitle: 'Conditions d\'accès et moyens de paiement',
+        label: 'Tarifs',
+        subtitle: 'Vos tarifs, conditions et moyens de paiement',
         builder: (_) => const TrainerTermsScreen(),
       )),
     MenuCard.tool(NavItem(
@@ -347,6 +348,14 @@ final List<MenuGroup> _adminMenu = [
       shortLabel: 'QCM',
       subtitle: 'Ajouter, corriger et publier',
       builder: (_) => const QuizAdminScreen(),
+    )),
+    MenuCard.tool(NavItem(
+      id: 'fiches',
+      icon: Icons.style_outlined,
+      label: 'Fiches de révision',
+      shortLabel: 'Fiches',
+      subtitle: 'Écrire, corriger, supprimer',
+      builder: (_) => const FlashcardsAdminScreen(),
     )),
     MenuCard.tool(NavItem(
       id: 'banque',

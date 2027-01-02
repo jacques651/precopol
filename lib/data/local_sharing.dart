@@ -7,6 +7,7 @@ import '../models/admin_question.dart';
 import '../models/enums.dart';
 import '../models/forum_post.dart';
 import '../models/trainer_card.dart';
+import '../models/tariff.dart';
 import '../models/trainer_terms.dart';
 import '../models/training_document.dart';
 import 'account_service.dart';
@@ -316,11 +317,9 @@ class LocalSharing implements SharingService {
   /// pour toutes ses formations.
   @override
   Future<TrainerTerms> myTrainerTerms() async {
-    final saved = await _settings.get(_termsKey);
     final card = await myTrainerCard();
     return TrainerTerms.fromMap({
-      if (saved != null && saved.isNotEmpty)
-        ...jsonDecode(saved) as Map<String, dynamic>,
+      ...await _savedTerms(),
       'trainer_id': card?.id,
       'name': card?.name,
       'numbers_shown': true,
@@ -347,9 +346,24 @@ class LocalSharing implements SharingService {
     await _settings.set(
         _termsKey,
         jsonEncode({
+          ...await _savedTerms(),
           'conditions': terms.conditions.trim(),
           'payment_methods': [for (final m in terms.methods) m.toMap()],
         }));
+  }
+
+  @override
+  Future<void> saveTrainerPrices(List<Tariff> prices) async => _settings.set(
+      _termsKey,
+      jsonEncode({
+        ...await _savedTerms(),
+        'prices': [for (final price in prices) price.toMap()],
+      }));
+
+  Future<Map<String, dynamic>> _savedTerms() async {
+    final saved = await _settings.get(_termsKey);
+    if (saved == null || saved.isEmpty) return const {};
+    return jsonDecode(saved) as Map<String, dynamic>;
   }
 
   @override

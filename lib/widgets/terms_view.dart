@@ -3,12 +3,16 @@ import 'package:flutter/material.dart';
 import '../models/trainer_terms.dart';
 import '../theme/app_theme.dart';
 import 'study_widgets.dart';
+import 'tariff_dialog.dart';
 
 /// Conditions d'un formateur et moyens de le payer, à lire avant la demande.
 class TermsView extends StatelessWidget {
-  const TermsView({super.key, required this.terms});
+  const TermsView({super.key, required this.terms, this.showPrices = true});
 
   final TrainerTerms terms;
+
+  /// Faux sur une formation, qui a son propre prix.
+  final bool showPrices;
 
   @override
   Widget build(BuildContext context) {
@@ -16,6 +20,19 @@ class TermsView extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        if (showPrices && terms.prices.isNotEmpty) ...[
+          StudyCard(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                const CardTitle('Ses tarifs'),
+                const SizedBox(height: 4),
+                for (final price in terms.prices) TariffRow(tariff: price),
+              ],
+            ),
+          ),
+          const SizedBox(height: 12),
+        ],
         StudyCard(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,

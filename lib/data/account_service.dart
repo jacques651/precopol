@@ -16,6 +16,7 @@ import '../models/ad.dart';
 import '../models/admin_question.dart';
 import '../models/shared_content.dart';
 import '../models/trainer_card.dart';
+import '../models/tariff.dart';
 import '../models/trainer_terms.dart';
 import '../models/training_document.dart';
 import '../utils/app_logger.dart';
@@ -169,13 +170,12 @@ abstract class AccountService implements SharingService {
   /// Demandes et abonnements de ce compte.
   Future<List<Map<String, dynamic>>> myPremium();
   Future<List<Map<String, dynamic>>> pendingPremiumRequests();
-  Future<void> createPremiumPlan(
-      {required String name,
-      required int durationDays,
-      required double price,
-      String? benefits});
+  Future<void> createPremiumPlan(Tariff tariff, PlanAudience audience);
+  Future<void> updatePremiumPlan(String id, Tariff tariff);
+  Future<void> deletePremiumPlan(String id);
   Future<void> setPremiumPlanActive(String id, {required bool active});
   Future<void> requestPremium(String planId);
+  Future<void> cancelPremiumRequest(PlanAudience audience);
   Future<void> reviewPremium(String id, {required bool approved});
 
   /// Paiement en ligne du Premium, ouvert ou non par l'administrateur.
@@ -187,7 +187,14 @@ abstract class AccountService implements SharingService {
   Future<void> savePremiumPaymentInfo(PremiumPaymentInfo info);
 
   /// Référence du paiement, sur la demande en attente de ce compte.
-  Future<void> setPremiumReference(String reference);
+  Future<void> setPremiumReference(String reference, PlanAudience audience);
+
+  /// Essai et abonnement du formateur connecté, ou null pour un autre compte.
+  Future<TrainerAccess?> myTrainerAccess();
+
+  /// Jours d'essai offerts à un formateur après sa validation.
+  Future<int> trainerTrialDays();
+  Future<void> saveTrainerTrialDays(int days);
 
   /// Prépare le paiement d'une offre, au prix connu du serveur.
   Future<PaymentPage> startPayment(String planId);
@@ -558,6 +565,12 @@ class SupabaseAccountService implements AccountService {
           }));
 
   @override
+  Future<void> saveTrainerPrices(List<Tariff> prices) =>
+      _run(() => _client.rpc<void>('save_my_trainer_prices', params: {
+            'new_prices': [for (final price in prices) price.toMap()],
+          }));
+
+  @override
   Future<List<AdminQuestion>> myAdminQuestions() async {
     final id = _client.auth.currentUser?.id;
     if (id == null) return const [];
@@ -891,17 +904,27 @@ class SupabaseAccountService implements AccountService {
           .limit(200));
 
   @override
-  Future<void> createPremiumPlan(
-          {required String name,
-          required int durationDays,
-          required double price,
-          String? benefits}) =>
-      _run(() => _client.from('premium_plans').insert({
-            'name': name.trim(),
-            'duration_days': durationDays,
-            'price': price,
-            'benefits': benefits,
-          }));
+  Future<void> createPremiumPlan(Tariff tariff, PlanAudience audience) =>
+      _run(() => _client
+          .from('premium_plans')
+          .insert({..._planRow(tariff), 'audience': audience.code}));
+
+  static Map<String, Object?> _planRow(Tariff tariff) => {
+        'name': tariff.name.trim(),
+        'duration_days': tariff.days,
+        'price': tariff.price,
+        'benefits':
+            tariff.details.trim().isEmpty ? null : tariff.details.trim(),
+      };
+
+  @override
+  Future<void> updatePremiumPlan(String id, Tariff tariff) => _run(() =>
+      _client.from('premium_plans').update(_planRow(tariff)).eq('id', id));
+
+  @override
+  Future<void> deletePremiumPlan(String id) => _run(() => _client
+      .from('premium_plans')
+      .update({'deleted': true, 'active': false}).eq('id', id));
 
   @override
   Future<void> setPremiumPlanActive(String id, {required bool active}) =>
@@ -912,6 +935,11 @@ class SupabaseAccountService implements AccountService {
   @override
   Future<void> requestPremium(String planId) => _run(() =>
       _client.rpc<String>('request_premium', params: {'target_plan': planId}));
+
+  @override
+  Future<void> cancelPremiumRequest(PlanAudience audience) =>
+      _run(() => _client.rpc<void>('cancel_premium_request',
+          params: {'target_audience': audience.code}));
 
   @override
   Future<void> reviewPremium(String id, {required bool approved}) =>
@@ -946,9 +974,32 @@ class SupabaseAccountService implements AccountService {
           }));
 
   @override
-  Future<void> setPremiumReference(String reference) =>
-      _run(() => _client.rpc<void>('set_premium_reference',
-          params: {'reference': reference.trim()}));
+  Future<void> setPremiumReference(String reference, PlanAudience audience) =>
+      _run(() => _client.rpc<void>('set_premium_reference', params: {
+            'reference': reference.trim(),
+            'target_audience': audience.code,
+          }));
+
+  @override
+  Future<TrainerAccess?> myTrainerAccess() async {
+    if (_client.auth.currentUser == null) return null;
+    final row = await _run(() => _client.rpc<dynamic>('my_trainer_access'));
+    return row is Map
+        ? TrainerAccess.fromMap(row.cast<String, dynamic>())
+        : null;
+  }
+
+  @override
+  Future<int> trainerTrialDays() async {
+    final row =
+        await _run(() => _client.from('payment_settings').select().single());
+    return (row['trainer_trial_days'] as num).toInt();
+  }
+
+  @override
+  Future<void> saveTrainerTrialDays(int days) => _run(() => _client
+      .from('payment_settings')
+      .update({'trainer_trial_days': days}).eq('only_row', true));
 
   @override
   Future<PaymentPage> startPayment(String planId) async {
