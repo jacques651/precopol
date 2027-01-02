@@ -11,6 +11,7 @@ import 'package:police_concours_bf/data/repositories/quiz_repository.dart';
 import 'package:police_concours_bf/models/admin_question.dart';
 import 'package:police_concours_bf/models/tariff.dart';
 import 'package:police_concours_bf/models/trainer_terms.dart';
+import 'package:police_concours_bf/screens/flashcards_admin_screen.dart';
 import 'package:police_concours_bf/screens/my_questions_screen.dart';
 import 'package:police_concours_bf/screens/trainer_terms_screen.dart';
 import 'package:police_concours_bf/state/app_state.dart';
@@ -235,6 +236,54 @@ void main() {
               () => PremiumContents().titles(PremiumKind.flashcards)))!
           .singleWhere((item) => item.title == 'Fiche à réserver');
       expect(card.premium, isTrue);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('l\'administrateur crée, corrige et supprime une fiche',
+        (tester) async {
+      AccountService.instance = null;
+      tester.view.physicalSize = const Size(900, 1600);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      Future<void> settle() async {
+        for (var i = 0; i < 12; i++) {
+          await tester.runAsync(
+              () => Future<void>.delayed(const Duration(milliseconds: 30)));
+          await tester.pump(const Duration(milliseconds: 100));
+        }
+      }
+
+      Future<void> tap(Finder finder) async {
+        await tester.tap(finder);
+        await settle();
+      }
+
+      await show(tester, const FlashcardsAdminScreen());
+      await settle();
+      await tap(find.text('Ajouter'));
+      // Une fiche vide n'est pas enregistrée.
+      await tap(find.text('Enregistrer'));
+      expect(find.text('Écrivez un titre et un texte.'), findsOneWidget);
+      await tester.enterText(find.byType(TextField).at(0), 'Fiche neuve');
+      await tester.enterText(find.byType(TextField).at(1), 'Son texte');
+      await tap(find.text('Enregistrer'));
+      expect(find.text('Fiche neuve'), findsOneWidget);
+
+      await tap(find.text('Fiche neuve'));
+      await tester.enterText(find.byType(TextField).at(0), 'Fiche corrigée');
+      await tap(find.text('Enregistrer'));
+      expect(find.text('Fiche neuve'), findsNothing);
+      final row = find.ancestor(
+          of: find.text('Fiche corrigée'), matching: find.byType(ListTile));
+      final bin =
+          find.descendant(of: row, matching: find.byIcon(Icons.delete_outline));
+
+      await tap(bin);
+      await tap(find.text('Annuler'));
+      expect(find.text('Fiche corrigée'), findsOneWidget);
+      await tap(bin);
+      await tap(find.text('Supprimer'));
+      expect(find.text('Fiche corrigée'), findsNothing);
       expect(tester.takeException(), isNull);
     });
 
