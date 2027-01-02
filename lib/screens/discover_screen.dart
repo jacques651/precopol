@@ -1,5 +1,7 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import 'about_screen.dart';
 import 'legal_screen.dart';
@@ -305,6 +307,20 @@ class DiscoverScreen extends StatelessWidget {
                 onPressed: () => _push(context, const LegalScreen()),
                 child: const Text('Conditions et confidentialité'),
               ),
+              if (kIsWeb)
+                TextButton(
+                  style: TextButton.styleFrom(
+                    foregroundColor: AppTheme.frameText,
+                    padding: EdgeInsets.zero,
+                    textStyle: const TextStyle(
+                        fontFamily: 'Inter',
+                        fontSize: 13,
+                        decoration: TextDecoration.underline),
+                  ),
+                  onPressed: () =>
+                      launchUrl(Uri.base.resolve('telecharger.html')),
+                  child: const Text('Application Android'),
+                ),
             ],
           ),
           if (AccountService.instance != null &&
