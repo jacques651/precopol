@@ -3,6 +3,8 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../widgets/premium_space.dart';
+import '../widgets/pill_tabs.dart';
 import '../data/repositories/study_dashboard.dart';
 import '../data/repositories/study_repository.dart';
 import '../data/repositories/trainer_application_repository.dart';
@@ -60,6 +62,9 @@ class _AccueilTabState extends State<AccueilTab>
     unawaited(refreshLibraryFact(UserRole.candidat));
     return data;
   }
+
+  /// Espace affiché : gratuit, ou Premium.
+  bool _premium = false;
 
   void _open(String id, String label, Widget Function(BuildContext) builder) =>
       ShellNav.instance.open(
@@ -164,36 +169,50 @@ class _AccueilTabState extends State<AccueilTab>
                   return Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      const MenuCards(role: UserRole.candidat),
-                      const SizedBox(height: 16),
-                      if (content != null)
-                        wide
-                            ? IntrinsicHeight(
-                                child: Row(
+                      Align(
+                        alignment: Alignment.centerLeft,
+                        child: PillTabs(
+                          labels: const ['Espace gratuit', 'Espace Premium'],
+                          index: _premium ? 1 : 0,
+                          onSelected: (i) => setState(() => _premium = i == 1),
+                        ),
+                      ),
+                      const SizedBox(height: 12),
+                      if (_premium)
+                        const PremiumSpace()
+                      else ...[
+                        const MenuCards(role: UserRole.candidat),
+                        const SizedBox(height: 16),
+                        if (content != null)
+                          wide
+                              ? IntrinsicHeight(
+                                  child: Row(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.stretch,
+                                    children: [
+                                      Expanded(flex: 8, child: _today(content)),
+                                      const SizedBox(width: 16),
+                                      Expanded(
+                                          flex: 5, child: _standing(content)),
+                                    ],
+                                  ),
+                                )
+                              : Column(
                                   crossAxisAlignment:
                                       CrossAxisAlignment.stretch,
                                   children: [
-                                    Expanded(flex: 8, child: _today(content)),
-                                    const SizedBox(width: 16),
-                                    Expanded(
-                                        flex: 5, child: _standing(content)),
+                                    _today(content),
+                                    const SizedBox(height: 14),
+                                    _standing(content),
                                   ],
-                                ),
-                              )
-                            : Column(
-                                crossAxisAlignment: CrossAxisAlignment.stretch,
-                                children: [
-                                  _today(content),
-                                  const SizedBox(height: 14),
-                                  _standing(content),
-                                ],
-                              )
-                      else if (failed)
-                        LoadError(onRetry: reload)
-                      else if (state.user != null)
-                        const Center(child: CircularProgressIndicator()),
-                      _trainerNotification(state),
-                      const AdsCard(),
+                                )
+                        else if (failed)
+                          LoadError(onRetry: reload)
+                        else if (state.user != null)
+                          const Center(child: CircularProgressIndicator()),
+                        _trainerNotification(state),
+                        const AdsCard(),
+                      ],
                     ],
                   );
                 },

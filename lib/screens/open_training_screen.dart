@@ -1,5 +1,9 @@
 import 'package:flutter/material.dart';
 
+import '../widgets/terms_view.dart';
+import '../models/trainer_terms.dart';
+import '../data/sharing_service.dart';
+import '../data/account_service.dart';
 import '../data/repositories/formation_participant_repository.dart';
 import '../models/enums.dart';
 import '../models/open_training.dart';
@@ -25,6 +29,23 @@ class OpenTrainingScreen extends StatefulWidget {
 
 class _OpenTrainingScreenState extends State<OpenTrainingScreen> {
   bool _sending = false;
+  TrainerTerms? _terms;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadTerms();
+  }
+
+  Future<void> _loadTerms() async {
+    try {
+      final terms =
+          await SharingService.instance?.trainingTerms(widget.training.id);
+      if (mounted) setState(() => _terms = terms);
+    } on AccountException {
+      // La fiche reste utile sans les conditions.
+    }
+  }
 
   Future<void> _request() async {
     setState(() => _sending = true);
@@ -93,6 +114,10 @@ class _OpenTrainingScreenState extends State<OpenTrainingScreen> {
                 ],
               ),
             ),
+            if (_terms case final terms?) ...[
+              const SizedBox(height: 14),
+              TermsView(terms: terms),
+            ],
             const SizedBox(height: 14),
             Text(
                 training.feeAmount > 0

@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import 'premium_screen.dart';
+import '../widgets/premium_gate.dart';
 import '../data/account_service.dart';
 import '../data/file_output.dart';
 import '../data/library_service.dart';
@@ -609,9 +611,30 @@ class _LibraryScreenState extends State<LibraryScreen> {
         ),
       );
 
+  /// Faux pour un fichier Premium sans abonnement.
+  bool _isOpen(LibraryFile file) => !file.isPremium || _libraries!.premiumOpen;
+
+  Future<void> _offers() async {
+    await Navigator.push(context,
+        MaterialPageRoute<void>(builder: (_) => const PremiumScreen()));
+    if (mounted) await _load();
+  }
+
+  Future<void> _setPremium(LibraryFile file) async {
+    try {
+      await _service.setPremium(file, premium: !file.isPremium);
+      await _load();
+      _say(file.isPremium
+          ? '« ${file.title} » est gratuit.'
+          : '« ${file.title} » est réservé au Premium.');
+    } on AccountException catch (error) {
+      _say(error.message);
+    }
+  }
+
   Widget _row(LibraryContent library, LibraryFile file, {String? place}) =>
       InkWell(
-        onTap: () => _output(file, FileOutput.open),
+        onTap: () => _isOpen(file) ? _output(file, FileOutput.open) : _offers(),
         child: Padding(
           padding: const EdgeInsets.fromLTRB(16, 8, 6, 8),
           child: Row(
@@ -635,10 +658,31 @@ class _LibraryScreenState extends State<LibraryScreen> {
                   ],
                 ),
               ),
-              IconButton(
-                  tooltip: 'Télécharger « ${file.title} »',
-                  onPressed: () => _output(file, FileOutput.download),
-                  icon: Icon(Icons.download_outlined, color: AppTheme.accent)),
+              if (file.isPremium) const PremiumBadge(),
+              if (_isOpen(file))
+                IconButton(
+                    tooltip: 'Télécharger « ${file.title} »',
+                    onPressed: () => _output(file, FileOutput.download),
+                    icon: Icon(Icons.download_outlined, color: AppTheme.accent))
+              else
+                IconButton(
+                    tooltip: 'Voir les offres Premium',
+                    onPressed: _offers,
+                    icon: Icon(Icons.lock_outline, color: AppTheme.muted)),
+              if (_role == UserRole.admin && library.canManage)
+                IconButton(
+                    tooltip: file.isPremium
+                        ? 'Rendre « ${file.title} » gratuit'
+                        : 'Réserver « ${file.title} » au Premium',
+                    visualDensity: VisualDensity.compact,
+                    onPressed: () => _setPremium(file),
+                    icon: Icon(
+                        file.isPremium
+                            ? Icons.workspace_premium
+                            : Icons.workspace_premium_outlined,
+                        size: 20,
+                        color:
+                            file.isPremium ? AppTheme.accent : AppTheme.muted)),
               if (library.canManage)
                 ..._edit(file.title,
                     rename: () => _ask(

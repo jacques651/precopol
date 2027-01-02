@@ -32,7 +32,7 @@ import 'admin_password_screen.dart';
 import 'ai_settings_screen.dart';
 import 'main_scaffold.dart';
 import 'backup_screen.dart';
-import 'premium_admin_screen.dart';
+import 'premium_hub_screen.dart';
 import 'trainer_access_screen.dart';
 
 /// Espace Administrateur : gestion complète de la plateforme.
@@ -747,7 +747,7 @@ Structure des concours :
               ? _page('Formateurs', const TrainerAccessList())
               : _page('Codes formateur', _buildCodesList(_filteredCodes),
                   action: _buildFloatingActionButton()),
-          const PremiumAdminScreen(),
+          const PremiumHubScreen(),
           _page('Paramètres', _buildSettings()),
         ],
       );

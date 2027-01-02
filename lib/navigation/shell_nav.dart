@@ -54,9 +54,11 @@ class MenuCard {
         label = page.label,
         shortLabel = page.label,
         subtitle = page.subtitle,
+        note = null,
+        locked = false,
         item = null;
 
-  MenuCard.tool(NavItem this.item)
+  MenuCard.tool(NavItem this.item, {this.note, this.locked = false})
       : section = 0,
         id = item.id,
         icon = item.icon,
@@ -69,6 +71,12 @@ class MenuCard {
   final String label;
   final String shortLabel;
   final String subtitle;
+
+  /// Écrit sous le nom, même à la souris : un nombre de contenus.
+  final String? note;
+
+  /// Montre un cadenas : réservé aux abonnés Premium.
+  final bool locked;
 
   /// Fermer une fonction ouverte par une carte ramène à l'accueil.
   final int section;

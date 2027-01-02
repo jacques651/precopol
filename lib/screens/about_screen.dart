@@ -159,7 +159,7 @@ class AboutScreen extends StatelessWidget {
                   const SizedBox(height: 10),
                   _part(
                       'L\'espace gratuit',
-                      'Il vous donne l\'essentiel pour commencer : des cours et '
+                      'Il vous donne l\'essentiel pour commencer : des cours et '
                           'des exercices en nombre limité, pour découvrir la '
                           'plateforme et prendre de bonnes habitudes.'),
                   const SizedBox(height: 10),
