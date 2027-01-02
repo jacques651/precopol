@@ -55,7 +55,14 @@ test('la formule formateur est à part du Premium', async () => {
   const first = await ask(ALICE, trainers);
   await ask(ALICE, candidates);
   await denied(ALICE, 'select public.request_premium($1)', [trainers], /déjà une demande/);
+  // Une demande s'annule pour changer de formule, sauf si un paiement est noté.
+  const cancel = 'select public.cancel_premium_request($1)';
+  await denied(BOB, cancel, ['FORMATEUR'], /plus être annulée/);
+  await as(ALICE, cancel, ['CANDIDAT']);
+  await ask(ALICE, candidates);
   await as(ALICE, "select public.set_premium_reference('REF', 'FORMATEUR')");
+  await denied(ALICE, cancel, ['FORMATEUR'], /plus être annulée/);
+  await db.query("delete from public.premium_subscriptions where status = 'REFUSED'");
   const rows = (await db.query('select audience, user_name, payment_reference r from public.premium_subscriptions order by audience')).rows;
   assert.deepEqual(rows.map((r) => [r.audience, r.user_name, r.r ?? '']),
     [['CANDIDAT', 'Centre Alice', ''], ['FORMATEUR', 'Centre Alice', 'REF']]);

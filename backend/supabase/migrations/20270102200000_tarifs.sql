@@ -162,6 +162,21 @@ begin
 end;
 $$;
 
+-- Pour choisir une autre formule, tant qu'aucun paiement n'est annoncé.
+create function public.cancel_premium_request(target_audience text default 'CANDIDAT')
+returns void
+language plpgsql security definer set search_path = ''
+as $$
+begin
+  update public.premium_subscriptions set status = 'REFUSED', reviewed_at = now()
+  where user_id = auth.uid() and audience = target_audience and status = 'PENDING'
+    and payment_reference = '';
+  if not found then
+    raise exception 'Cette demande ne peut plus être annulée.' using errcode = 'P0001';
+  end if;
+end;
+$$;
+
 -- -------------------------------------------- Essai et blocage du formateur
 
 alter table public.payment_settings
@@ -406,10 +421,12 @@ $$;
 revoke all on function private.start_trainer_billing(), private.trainer_trial_end(uuid),
   private.trainer_paid_until(uuid), private.trainer_locked(uuid),
   private.require_trainer_access(), private.require_open_trainer(),
-  public.set_premium_reference(text, text), public.my_trainer_access(),
+  public.set_premium_reference(text, text), public.cancel_premium_request(text),
+  public.my_trainer_access(),
   public.save_my_trainer_prices(jsonb), public.trainer_terms(uuid, uuid)
   from public, anon, authenticated;
 grant execute on function public.set_premium_reference(text, text),
+  public.cancel_premium_request(text),
   public.my_trainer_access(), public.save_my_trainer_prices(jsonb),
   public.trainer_terms(uuid, uuid) to authenticated;
 grant execute on function public.trainer_terms(uuid, uuid) to anon;
