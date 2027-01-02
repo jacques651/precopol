@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../config/features.dart';
 import '../config/public_test.dart';
 import '../data/account_service.dart';
 import '../theme/app_theme.dart';
@@ -38,13 +39,14 @@ class AideScreen extends StatelessWidget {
                 'Compose sur des épreuves complètes chronométrées. Le corrigé '
                 'se débloque à la fin du temps imparti.',
           ),
-          const _Section(
-            icon: Icons.smart_toy_outlined,
-            title: 'Assistant IA',
-            text:
-                'Pose tes questions : l\'assistant répond à partir de la banque '
-                'locale, même sans Internet. En ligne, il reformule davantage.',
-          ),
+          if (kAiReady)
+            const _Section(
+              icon: Icons.smart_toy_outlined,
+              title: 'Assistant IA',
+              text:
+                  'Pose tes questions : l\'assistant répond à partir de la banque '
+                  'locale, même sans Internet. En ligne, il reformule davantage.',
+            ),
           if (kPublicTest)
             const _Section(
               icon: Icons.workspace_premium_outlined,

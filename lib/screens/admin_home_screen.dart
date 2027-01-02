@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import 'package:share_plus/share_plus.dart';
 
+import '../config/features.dart';
 import '../config/server_config.dart';
 import '../data/account_service.dart';
 import '../data/repositories/formateur_code_repository.dart';
@@ -1378,23 +1379,26 @@ Structure des concours :
 
           const SizedBox(height: 16),
 
-          _buildSettingsCard(
-            title: 'Assistant',
-            icon: Icons.auto_awesome_outlined,
-            items: [
-              SettingsItem(
-                title: 'Réglages IA',
-                subtitle: AccountService.instance == null
-                    ? 'Modèle et clé de l\'assistant'
-                    : 'Ouverture et limites par personne',
-                icon: Icons.tune,
-                onTap: () => Navigator.push(context,
-                    MaterialPageRoute<void>(builder: (_) => aiSettingsPage())),
-              ),
-            ],
-          ),
-
-          const SizedBox(height: 16),
+          if (kAiReady) ...[
+            _buildSettingsCard(
+              title: 'Assistant',
+              icon: Icons.auto_awesome_outlined,
+              items: [
+                SettingsItem(
+                  title: 'Réglages IA',
+                  subtitle: AccountService.instance == null
+                      ? 'Modèle et clé de l\'assistant'
+                      : 'Ouverture et limites par personne',
+                  icon: Icons.tune,
+                  onTap: () => Navigator.push(
+                      context,
+                      MaterialPageRoute<void>(
+                          builder: (_) => aiSettingsPage())),
+                ),
+              ],
+            ),
+            const SizedBox(height: 16),
+          ],
 
           // ------------------------------------------------------
           // DONNÉES
@@ -1672,7 +1676,6 @@ Structure des concours :
                 '  - Commissaire\n\n'
                 'Fonctionnalités :\n'
                 '• QCM et concours blancs\n'
-                '• Assistant IA\n'
                 '• Espace formateur\n'
                 '• Gestion administrative',
                 style: TextStyle(height: 1.5),

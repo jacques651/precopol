@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../config/features.dart';
 import '../config/public_test.dart';
 import '../data/account_service.dart';
 import '../data/library_service.dart';
@@ -125,13 +126,14 @@ final List<NavSection> candidateSections = <NavSection>[
         subtitle: 'Choisir le thème et le nombre de questions',
         builder: (_) => const QuizSetupScreen(),
       ),
-      NavItem(
-        id: 'generation',
-        icon: Icons.auto_awesome_outlined,
-        label: 'Questions par IA',
-        subtitle: 'Créer des exercices ou des sujets',
-        builder: (_) => const AiGenerateScreen(),
-      ),
+      if (kAiReady)
+        NavItem(
+          id: 'generation',
+          icon: Icons.auto_awesome_outlined,
+          label: 'Questions par IA',
+          subtitle: 'Créer des exercices ou des sujets',
+          builder: (_) => const AiGenerateScreen(),
+        ),
     ],
   ),
   // Le groupe de discussion s'ouvre depuis la formation concernée.
@@ -266,13 +268,14 @@ final List<MenuGroup> _trainerMenu = [
         subtitle: 'Vos textes, visibles par vos candidats seulement',
         builder: (_) => const LibraryScreen(),
       )),
-    MenuCard.tool(NavItem(
-      id: 'assistant',
-      icon: Icons.auto_awesome_outlined,
-      label: 'Assistant IA',
-      subtitle: 'Aide à la correction',
-      builder: (_) => const ChatScreen(),
-    )),
+    if (kAiReady)
+      MenuCard.tool(NavItem(
+        id: 'assistant',
+        icon: Icons.auto_awesome_outlined,
+        label: 'Assistant IA',
+        subtitle: 'Aide à la correction',
+        builder: (_) => const ChatScreen(),
+      )),
     MenuCard.page(2, trainerSections[2]),
   ]),
 ];

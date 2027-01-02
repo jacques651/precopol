@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../config/features.dart';
 import '../data/account_service.dart';
 import '../data/repositories/premium_repository.dart';
 import '../theme/app_theme.dart';
@@ -196,7 +197,7 @@ class _PremiumAdminScreenState extends State<PremiumAdminScreen> {
                               : (active) => _run(() =>
                                   _repo.setPlanActive(plan.id, active: active)),
                         )),
-                      if (_paymentsOpen != null) ...[
+                      if (kOnlinePayment && _paymentsOpen != null) ...[
                         const SizedBox(height: 16),
                         _heading('Paiement en ligne'),
                         const SizedBox(height: 8),

@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:police_concours_bf/config/features.dart';
 import 'package:police_concours_bf/data/account_service.dart';
 import 'package:police_concours_bf/data/app_database.dart';
 import 'package:police_concours_bf/data/repositories/premium_repository.dart';
@@ -342,7 +343,7 @@ void main() {
     await tester.tap(find.text('Voir l\'administrateur'));
     await waitFor(tester, find.textContaining('Votre demande est en attente'));
     expect(server.requests, hasLength(2));
-  });
+  }, skip: !kOnlinePayment);
 
   testWidgets('l\'administrateur ouvre le paiement et voit les essais',
       (tester) async {
@@ -357,7 +358,7 @@ void main() {
     await tester.runAsync(
         () => Future<void>.delayed(const Duration(milliseconds: 100)));
     expect(server.open, isTrue);
-  });
+  }, skip: !kOnlinePayment);
 
   testWidgets('un corrigé réservé s\'ouvre avec l\'abonnement', (tester) async {
     const paper = PastPaper(

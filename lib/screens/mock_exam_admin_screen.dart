@@ -4,6 +4,7 @@ import 'package:open_filex/open_filex.dart';
 import 'package:provider/provider.dart';
 import 'package:share_plus/share_plus.dart';
 
+import '../config/features.dart';
 import '../data/ai_quiz_service.dart';
 import '../data/document_importer.dart';
 import '../data/repositories/mock_exam_repository.dart';
@@ -288,20 +289,22 @@ class _MockExamAdminScreenState extends State<MockExamAdminScreen> {
                 const SizedBox(height: 12),
                 Row(
                   children: [
-                    Expanded(
-                      child: FilledButton.icon(
-                        icon: _busy
-                            ? const SizedBox(
-                                width: 16,
-                                height: 16,
-                                child: CircularProgressIndicator(
-                                    strokeWidth: 2, color: AppTheme.onFill))
-                            : const Icon(Icons.auto_awesome, size: 18),
-                        label: Text(_busy ? 'Génération…' : 'Générer (IA)'),
-                        onPressed: _busy ? null : _generate,
+                    if (kAiReady) ...[
+                      Expanded(
+                        child: FilledButton.icon(
+                          icon: _busy
+                              ? const SizedBox(
+                                  width: 16,
+                                  height: 16,
+                                  child: CircularProgressIndicator(
+                                      strokeWidth: 2, color: AppTheme.onFill))
+                              : const Icon(Icons.auto_awesome, size: 18),
+                          label: Text(_busy ? 'Génération…' : 'Générer (IA)'),
+                          onPressed: _busy ? null : _generate,
+                        ),
                       ),
-                    ),
-                    const SizedBox(width: 10),
+                      const SizedBox(width: 10),
+                    ],
                     Expanded(
                       child: OutlinedButton.icon(
                         icon: const Icon(Icons.upload_file, size: 18),

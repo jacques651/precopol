@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../config/features.dart';
 import '../config/public_test.dart';
 import '../data/account_service.dart';
 import '../data/repositories/premium_repository.dart';
@@ -48,7 +49,9 @@ class _PremiumScreenState extends State<PremiumScreen> {
     }
     if (!mounted) return;
     await _read();
-    if (!mounted || context.read<AppState>().account == null) {
+    if (!kOnlinePayment ||
+        !mounted ||
+        context.read<AppState>().account == null) {
       _payments = false;
       return;
     }
