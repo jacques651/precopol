@@ -11,7 +11,6 @@ import '../state/app_state.dart';
 import '../theme/app_theme.dart';
 import '../widgets/page_body.dart';
 import '../widgets/space_bar.dart';
-import '../widgets/study_widgets.dart';
 import '../widgets/trainer_card_form.dart';
 import 'account_screen.dart';
 
@@ -130,32 +129,29 @@ class _TrainerApplicationScreenState extends State<TrainerApplicationScreen> {
   @override
   Widget build(BuildContext context) {
     final userName = context.watch<AppState>().user?.name ?? '';
+    final form =
+        !_accountNeeded && _error == null && (_application == null || _again);
     return Scaffold(
       backgroundColor: AppTheme.surface,
       appBar: AppBar(title: const Text('Devenir formateur')),
-      body: PageBody.narrow(
+      body: PageBody(
+          // Le formulaire se met sur deux colonnes : tout tient sans défiler.
+          maxWidth: form ? 1120 : 760,
           child: _loading
               ? const Center(child: CircularProgressIndicator())
               : ListView(
-                  padding: const EdgeInsets.all(20),
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
                   children: [
-                    Icon(Icons.school_outlined,
-                        size: 48, color: AppTheme.primary),
-                    const SizedBox(height: 14),
-                    const Text('Candidature formateur',
-                        textAlign: TextAlign.center,
-                        style: TextStyle(
-                            fontSize: 23, fontWeight: FontWeight.w800)),
-                    const SizedBox(height: 8),
                     Text(
-                      'Déposez votre demande. L’administrateur la valide avant l’ouverture de votre espace personnel.',
-                      textAlign: TextAlign.center,
+                      'Déposez votre demande. L\'administrateur la valide '
+                      'avant l\'ouverture de votre espace personnel.',
                       style: TextStyle(color: AppTheme.muted, height: 1.4),
                     ),
-                    const SizedBox(height: 24),
+                    const SizedBox(height: 10),
                     if (kPublicTest) ...[
                       _testAccess(),
-                      const SizedBox(height: 16),
+                      const SizedBox(height: 12),
                     ],
                     _content(userName),
                   ],
@@ -164,23 +160,20 @@ class _TrainerApplicationScreenState extends State<TrainerApplicationScreen> {
   }
 
   /// Un testeur n'attend la validation de personne.
-  Widget _testAccess() => StudyCard(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            const CardTitle('Version de test'),
-            const SizedBox(height: 4),
-            Text(
-                'Découvrez l\'espace formateur tout de suite, sans attendre de '
-                'validation.',
-                style: TextStyle(color: AppTheme.muted, height: 1.4)),
-            const SizedBox(height: 12),
-            FilledButton(
-              onPressed: () => openTestTrainer(context.read<AppState>()),
-              child: const Text('Essayer l\'espace formateur'),
-            ),
-          ],
-        ),
+  Widget _testAccess() => Wrap(
+        alignment: WrapAlignment.spaceBetween,
+        crossAxisAlignment: WrapCrossAlignment.center,
+        spacing: 16,
+        runSpacing: 6,
+        children: [
+          const Text('Version de test : aucune validation à attendre.',
+              style: TextStyle(fontWeight: FontWeight.w600)),
+          OutlinedButton(
+            style: OutlinedButton.styleFrom(minimumSize: const Size(0, 42)),
+            onPressed: () => openTestTrainer(context.read<AppState>()),
+            child: const Text('Essayer l\'espace formateur'),
+          ),
+        ],
       );
 
   Widget _content(String userName) {
@@ -218,14 +211,14 @@ class _TrainerApplicationScreenState extends State<TrainerApplicationScreen> {
       return Card(
         elevation: 0,
         child: Padding(
-          padding: const EdgeInsets.all(18),
+          padding: const EdgeInsets.fromLTRB(20, 16, 20, 16),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               if (userName.isNotEmpty) ...[
                 Text('Votre identité candidat : $userName',
                     style: const TextStyle(fontWeight: FontWeight.w600)),
-                const SizedBox(height: 16),
+                const SizedBox(height: 14),
               ],
               TrainerCardForm(
                 initial: application?.card,

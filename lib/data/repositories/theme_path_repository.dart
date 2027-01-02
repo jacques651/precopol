@@ -10,6 +10,23 @@ typedef SubjectPaths = ({Subject subject, List<ThemePath> themes});
 
 /// Les thèmes du concours, rangés par matière.
 class ThemePathRepository {
+  /// Part du programme déjà faite, de 0 à 1.
+  Future<double> completion({
+    required String userId,
+    required Cycle cycle,
+    required ConcoursType? concoursType,
+  }) async {
+    var total = 0, done = 0;
+    for (final group in await load(
+        userId: userId, cycle: cycle, concoursType: concoursType)) {
+      for (final path in group.themes) {
+        total += path.steps.length;
+        done += path.done;
+      }
+    }
+    return total == 0 ? 0 : done / total;
+  }
+
   Future<List<SubjectPaths>> load({
     required String userId,
     required Cycle cycle,

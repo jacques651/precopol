@@ -7,12 +7,14 @@ import 'knowledge_repository.dart';
 import 'progress_repository.dart';
 import 'quiz_repository.dart';
 import 'study_repository.dart';
+import 'theme_path_repository.dart';
 
 /// Tout ce que l'accueil affiche, lu en une fois.
 class StudyDashboard {
   const StudyDashboard({
     required this.log,
     required this.themes,
+    required this.completion,
     this.quizTheme,
     this.quizCount = 0,
     this.flashcard,
@@ -23,6 +25,9 @@ class StudyDashboard {
 
   final StudyLog log;
   final List<CategoryProgress> themes;
+
+  /// Part du programme déjà faite, de 0 à 1.
+  final double completion;
   final Category? quizTheme;
   final int quizCount;
   final Flashcard? flashcard;
@@ -103,6 +108,8 @@ class StudyDashboard {
     return StudyDashboard(
       log: log,
       themes: themes,
+      completion: await ThemePathRepository()
+          .completion(userId: userId, cycle: cycle, concoursType: concoursType),
       quizTheme: theme,
       quizCount: available < dailyQuestions ? available : dailyQuestions,
       flashcard: card,
